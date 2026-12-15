@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Android 8.0 and newer &nbsp;·&nbsp; 9 forecast sources &nbsp;·&nbsp; 12 home screen widgets &nbsp;·&nbsp; Rain radar and maps &nbsp;·&nbsp; No account, no ads, no trackers</sub>
+  <sub>Android 8.0 and newer &nbsp;·&nbsp; 9 forecast sources &nbsp;·&nbsp; 19 home screen widgets &nbsp;·&nbsp; Rain radar and maps &nbsp;·&nbsp; Rain alerts &nbsp;·&nbsp; No account, no ads, no trackers</sub>
 </p>
 
 <br>
@@ -30,35 +30,46 @@ Every weather app shows one forecast and hides how sure it is. BetterWeather loa
 
 <table>
   <tr>
+    <td width="50%" valign="top"><a href="#user-content-today"><b>☀️ Today at a glance</b></a><br><sub>Now, the next hours and 10 days, with a note when sources disagree.</sub></td>
+    <td width="50%" valign="top"><a href="#user-content-today"><b>📍 Your places</b></a><br><sub>Search any town, keep favourites, or follow where you are.</sub></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><a href="#user-content-compare"><b>📊 Side by side</b></a><br><sub>Nine forecasts on one chart, 48 hours or 10 days.</sub></td>
     <td width="50%" valign="top"><a href="#user-content-consensus"><b>🎯 One answer</b></a><br><sub>The median of all sources, with a band for how far they spread.</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="#user-content-consensus"><b>⚠️ Honest about doubt</b></a><br><sub>A clear note when the models disagree, and which one is the odd one out.</sub></td>
-    <td width="50%" valign="top"><a href="#user-content-widgets"><b>🧩 Widgets</b></a><br><sub>12 home screen widgets, from a 1 × 1 circle to a clock with the week ahead.</sub></td>
+    <td width="50%" valign="top"><a href="#user-content-widgets"><b>🧩 Widgets</b></a><br><sub>19 home screen widgets, from a 1 × 1 circle to rain radar and wind.</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="#user-content-maps"><b>🌧️ Rain radar</b></a><br><sub>Measured rain from the last hour, then the forecast for the next 48.</sub></td>
     <td width="50%" valign="top"><a href="#user-content-maps"><b>🌡️ Temperature and wind maps</b></a><br><sub>Scrub through the hours with a time slider.</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="#user-content-look"><b>🎨 Yours</b></a><br><sub>Wallpaper colours, light, soft light, dark grey, black or navy.</sub></td>
+    <td width="50%" valign="top"><a href="#user-content-settings"><b>🔔 Notifications</b></a><br><sub>Temperature in the status bar, a heads-up before rain, notes only on days that need them.</sub></td>
+    <td width="50%" valign="top"><a href="#user-content-settings"><b>🎨 Yours</b></a><br><sub>Six looks, your units, and which sources count.</sub></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><a href="#your-data-stays-yours"><b>🔒 Private</b></a><br><sub>No ads, no trackers, no Google services, no account.</sub></td>
+    <td width="50%" valign="top"><a href="#install"><b>📦 Free download</b></a><br><sub>One APK from GitHub, no Play Store needed.</sub></td>
   </tr>
 </table>
 
 ## Screens
 
 <p align="center">
+  <img src="docs/store/00-today.png" width="160" alt="">
   <img src="docs/store/01-compare.png" width="160" alt="">
   <img src="docs/store/02-focus.png" width="160" alt="">
   <img src="docs/store/03-ten-days.png" width="160" alt="">
   <img src="docs/store/04-day-table.png" width="160" alt="">
-  <img src="docs/store/09-black.png" width="160" alt="">
+  <img src="docs/store/10-places.png" width="160" alt="">
   <img src="docs/store/05-radar.png" width="160" alt="">
   <img src="docs/store/06-rain-forecast.png" width="160" alt="">
   <img src="docs/store/07-temperature-map.png" width="160" alt="">
   <img src="docs/store/08-wind-map.png" width="160" alt="">
+  <img src="docs/store/11-settings.png" width="160" alt="">
+  <img src="docs/store/09-black.png" width="160" alt="">
 </p>
 
 <p align="center"><sub>The pictures are rendered from the app's code with example data.</sub></p>
@@ -66,6 +77,25 @@ Every weather app shows one forecast and hides how sure it is. BetterWeather loa
 ## Everything it can do
 
 Tap a topic to open it. The tiles above jump to their topic.
+
+<details>
+<summary><b>☀️&nbsp; Today and your places</b></summary>
+<a name="today"></a>
+<br>
+
+<p align="center"><img src="docs/store/topic-today.png" alt="" width="760"></p>
+
+The app opens on Today: what the weather is doing now and whether the sources agree.
+
+- A sky card with the temperature, high and low, wind, and how many sources agree
+- Hour tiles for the next 24 hours, then 10 days with a low-to-high bar and an agreement dot
+- An amber note only when the sources clearly disagree; tap it for that day's table
+- Tap a day to see it hour by hour in Compare
+- Places: search any town, keep favourites, star one as your place, and reorder them
+- "Where I am" with approximate location (about 1 km), if you allow it
+- Tap a place to open its next 5 days; tap a day for Compare, or jump to the map
+
+</details>
 
 <details>
 <summary><b>📊&nbsp; Compare the forecasts</b></summary>
@@ -129,7 +159,7 @@ See the rain coming, and how warm and windy it gets around you.
 
 <p align="center"><img src="docs/store/topic-widgets.png" alt="" width="760"></p>
 
-The weather on your home screen without opening the app. The widgets refresh every hour.
+The weather on your home screen without opening the app. Widgets refresh every 15 minutes, 30 minutes or hour (set in Settings), or when you tap ↻.
 
 - **Circle** and **Agreement ring** (1 × 1): the temperature, the ring also how many sources agree
 - **Weather pill**: temperature, when rain starts and how many agree; wider shows rain bars
@@ -139,43 +169,49 @@ The weather on your home screen without opening the app. The widgets refresh eve
 - **Forecast overview** (4 × 3): an 18-hour curve with the sources' spread, then 5 days with an agreement dot
 - **Clock and week** (glass or transparent): a big thin clock, the temperature and the next 4 days
 - **Clock and rain**, **Clock bar** (4 × 1) and **Clock line** (3 × 1)
+- **Rain radar** (2 × 2, 4 × 2 with rain bars, or three frames): the DWD radar around your place
+- **Wind** (1 × 1, 2 × 2 dial, 4 × 1 with the next hours)
+- **Your places** (4 × 1): where you are first, then up to two favourites
+- Tap the place name on a widget to switch between where you are and any of your places
 - Backgrounds: sky (changes with the weather and time of day), frosted glass or transparent
 - In dark mode every widget switches to dark glass
 
 </details>
 
 <details>
-<summary><b>🎨&nbsp; Look</b></summary>
-<a name="look"></a>
+<summary><b>🔔&nbsp; Notifications and settings</b></summary>
+<a name="settings"></a>
 <br>
 
-<p align="center"><img src="docs/store/topic-look.png" alt="" width="760"></p>
+<p align="center"><img src="docs/store/topic-settings.png" alt="" width="760"></p>
 
-Material You with your wallpaper's colours, or one of five fixed looks.
+All notifications start off. Switch on only the ones you want.
 
-- Follows the phone's light or dark mode by default
-- Light, a softer warm white, dark grey, pure black for OLED screens, and navy
+- **Temperature in the status bar:** silent and always there, also on the lock screen
+- **Rain heads-up:** about an hour before rain, when most sources agree
+- **Evening note:** only when the sources disagree about tomorrow's rain
+- **Morning note:** only on days with rain, frost, strong wind or a big disagreement
+- **Look:** System, light, soft light, dark grey, pure black for OLED screens, or navy, with your wallpaper's colours
+- **Units:** °C or °F; km/h, m/s, mph, knots or Beaufort; mm or inches; 24- or 12-hour clock. The first start follows your phone's region.
+- **Sources:** switch any of the nine off, and the consensus uses the rest
+- **Widgets:** the default background (sky, glass or transparent) and how often they refresh
 
 </details>
 
-## Coming next
-
-- Search for places and keep favourites (the app shows Munich for now)
-- Settings, with the theme chooser
-- An optional silent notification with the temperature in the status bar
-- Rain alerts: a heads-up about an hour before rain when most sources agree, and an evening note when they disagree about tomorrow
+<p align="center"><img src="docs/store/topic-look.png" alt="Six looks" width="760"></p>
 
 ## Your data stays yours
 
 - No ads, no trackers, no analytics and no Google services.
-- No account. Your settings stay on your phone.
-- The app goes online only to fetch forecasts, radar and map tiles, straight from Open-Meteo, MET Norway, Bright Sky and OpenFreeMap.
+- No account. Your places and settings stay on your phone.
+- Only rounded coordinates (about 1 km) go to the weather services.
+- The app goes online only to fetch forecasts, radar, map tiles and place names, straight from Open-Meteo, MET Norway, Bright Sky, OpenFreeMap and Nominatim.
 
 ## Install
 
 BetterWeather is only available here on GitHub, not on Google Play.
 
-1. Download the newest APK from the [latest release](../../releases/tag/latest).
+1. Download the newest APK (named with its version, such as `BetterWeather-1.0.0.apk`) from the [latest release](../../releases/tag/latest).
 2. Open it on your phone and allow the installation when Android asks.
 3. Long-press your home screen, tap Widgets and pick a BetterWeather widget.
 
@@ -193,7 +229,7 @@ Requires JDK 17+ and the Android SDK (platform 36).
 - `core/model`: plain Kotlin locations, normalized forecasts and units.
 - `core/data`: one file per weather source in `providers/`, a Room cache (30 minutes) and `ForecastRepository`, which loads every source in parallel and lets each one fail on its own.
 - `core/consensus`: medians, spread and disagreement notes.
-- `app`: the Compose screens, the map and the Glance widgets.
+- `app`: the Compose screens (Today, Compare, Map, Places, Settings), the map, the Glance widgets and the notifications.
 - GitHub Actions builds every push and pull request. Pushes to `main` publish the APK as the [latest release](../../releases/tag/latest).
 - `docs/store/`: the pictures shown above. `python3 docs/store/make_images.py app/build/screenshots docs/store` rebuilds them from the render tests.
 
@@ -207,6 +243,7 @@ Requires JDK 17+ and the Android SDK (platform 36).
 - Weather data from [MET Norway](https://api.met.no/) (the Norwegian Meteorological Institute), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Forecasts and radar from [Deutscher Wetterdienst](https://www.dwd.de/) via [Bright Sky](https://brightsky.dev/).
 - Maps by [OpenFreeMap](https://openfreemap.org/), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Place search by [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) (GeoNames), town names for "where I am" by [Nominatim](https://nominatim.org/) (OpenStreetMap).
 
 </details>
 

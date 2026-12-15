@@ -115,14 +115,17 @@ def feature_graphic():
     d.text((158 * s, 154 * s), "BetterWeather", font=font("bold", 46 * s), fill=TEXT, anchor="lm")
     d.text((64 * s, 228 * s), "Nine forecasts.\nOne honest answer.", font=font("bold", 38 * s), fill=TEXT, spacing=6 * s)
     d.text((64 * s, 340 * s), "Compare weather models side by side\nand see where they agree.", font=font("regular", 19 * s), fill=MUTED, spacing=8 * s)
-    back = phone(shot("compare-48h-light.png"), 250 * s)
-    front = phone(shot("compare-48h-navy.png"), 270 * s)
+    back = phone(shot("compare-48h-navy.png"), 250 * s)
+    front = phone(shot("today-darkgrey.png"), 270 * s)
     shadowed(img, back, (760 * s, 70 * s))
     shadowed(img, front, (548 * s, 36 * s))
     img.convert("RGB").save(os.path.join(OUT, "feature-graphic.png"))
 
 
 SCREENS = [
+    ("00-today.png", "today-darkgrey.png"),
+    ("10-places.png", "places-open-row.png"),
+    ("11-settings.png", "settings-main.png"),
     ("01-compare.png", "compare-48h-navy.png"),
     ("02-focus.png", "compare-base.png"),
     ("03-ten-days.png", "compare-10d-navy.png"),
@@ -160,6 +163,18 @@ def topic(name, items, label_font=None, gap=36, pad=48, label_gap=40):
 
 def topics():
     p = lambda f, wd=300: phone(shot(f), wd)
+    topic("topic-today.png", [
+        ("Today", p("today-darkgrey.png")),
+        ("Light", p("today-light.png")),
+        ("Your places", p("places-list.png")),
+        ("A place opened", p("places-open-row.png")),
+    ])
+    topic("topic-settings.png", [
+        ("Settings", p("settings-main.png")),
+        ("Notifications", p("settings-notifications.png")),
+        ("Sources", p("settings-sources.png")),
+        ("Light", p("settings-main-light.png")),
+    ])
     topic("topic-compare.png", [
         ("48 hours", p("compare-48h-navy.png")),
         ("10 days", p("compare-10d-navy.png")),
@@ -193,6 +208,8 @@ def widgets():
         [("Clock and week · 4 × 2", "widget-clock-big-glass.png"), ("Forecast overview · 4 × 3", "widget-overview-4x3-sky.png")],
         [("Day at a glance · 4 × 2", "widget-dayparts-4x2-sky.png"), ("Clock and rain · 4 × 2", "widget-clock-rain.png")],
         [("Weather pill · 4 × 1", "widget-pill-4x1-sky.png"), ("Rain strip · 4 × 1", "widget-rain-strip-glass.png")],
+        [("Rain radar · 4 × 2", "widget-radar-wide-glass.png"), ("Radar · 2 × 2", "widget-radar-small-glass.png"), ("Wind dial · 2 × 2", "widget-wind-dial.png")],
+        [("Your places · 4 × 1", "widget-places-strip-glass.png"), ("Wind · 4 × 1", "widget-wind-strip.png")],
         [("Clock bar · 4 × 1", "widget-clock-slim-4x1.png"), ("Square · 2 × 2", "widget-square-sky.png"), ("Ring · 1 × 1", "widget-ring-sky.png"), ("Circle · 1 × 1", "widget-circle-clear.png")],
     ]
     pad, gap, lg = 48, 36, 40
