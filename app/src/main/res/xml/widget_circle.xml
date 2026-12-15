@@ -8,6 +8,7 @@
     android:minResizeHeight="40dp"
     android:resizeMode="none"
     android:updatePeriodMillis="0"
+    android:previewImage="@drawable/preview_circle"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:configure="app.betterweather.widget.WidgetSettingsActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"

@@ -8,6 +8,7 @@
     android:minResizeHeight="40dp"
     android:resizeMode="horizontal"
     android:updatePeriodMillis="0"
+    android:previewImage="@drawable/preview_rain_strip"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:configure="app.betterweather.widget.WidgetSettingsActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"

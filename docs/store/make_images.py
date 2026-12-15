@@ -3,7 +3,9 @@
 The renders come from the Robolectric render tests (`./gradlew test` writes them to
 app/build/screenshots/). Run:
 
-    python3 docs/store/make_images.py app/build/screenshots docs/store
+    python3 docs/store/make_images.py app/build/screenshots docs/store [app/src/main/res/drawable-nodpi]
+
+With the third folder it also writes the widget picker previews (preview_*.webp) there.
 
 Needs Pillow and the Inter font (falls back to DejaVu Sans).
 """
@@ -232,7 +234,28 @@ def widgets():
     rounded(img, 36).save(os.path.join(OUT, "topic-widgets.png"))
 
 
+# The phone's widget picker shows these pictures; the widget's own xml names them as android:previewImage.
+PREVIEWS = {
+    "circle": "widget-circle-clear.png", "ring": "widget-ring-sky.png", "pill": "widget-pill-2x1-clear.png",
+    "square": "widget-square-glass.png", "rain_strip": "widget-rain-strip-glass.png", "day_parts": "widget-dayparts-4x2-glass.png",
+    "overview": "widget-overview-4x3-glass.png", "big_clock_glass": "widget-clock-big-glass.png", "big_clock_clear": "widget-clock-big-clear.png",
+    "clock_rain": "widget-clock-rain.png", "slim_clock": "widget-clock-slim-4x1.png", "clock_line": "widget-clock-line-3x1.png",
+    "wind_circle": "widget-wind-circle.png", "wind_dial": "widget-wind-dial.png", "wind_strip": "widget-wind-strip.png",
+    "places": "widget-places-strip-glass.png", "radar_small": "widget-radar-small-glass.png", "radar_wide": "widget-radar-wide-glass.png",
+    "radar_frames": "widget-radar-frames-glass.png",
+}
+
+
+def previews(res):
+    os.makedirs(res, exist_ok=True)
+    for name, src in PREVIEWS.items():
+        # The render's wallpaper stays behind the widget, with rounded corners like a home screen cell.
+        rounded(shot(src), 24).save(os.path.join(res, f"preview_{name}.webp"), quality=88, method=6)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 3:
+        previews(sys.argv[3])
     os.makedirs(OUT, exist_ok=True)
     feature_graphic()
     screens()

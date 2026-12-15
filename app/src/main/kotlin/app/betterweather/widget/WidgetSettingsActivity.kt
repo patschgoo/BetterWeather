@@ -107,7 +107,9 @@ class WidgetSettingsActivity : ComponentActivity() {
                         Button(onClick = {
                             scope.launch {
                                 updateAppWidgetState(this@WidgetSettingsActivity, glanceId) {
-                                    it[WidgetBackground.PREF] = choice.key
+                                    // Picking the app's default keeps the widget following Settings → Widgets.
+                                    if (choice.key == app.betterweather.settings.AppSettings.current.widgetBackground) it.remove(WidgetBackground.PREF)
+                                    else it[WidgetBackground.PREF] = choice.key
                                     place?.let { p -> it[WidgetData.PLACE] = p }
                                     if (multi) it[WidgetData.PLACES] = places.joinToString(";")
                                 }
