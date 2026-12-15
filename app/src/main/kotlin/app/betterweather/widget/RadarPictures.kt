@@ -1,5 +1,6 @@
 package app.betterweather.widget
 
+import app.betterweather.places.Places
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -7,7 +8,6 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PointF
-import app.betterweather.compare.CompareViewModel
 import app.betterweather.core.data.maps.GeoQuad
 import app.betterweather.core.data.maps.LatLon
 import app.betterweather.map.MapArt
@@ -57,7 +57,7 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
         suspend fun refresh(context: Context) {
             val app = context.applicationContext
             val entry = EntryPointAccessors.fromApplication(app, WidgetEntryPoint::class.java)
-            val loc = CompareViewModel.DEFAULT_LOCATION
+            val loc = Places.home(context)
             val d = dir(app)
             val base = baseMap(app, d, loc.latitude, loc.longitude) ?: return
             val metaFile = File(d, "meta.json")

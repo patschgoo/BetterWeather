@@ -13,6 +13,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
 import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -154,5 +155,24 @@ internal fun AgreeReload(f: WidgetForecast, size: TextUnit = 11.sp, agree: Boole
         if (agree) T("${f.agreeNow}/${f.sourceCount} agree · ", size, muted = true)
         T("↻ ${clock(f.updatedAt, f)}", size, muted = true,
             modifier = GlanceModifier.clickable(androidx.glance.appwidget.action.actionRunCallback<ReloadAction>()))
+    }
+}
+
+/**
+ * The place's name, with an arrow before it when the widget follows where you are, and a ▾ that
+ * says it can be tapped: tapping opens the place menu for this widget.
+ */
+@Composable
+internal fun PlaceName(f: WidgetForecast, size: TextUnit, weight: FontWeight = FontWeight.Medium, muted: Boolean = false, suffix: String = "") {
+    val context = androidx.glance.LocalContext.current
+    val tap = if (f.widgetId != 0) GlanceModifier.clickable(actionStartActivity(WidgetPlaceActivity.intent(context, f.widgetId))) else GlanceModifier
+    androidx.glance.layout.Row(tap, verticalAlignment = Alignment.CenterVertically) {
+        if (f.followsYou) {
+            Image(ImageProvider(R.drawable.ic_here), contentDescription = "Where you are", modifier = GlanceModifier.size((size.value * 0.85f).dp))
+            androidx.glance.layout.Spacer(GlanceModifier.size(4.dp))
+        }
+        T(f.place, size, weight, muted = muted)
+        if (f.widgetId != 0) T(" ▾", (size.value * 0.8f).sp, muted = true)
+        if (suffix.isNotEmpty()) T(suffix, size, weight, muted = muted)
     }
 }

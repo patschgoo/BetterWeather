@@ -34,6 +34,10 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.datastore.preferences.core.Preferences
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import app.betterweather.places.WidgetPlace
 import app.betterweather.ui.theme.BetterWeatherTheme
 import kotlinx.coroutines.launch
 
@@ -47,18 +51,43 @@ class WidgetSettingsActivity : ComponentActivity() {
         // Placing the widget without choosing keeps the default (Glass).
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
+        val kind = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider?.className.orEmpty()
+        // Radar pictures follow the set place for now; the several-places widget picks a list.
+        val multi = kind.endsWith("MultiPlaceWidgetReceiver")
+        val hasPlace = !kind.contains(".Radar")
 
         setContent {
             BetterWeatherTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     var choice by remember { mutableStateOf(WidgetBackground.GLASS) }
+                    var place by remember { mutableStateOf<String?>(null) }
+                    var places by remember { mutableStateOf<List<String>>(emptyList()) }
                     val scope = rememberCoroutineScope()
+                    val context = this@WidgetSettingsActivity
                     androidx.compose.runtime.LaunchedEffect(Unit) {
-                        val prefs = getAppWidgetState<Preferences>(this@WidgetSettingsActivity, PreferencesGlanceStateDefinition, glanceId)
+                        val prefs = getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, glanceId)
                         choice = WidgetBackground.of(prefs[WidgetBackground.PREF])
+                        place = WidgetPlace.of(context, prefs[WidgetData.PLACE]).key
+                        places = WidgetPlace.list(context, prefs[WidgetData.PLACES]).map { it.key }
+                            .filter { it != WidgetPlace.GPS || app.betterweather.places.Locator.allowed(context) }
                     }
-                    Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Widget background", style = MaterialTheme.typography.headlineSmall)
+                    Column(
+                        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("Widget settings", style = MaterialTheme.typography.headlineSmall)
+                        if (multi) {
+                            Section("Places in this widget")
+                            Text("Where you are comes first, then your places, up to three in all.", style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            PlaceTicks(places, max = MultiPlaceWidget.MAX) { places = it }
+                        } else if (hasPlace) {
+                            Section("Place")
+                            PlaceChoices(place, menu = false) { place = it }
+                            Text("You can also tap the place name on the widget to switch.", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Section("Background")
                         Column(Modifier.selectableGroup()) {
                             WidgetBackground.entries.forEach { bg ->
                                 Row(
@@ -77,7 +106,11 @@ class WidgetSettingsActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = {
                             scope.launch {
-                                updateAppWidgetState(this@WidgetSettingsActivity, glanceId) { it[WidgetBackground.PREF] = choice.key }
+                                updateAppWidgetState(this@WidgetSettingsActivity, glanceId) {
+                                    it[WidgetBackground.PREF] = choice.key
+                                    place?.let { p -> it[WidgetData.PLACE] = p }
+                                    if (multi) it[WidgetData.PLACES] = places.joinToString(";")
+                                }
                                 WidgetRefresh.updateAll(this@WidgetSettingsActivity)
                                 finish()
                             }
@@ -87,4 +120,10 @@ class WidgetSettingsActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun Section(title: String) {
+    Text(title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp))
 }

@@ -52,7 +52,7 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
             Column(GlanceModifier.fillMaxSize()) {
                 Column(GlanceModifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        T(f.place, 15.sp)
+                        PlaceName(f, 15.sp, FontWeight.Normal)
                         Spacer(GlanceModifier.defaultWeight())
                         AgreeReload(f, 11.sp)
                     }
@@ -116,7 +116,7 @@ class ClockRainWidget : BetterWeatherWidget() {
                             T(deg(f.tempNow), 30.sp, thin = true)
                             Icon(f, 36.dp)
                         }
-                        T(f.place, 12.sp, muted = true)
+                        PlaceName(f, 12.sp, FontWeight.Normal, muted = true)
                         WindLabel(f, 12.sp)
                     }
                 }
@@ -151,7 +151,7 @@ class SlimClockWidget : BetterWeatherWidget() {
                         Spacer(GlanceModifier.width(4.dp))
                         Icon(f, 34.dp)
                     }
-                    T(f.place + " · " + (f.rainStart?.let { "rain ${clock(it, f)}" } ?: "dry"), 12.sp, muted = true)
+                    PlaceName(f, 12.sp, FontWeight.Normal, muted = true, suffix = " · " + (f.rainStart?.let { "rain ${clock(it, f)}" } ?: "dry"))
                 }
             }
         }

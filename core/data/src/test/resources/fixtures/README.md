@@ -8,3 +8,4 @@ API responses the provider adapters are tested against, so tests never touch the
 | `met-norway-munich-complete.json` | MET Norway Locationforecast 2.0 `complete`, Munich (48.1372, 11.5761) | Recorded live on 2026-12-15 16:41 UTC. Hourly steps for ~2.5 days, then 6-hour steps to 10 days. |
 | `brightsky-munich.json` | Bright Sky `/weather`, Munich, 2026-12-15T17:00Z to 2026-12-17T17:00Z | Recorded live on 2026-12-15. Wind in km/h (`units=dwd`). |
 | `brightsky-radar-munich.json` | Bright Sky `/radar`, 150 km around Munich, default `compressed` format | Recorded live on 2026-12-15 19:14 UTC. 25 frames (5 min) of a 301 × 301 grid, base64 zlib little-endian uint16, 0.01 mm per 5 min. |
+| `nominatim-reverse-garching.json` | Nominatim `/reverse`, `zoom=10`, (48.25, 11.65) | Recorded live on 2026-12-15. Town-level answer used for "where I am" names. |
