@@ -1,0 +1,35 @@
+package app.betterweather.compare.charts
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+
+/** How the x axis is labelled: by hour (48 h view) or by day (10-day view). */
+class TimeAxis(val times: List<Long>, val daily: Boolean, val zone: ZoneId, private val locale: Locale = Locale.getDefault()) {
+    private val local = times.map { Instant.ofEpochSecond(it).atZone(zone) }
+
+    /** Label under the axis at [i], or null for none. */
+    fun label(i: Int): String? {
+        val t = local[i]
+        return when {
+            daily -> t.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+            t.hour == 0 -> t.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+            t.hour % 6 == 0 -> "%02d".format(t.hour)
+            else -> null
+        }
+    }
+
+    /** Whether the label at [i] marks a new day and is drawn bold with a divider. */
+    fun isDayStart(i: Int): Boolean = !daily && local[i].hour == 0
+
+    /** Night hours are shaded. Fixed hours for now; sunrise and sunset come with the dashboard. */
+    fun isNight(i: Int): Boolean = !daily && (local[i].hour >= 17 || local[i].hour < 8)
+
+    /** Short text for the tapped point's callout, e.g. "Thu 14:00" or "Thu". */
+    fun pointName(i: Int): String {
+        val t = local[i]
+        val day = t.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+        return if (daily) day else "$day %02d:00".format(t.hour)
+    }
+}
