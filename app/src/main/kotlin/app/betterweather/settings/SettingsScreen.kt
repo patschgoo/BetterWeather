@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,6 +107,7 @@ fun SettingsRoute() {
         AppSettings.update(context, change)
         val after = AppSettings.current
         if (after.refreshMinutes != before.refreshMinutes) WidgetRefresh.reschedule(context)
+        if (after.appIcon != before.appIcon) AppIcon.apply(context, after.appIcon)
         if (after.notes != before.notes || (after.notes.onCount > 0 && (after.temperature != before.temperature || after.sourcesOff != before.sourcesOff))) {
             app.betterweather.notes.Notes.sync(context)
             if (after.notes.onCount > before.notes.onCount && !app.betterweather.notes.Notes.allowed(context) && android.os.Build.VERSION.SDK_INT >= 33) {
@@ -200,7 +202,12 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
     Column(Modifier.fillMaxSize()) {
         Title("Settings")
         LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-            item { Group("Look") { ThemeCircles(values.theme) { t -> onChange { it.copy(theme = t) } } } }
+            item {
+                Group("Look") {
+                    ThemeCircles(values.theme) { t -> onChange { it.copy(theme = t) } }
+                    AppIcons(values.appIcon) { k -> onChange { it.copy(appIcon = k) } }
+                }
+            }
             item { Group("Widgets") { WidgetDefaults(values, onChange) } }
             item {
                 Group("Notifications") {
@@ -307,6 +314,32 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
             }
         }
     }
+}
+
+/** Look: the launcher icon, three to pick from. */
+@Composable
+private fun AppIcons(current: String, onPick: (String) -> Unit) {
+    Text("App icon", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+    val night = Brush.linearGradient(listOf(Color(0xFF2A3762), Color(0xFF0D1220)))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AppIcon.CHOICES.forEach { c ->
+            val selected = c.key == current
+            Column(Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onPick(c.key) }
+                .semantics { contentDescription = "${c.label} app icon" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(night)
+                    .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)) {
+                    // Adaptive-icon foreground is 108 units with the visible circle in the middle 72: draw it 1.5x larger, centred.
+                    Image(painterResource(c.foreground), null, Modifier.requiredSize(78.dp).align(Alignment.Center))
+                }
+                Text((if (selected) "✓ " else "") + c.label, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp),
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    Text("Some phones close the app for a moment when the icon changes.", style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
 }
 
 /** Widgets: small previews of the three backgrounds, and how often widgets update. */

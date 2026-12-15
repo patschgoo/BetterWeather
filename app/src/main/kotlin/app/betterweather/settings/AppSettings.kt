@@ -40,6 +40,8 @@ data class SettingsValues(
     /** Background key for widgets that have not picked their own. */
     val widgetBackground: String = "glass",
     val refreshMinutes: Int = 30,
+    /** Launcher icon: "lines", "sun" or "ring" (see [AppIcon]). */
+    val appIcon: String = "lines",
     val notes: NoteSettings = NoteSettings(),
 )
 
@@ -71,6 +73,7 @@ object AppSettings {
             sourcesOff = p.getStringSet("sources_off", emptySet()).orEmpty().toSet(),
             widgetBackground = p.getString("widget_background", "glass") ?: "glass",
             refreshMinutes = p.getInt("refresh_minutes", 30),
+            appIcon = p.getString("app_icon", "lines") ?: "lines",
             notes = notes,
         )
     }
@@ -90,6 +93,7 @@ object AppSettings {
         if (after.sourcesOff != before.sourcesOff) e.putStringSet("sources_off", after.sourcesOff)
         if (after.widgetBackground != before.widgetBackground) e.putString("widget_background", after.widgetBackground)
         if (after.refreshMinutes != before.refreshMinutes) e.putInt("refresh_minutes", after.refreshMinutes)
+        if (after.appIcon != before.appIcon) e.putString("app_icon", after.appIcon)
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)
