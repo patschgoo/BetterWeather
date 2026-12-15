@@ -93,7 +93,6 @@ private fun Tab.icon(): ImageVector = when (this) {
 
 @Composable
 private fun App() {
-    // Compare and Map are finished; the others follow their own mockups.
     var tab by rememberSaveable { mutableStateOfTab() }
     // Shared with Places, which opens Compare for a day or the Map for a place.
     val compare: app.betterweather.compare.CompareViewModel = androidx.hilt.navigation.compose.hiltViewModel()
@@ -104,10 +103,14 @@ private fun App() {
         if (t == Tab.MAP) map.showHome()
         tab = t
     }
+    // Where Compare's back arrow returns to: the tab that opened a day.
+    var backTab by rememberSaveable { androidx.compose.runtime.mutableStateOf(Tab.PLACES) }
     val links = Links(
-        openDay = { place, day -> compare.showDay(place, day); tab = Tab.COMPARE },
+        openDay = { place, day -> backTab = tab; compare.showDay(place, day); tab = Tab.COMPARE },
         openMap = { place -> map.showPlace(place); tab = Tab.MAP },
-        backToPlaces = { compare.showHome(); tab = Tab.PLACES },
+        back = { compare.showHome(); tab = backTab },
+        openFlag = { day -> compare.showHome(); compare.setSpan(app.betterweather.compare.Span.DAYS_10); compare.openDay(day); tab = Tab.COMPARE },
+        places = { tab = Tab.PLACES },
     )
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Surface(color = MaterialTheme.colorScheme.surface) {
@@ -135,15 +138,19 @@ private fun App() {
 private class Links(
     val openDay: (app.betterweather.core.model.Location, java.time.LocalDate) -> Unit,
     val openMap: (app.betterweather.core.model.Location) -> Unit,
-    val backToPlaces: () -> Unit,
+    val back: () -> Unit,
+    val openFlag: (java.time.LocalDate) -> Unit,
+    val places: () -> Unit,
 )
 
-private fun mutableStateOfTab() = androidx.compose.runtime.mutableStateOf(Tab.COMPARE)
+private fun mutableStateOfTab() = androidx.compose.runtime.mutableStateOf(Tab.TODAY)
 
 @Composable
 private fun Content(tab: Tab, landscape: Boolean, compare: app.betterweather.compare.CompareViewModel, map: app.betterweather.map.MapViewModel, links: Links) {
     when (tab) {
-        Tab.COMPARE -> CompareRoute(landscape, compare, onBack = links.backToPlaces)
+        Tab.TODAY -> app.betterweather.today.TodayRoute(app.betterweather.today.TodayActions(
+            onPlaces = links.places, onDay = links.openDay, onFlag = links.openFlag))
+        Tab.COMPARE -> CompareRoute(landscape, compare, onBack = links.back)
         Tab.MAP -> app.betterweather.map.MapRoute(map)
         Tab.PLACES -> app.betterweather.places.PlacesRoute(onOpenDay = links.openDay, onOpenMap = links.openMap)
         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

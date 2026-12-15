@@ -1,0 +1,69 @@
+package app.betterweather.today
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.betterweather.core.data.ForecastRepository
+import app.betterweather.core.model.Location
+import app.betterweather.places.Places
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.ZoneId
+import javax.inject.Inject
+
+data class TodayUiState(
+    val location: Location,
+    val loading: Boolean = true,
+    val data: TodayData? = null,
+    /** Source id to label, for the disagreement note. */
+    val labels: Map<String, String> = emptyMap(),
+    val error: String? = null,
+    val zone: ZoneId = ZoneId.systemDefault(),
+)
+
+/** Today shows your place: the first in the Places list. */
+@HiltViewModel
+class TodayViewModel @Inject constructor(
+    private val repository: ForecastRepository,
+    private val widgets: app.betterweather.widget.WidgetUpdater,
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
+    private val _state = MutableStateFlow(TodayUiState(Places.home(context)))
+    val state: StateFlow<TodayUiState> = _state.asStateFlow()
+
+    init {
+        load(force = false)
+        viewModelScope.launch {
+            Places.changes.collect {
+                val home = Places.home(context)
+                if (home.cacheKey != _state.value.location.cacheKey) { _state.update { s -> s.copy(location = home, data = null) }; load(force = false) }
+            }
+        }
+    }
+
+    fun refresh() = load(force = true)
+
+    private fun load(force: Boolean) {
+        _state.update { it.copy(loading = true) }
+        viewModelScope.launch {
+            val s = _state.value
+            val bundle = repository.load(s.location, forceRefresh = force)
+            if (_state.value.location.cacheKey != s.location.cacheKey) return@launch
+            val f = bundle.forecasts
+            if (f.isNotEmpty()) launch { widgets.update() }
+            _state.update {
+                it.copy(
+                    loading = false,
+                    data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, it.zone),
+                    labels = f.associate { x -> x.sourceId to x.label },
+                    error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
+                )
+            }
+        }
+    }
+}
