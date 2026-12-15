@@ -54,7 +54,7 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         T(f.place, 15.sp)
                         Spacer(GlanceModifier.defaultWeight())
-                        T("${f.agreeNow}/${f.sourceCount} agree", 11.sp, muted = true)
+                        AgreeReload(f, 11.sp)
                     }
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         T(deg(f.tempNow), 44.sp, thin = true)
@@ -63,7 +63,8 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                         Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_xl) }
                     }
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        T("${WidgetArt.describe(f.conditionNow)}  ${deg(f.highToday)}/${deg(f.lowToday)}", 13.sp, muted = true)
+                        T("${WidgetArt.describe(f.conditionNow)}  ${deg(f.highToday)}/${deg(f.lowToday)}  ", 13.sp, muted = true)
+                        WindLabel(f, 13.sp)
                         Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_date) }
                     }
                 }
@@ -116,6 +117,7 @@ class ClockRainWidget : BetterWeatherWidget() {
                             Icon(f, 36.dp)
                         }
                         T(f.place, 12.sp, muted = true)
+                        WindLabel(f, 12.sp)
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())

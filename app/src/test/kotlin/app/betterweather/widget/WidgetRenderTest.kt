@@ -96,6 +96,43 @@ class WidgetRenderTest {
         shot("widget-overview-4x3-glass", OverviewWidget(), 350, 280, WidgetBackground.GLASS)
     }
 
+    /** Radar pictures on a plain dark "map" (MapLibre's snapshotter can't run off-device). */
+    private fun radarPictures(): RadarPictures {
+        val baseBmp = Bitmap.createBitmap(480, 480, Bitmap.Config.ARGB_8888).apply {
+            val c = Canvas(this)
+            c.drawColor(0xFF1C2026.toInt())
+            val road = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B414B.toInt(); strokeWidth = 3f }
+            c.drawLine(0f, 300f, 480f, 180f, road); c.drawLine(240f, 0f, 220f, 480f, road)
+        }
+        val base = RadarPictures.Companion.Base(baseBmp, 10.45, 12.70, 48.89, 47.39)
+        val radar = app.betterweather.map.MapSample.radar()
+        val grid = app.betterweather.map.MapSample.grid()
+        val now = RadarPictures.compose(base, app.betterweather.map.MapArt.radar(radar.frames[12]), radar.quad)
+        val later = listOf(3, 6).map { h ->
+            grid.times[h + 1] to RadarPictures.compose(base,
+                app.betterweather.map.MapArt.field(grid, grid.rainMm[h + 1], app.betterweather.map.MapArt.RAIN, 230, transparentBelow = 0.1), grid.quad, small = true)
+        }
+        return RadarPictures(now, radar.frames[12].time, later)
+    }
+
+    @Test fun radarWidgets() {
+        RadarPictures.override = radarPictures()
+        try {
+            shot("widget-radar-small-glass", RadarSmallWidget(), 170, 180, WidgetBackground.GLASS)
+            shot("widget-radar-small-clear", RadarSmallWidget(), 170, 180, WidgetBackground.CLEAR)
+            shot("widget-radar-wide-glass", RadarWideWidget(), 350, 180, WidgetBackground.GLASS)
+            shot("widget-radar-wide-clear", RadarWideWidget(), 350, 180, WidgetBackground.CLEAR)
+            shot("widget-radar-frames-glass", RadarFramesWidget(), 350, 180, WidgetBackground.GLASS)
+            shot("widget-radar-frames-clear", RadarFramesWidget(), 350, 180, WidgetBackground.CLEAR)
+        } finally { RadarPictures.override = null }
+    }
+
+    @Test fun windWidgets() {
+        shot("widget-wind-circle", WindCircleWidget(), 76, 76, WidgetBackground.GLASS)
+        shot("widget-wind-dial", WindDialWidget(), 170, 180, WidgetBackground.GLASS)
+        shot("widget-wind-strip", WindStripWidget(), 350, 76, WidgetBackground.GLASS)
+    }
+
     @Test fun clockWidgets() {
         shot("widget-clock-big-glass", BigClockGlassWidget(), 350, 180, WidgetBackground.GLASS)
         shot("widget-clock-big-clear", BigClockClearWidget(), 350, 180, WidgetBackground.GLASS)

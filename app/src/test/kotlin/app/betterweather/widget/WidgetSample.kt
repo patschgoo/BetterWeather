@@ -31,7 +31,9 @@ object WidgetSample {
                     temperatureC = 2.5 + off + 3.5 * sin((local - 9) / 24.0 * 2 * PI),
                     precipitationProbabilityPct = if (id.contains("ecmwf")) null else if (rainy) 70.0 + k else 8.0,
                     precipitationMm = if (rainy) max(0.0, 0.4 + 0.2 * (k + 1) * sin((h - shift - 32) / 9.0 * PI)) else 0.0,
-                    windSpeedMs = 2.0 + k * 0.2 + if (rainy) 2.0 else 0.0,
+                    windSpeedMs = 4.0 + k * 0.2 + if (rainy) 3.0 else 0.0,
+                    windGustMs = 8.0 + k * 0.3 + if (rainy) 4.0 else 0.0,
+                    windDirectionDeg = 215.0 + k * 3,
                     cloudCoverPct = if (rainy) 95.0 else 40.0 + 6 * k,
                 )
             })

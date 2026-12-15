@@ -128,3 +128,31 @@ internal fun clock(t: Long, f: WidgetForecast): String =
 internal fun rainLine(f: WidgetForecast): String = f.rainStart?.let { "Rain from ${clock(it, f)}" } ?: "Dry for 12 hours"
 
 internal fun agreeLine(f: WidgetForecast): String = "${f.agreeNow} of ${f.sourceCount} agree"
+
+/** "18 km/h" with an arrow pointing where the wind blows; nothing when no source has wind. */
+@Composable
+internal fun WindLabel(f: WidgetForecast, size: TextUnit = 12.sp, muted: Boolean = true) {
+    val kmh = f.windNow ?: return
+    val d = androidx.glance.LocalContext.current.resources.displayMetrics.density
+    androidx.glance.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+        f.windFromNow?.let { from ->
+            Image(ImageProvider(WidgetArt.arrow(from, (size.value * 1.15f * d).roundToInt())), contentDescription = "Wind from ${compass(from)}")
+            androidx.glance.layout.Spacer(GlanceModifier.size(3.dp))
+        }
+        T("${kmh.roundToInt()} km/h", size, muted = muted)
+    }
+}
+
+/** Sixteen-point compass name for a direction the wind comes from. */
+internal fun compass(deg: Double): String =
+    listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")[((deg / 22.5).roundToInt()) % 16]
+
+/** "8/9 agree · ↻ 22:00": tapping the reload part fetches new forecasts now. */
+@Composable
+internal fun AgreeReload(f: WidgetForecast, size: TextUnit = 11.sp, agree: Boolean = true) {
+    androidx.glance.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+        if (agree) T("${f.agreeNow}/${f.sourceCount} agree · ", size, muted = true)
+        T("↻ ${clock(f.updatedAt, f)}", size, muted = true,
+            modifier = GlanceModifier.clickable(androidx.glance.appwidget.action.actionRunCallback<ReloadAction>()))
+    }
+}

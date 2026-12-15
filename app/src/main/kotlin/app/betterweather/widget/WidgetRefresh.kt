@@ -25,11 +25,17 @@ object WidgetRefresh {
         SquareWidgetReceiver::class.java, RainStripWidgetReceiver::class.java, DayPartsWidgetReceiver::class.java,
         OverviewWidgetReceiver::class.java, BigClockGlassWidgetReceiver::class.java, BigClockClearWidgetReceiver::class.java,
         ClockRainWidgetReceiver::class.java, SlimClockWidgetReceiver::class.java, ClockLineWidgetReceiver::class.java,
+        WindCircleWidgetReceiver::class.java, WindDialWidgetReceiver::class.java, WindStripWidgetReceiver::class.java,
+    ) + radarReceivers
+
+    val radarReceivers = listOf(
+        RadarSmallWidgetReceiver::class.java, RadarWideWidgetReceiver::class.java, RadarFramesWidgetReceiver::class.java,
     )
 
     val widgets: List<BetterWeatherWidget> get() = listOf(
         CircleWidget(), RingWidget(), PillWidget(), SquareWidget(), RainStripWidget(), DayPartsWidget(), OverviewWidget(),
         BigClockGlassWidget(), BigClockClearWidget(), ClockRainWidget(), SlimClockWidget(), ClockLineWidget(),
+        WindCircleWidget(), WindDialWidget(), WindStripWidget(), RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget(),
     )
 
     fun schedule(context: Context) {
@@ -46,13 +52,57 @@ object WidgetRefresh {
         if (!any) WorkManager.getInstance(context).cancelUniqueWork(WORK)
     }
 
+    private const val RADAR = "radar-refresh"
+
+    /** Radar pictures every 15 minutes (the shortest Android allows), while a radar widget is placed. */
+    fun scheduleRadar(context: Context) {
+        val request = PeriodicWorkRequestBuilder<RadarWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(RADAR, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    fun cancelRadarIfUnused(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        if (radarReceivers.none { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }) WorkManager.getInstance(context).cancelUniqueWork(RADAR)
+    }
+
+    private fun radarPlaced(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context)
+        return radarReceivers.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    }
+
+    class RadarWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result {
+            runCatching { RadarPictures.refresh(applicationContext) }
+            listOf(RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget()).forEach { it.updateAll(applicationContext) }
+            return Result.success()
+        }
+    }
+
+    /** One refresh as soon as there is a connection, e.g. from a widget's ↻. Replaces a reload already waiting. */
+    fun reloadNow(context: Context) {
+        val request = androidx.work.OneTimeWorkRequestBuilder<RefreshWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.REPLACE, request)
+    }
+
     suspend fun updateAll(context: Context) = widgets.forEach { it.updateAll(context) }
 
     class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             WidgetData.load(applicationContext, forceRefresh = true)
+            if (radarPlaced(applicationContext)) runCatching { RadarPictures.refresh(applicationContext) }
             updateAll(applicationContext)
             return Result.success()
         }
+    }
+}
+
+/** The ↻ on a widget: fetch new forecasts (and radar) right away, then redraw. */
+class ReloadAction : androidx.glance.appwidget.action.ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: androidx.glance.GlanceId, parameters: androidx.glance.action.ActionParameters) {
+        WidgetRefresh.reloadNow(context)
     }
 }

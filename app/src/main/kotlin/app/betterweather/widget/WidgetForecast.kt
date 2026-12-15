@@ -21,6 +21,10 @@ data class WidgetHour(
     val rainMedian: Double,
     /** How many sources expect at least 0.1 mm in this hour. */
     val wetSources: Int,
+    /** Median wind and gusts in km/h, and the direction the wind comes from (average of the sources' wind vectors). */
+    val windKmh: Double? = null,
+    val gustKmh: Double? = null,
+    val windFromDeg: Double? = null,
 )
 
 /** "Night", "Morning", "Noon", "Evening" with a representative temperature and condition. */
@@ -52,6 +56,10 @@ data class WidgetForecast(
     val days: List<WidgetDay>,
     val zone: ZoneId,
 ) {
+    val windNow: Double? get() = hours.firstOrNull()?.windKmh
+    val gustNow: Double? get() = hours.firstOrNull()?.gustKmh
+    val windFromNow: Double? get() = hours.firstOrNull()?.windFromDeg
+
     val sky: Sky get() = when {
         conditionNow.isWet() -> Sky.RAIN
         nightNow -> Sky.NIGHT
@@ -65,6 +73,18 @@ internal fun Condition.isWet() = this in setOf(Condition.DRIZZLE, Condition.RAIN
 object WidgetForecastBuilder {
     private const val WET_MM = 0.1
     private const val AGREE_TEMP_C = 2.0
+
+    /** Average wind direction as a vector sum, so 350° and 10° give 0°; null when no source has one. */
+    internal fun windFrom(points: List<app.betterweather.core.model.HourlyPoint>): Double? {
+        var u = 0.0; var v = 0.0; var n = 0
+        points.forEach { p ->
+            val s = p.windSpeedMs ?: return@forEach
+            val d = p.windDirectionDeg ?: return@forEach
+            u += s * kotlin.math.sin(Math.toRadians(d)); v += s * kotlin.math.cos(Math.toRadians(d)); n++
+        }
+        if (n == 0 || (u == 0.0 && v == 0.0)) return null
+        return (Math.toDegrees(kotlin.math.atan2(u, v)) + 360) % 360
+    }
 
     fun build(
         place: String,
@@ -83,8 +103,11 @@ object WidgetForecastBuilder {
             val pts = at(t)
             val temp = Stats.of(pts.mapNotNull { it.temperatureC })
             val rain = Stats.of(pts.mapNotNull { it.precipitationMm })
+            val wind = Stats.of(pts.mapNotNull { it.windSpeedMs })
+            val gust = Stats.of(pts.mapNotNull { it.windGustMs })
             WidgetHour(t, temp?.median, temp?.bandLow, temp?.bandHigh, rain?.median ?: 0.0,
-                pts.count { (it.precipitationMm ?: 0.0) >= WET_MM })
+                pts.count { (it.precipitationMm ?: 0.0) >= WET_MM },
+                windKmh = wind?.median?.times(3.6), gustKmh = gust?.median?.times(3.6), windFromDeg = windFrom(pts))
         }
         val next12 = hours.take(12)
         val startIdx = next12.indexOfFirst { it.rainMedian >= WET_MM }

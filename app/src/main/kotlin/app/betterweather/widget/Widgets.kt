@@ -116,17 +116,20 @@ class SquareWidget : BetterWeatherWidget() {
         val inner = size.width - 28.dp
         Frame(bg, f.sky, WidgetShape.ROUNDED) {
             Column(GlanceModifier.fillMaxSize()) {
-                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Column(GlanceModifier.defaultWeight()) {
-                        T(f.place, 13.sp, FontWeight.Medium)
-                        T(deg(f.tempNow), 40.sp, light = true)
-                    }
-                    Icon(f, 50.dp)
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    T(f.place, 13.sp, FontWeight.Medium)
+                    Spacer(GlanceModifier.defaultWeight())
+                    AgreeReload(f, 10.sp)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    T(deg(f.tempNow), 40.sp, light = true)
+                    Spacer(GlanceModifier.defaultWeight())
+                    Icon(f, 46.dp)
+                }
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     T("H ${deg(f.highToday)} L ${deg(f.lowToday)}", 11.sp, muted = true)
-                    Spacer(GlanceModifier.width(6.dp))
-                    Image(ImageProvider(WidgetArt.dots(f.agreeNow, f.sourceCount, px)), contentDescription = agreeLine(f))
+                    Spacer(GlanceModifier.defaultWeight())
+                    WindLabel(f, 11.sp)
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 Image(ImageProvider(WidgetArt.curve((inner.value * px).roundToInt(), (40 * px).roundToInt(), f.hours.take(13), px)),
@@ -195,6 +198,7 @@ class DayPartsWidget : BetterWeatherWidget() {
                     Icon(f, 52.dp)
                     T(deg(f.tempNow), 40.sp, light = true)
                     T("${WidgetArt.describe(f.conditionNow)} · ${deg(f.highToday)}/${deg(f.lowToday)}", 11.sp, muted = true)
+                    WindLabel(f, 11.sp)
                 }
                 Spacer(GlanceModifier.width(8.dp))
                 Row(GlanceModifier.defaultWeight().background(ImageProvider(app.betterweather.R.drawable.widget_panel)).padding(vertical = 10.dp),
@@ -232,6 +236,10 @@ class OverviewWidget : BetterWeatherWidget() {
                     Column(GlanceModifier.defaultWeight()) {
                         T(f.place, 13.sp, FontWeight.Medium)
                         T("${WidgetArt.describe(f.conditionNow)} · ${rainLine(f)}", 11.sp, muted = true)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        AgreeReload(f, 10.sp)
+                        WindLabel(f, 11.sp)
                     }
                 }
                 Spacer(GlanceModifier.height(6.dp))

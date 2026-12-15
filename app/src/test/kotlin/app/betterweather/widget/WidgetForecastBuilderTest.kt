@@ -64,4 +64,15 @@ class WidgetForecastBuilderTest {
         assertEquals("Dry for 12 hours", rainLine(w))
         assertEquals(9, w.agreeNow)
     }
+
+    @Test fun windIsMedianInKmhWithAVectorDirection() {
+        val w = WidgetSample.widget()
+        // Speeds 4.0..5.6 m/s (+3 when rainy) across nine sources: median 4.8 m/s dry.
+        val now = w.hours[0]
+        assertTrue("wind ${now.windKmh}", now.windKmh!! in 15.0..30.0)
+        assertTrue("gust ${now.gustKmh}", now.gustKmh!! > now.windKmh!!)
+        assertTrue("from ${now.windFromDeg}", now.windFromDeg!! in 215.0..240.0)
+        assertEquals("SW", compass(225.0))
+        assertEquals("N", compass(355.0))
+    }
 }
