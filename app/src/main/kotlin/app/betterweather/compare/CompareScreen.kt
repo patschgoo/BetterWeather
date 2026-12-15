@@ -177,7 +177,7 @@ private fun Charts(
             item { FlagBanner(flag, state.flags.drop(1), state.days.firstOrNull { it.date == flag.date }, name) { onOpenDay(flag.date) } }
         }
         item {
-            ChartCard("Temperature", if (daily) "Highs, lows dashed · ${consensusNote(data.temperature)}" else "°C · ${consensusNote(data.temperature)}") {
+            ChartCard("Temperature", if (daily) "Lows dashed · bold: median · shaded: spread" else "°C · ${consensusNote(data.temperature)}") {
                 LineChart(data.temperature, axis, color, state.selected, onSelect,
                     format = tempFmt, sourceName = name, height = if (landscape) 200.dp else 170.dp,
                     secondary = data.temperatureLow, showConsensus = true, onDay = onDayAt,

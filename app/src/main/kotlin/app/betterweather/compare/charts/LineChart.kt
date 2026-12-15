@@ -105,7 +105,7 @@ fun LineChart(
 
         val faded = selected != null
         if (showConsensus) {
-            val band = scheme.primary.copy(alpha = if (faded) 0.08f else 0.16f)
+            val band = scheme.primary.copy(alpha = if (faded) 0.08f else 0.2f)
             secondary?.let { drawBand(g, it.consensus, band) }
             drawBand(g, data.consensus, band)
         }
