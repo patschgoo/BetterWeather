@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     /** Widgets set to "Where I am" get a fresh rough fix while the app is open (at most hourly). */
     override fun onResume() {
         super.onResume()
+        if (app.betterweather.settings.AppSettings.current.notes.onCount > 0) app.betterweather.notes.Notes.sync(this)
         lifecycleScope.launch {
             val before = Places.here(this@MainActivity)
             val after = Locator.update(this@MainActivity)
