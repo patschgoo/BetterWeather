@@ -13,6 +13,8 @@ import java.time.ZoneId
 @InstallIn(SingletonComponent::class)
 interface WidgetEntryPoint {
     fun forecastRepository(): ForecastRepository
+    fun radarClient(): app.betterweather.core.data.maps.RadarClient
+    fun gridClient(): app.betterweather.core.data.maps.ForecastGridClient
 }
 
 /** Where the widgets get their forecast. Uses the shared 30-minute cache, so many widgets cost one download. */

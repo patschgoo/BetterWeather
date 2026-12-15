@@ -158,5 +158,71 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_clock_line" />
         </receiver>
+        <receiver
+            android:name=".widget.WindCircleWidgetReceiver"
+            android:exported="true"
+            android:label="Wind circle">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wind_circle" />
+        </receiver>
+        <receiver
+            android:name=".widget.WindDialWidgetReceiver"
+            android:exported="true"
+            android:label="Wind compass">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wind_dial" />
+        </receiver>
+        <receiver
+            android:name=".widget.WindStripWidgetReceiver"
+            android:exported="true"
+            android:label="Wind strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wind_strip" />
+        </receiver>
+        <receiver
+            android:name=".widget.RadarSmallWidgetReceiver"
+            android:exported="true"
+            android:label="Rain radar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_radar_small" />
+        </receiver>
+        <receiver
+            android:name=".widget.RadarWideWidgetReceiver"
+            android:exported="true"
+            android:label="Rain radar and timing">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_radar_wide" />
+        </receiver>
+        <receiver
+            android:name=".widget.RadarFramesWidgetReceiver"
+            android:exported="true"
+            android:label="Rain now, in 3 and 6 hours">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_radar_frames" />
+        </receiver>
     </application>
 </manifest>

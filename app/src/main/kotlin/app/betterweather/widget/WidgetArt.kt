@@ -182,6 +182,42 @@ object WidgetArt {
         return bmp
     }
 
+    /** A white arrow pointing where wind from [fromDeg] blows to. */
+    fun arrow(fromDeg: Double, size: Int, color: Int = 0xF2FFFFFF.toInt()): Bitmap {
+        val s = max(2, size)
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.rotate(((fromDeg + 180) % 360).toFloat(), s / 2f, s / 2f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        val path = Path().apply {
+            moveTo(s * .5f, s * .08f); lineTo(s * .84f, s * .5f); lineTo(s * .6f, s * .5f); lineTo(s * .6f, s * .92f)
+            lineTo(s * .4f, s * .92f); lineTo(s * .4f, s * .5f); lineTo(s * .16f, s * .5f); close()
+        }
+        c.drawPath(path, p)
+        return bmp
+    }
+
+    /** A compass dial: ticks every 30°, an N, and the wind arrow. */
+    fun windDial(size: Int, fromDeg: Double?, density: Float): Bitmap {
+        val s = max(2, size)
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val r = s / 2f
+        val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x73FFFFFF; strokeWidth = 1.4f * density; strokeCap = Paint.Cap.ROUND }
+        for (i in 0 until 12) {
+            val a = Math.toRadians(i * 30.0)
+            val (sx, sy) = Math.sin(a).toFloat() to -Math.cos(a).toFloat()
+            c.drawLine(r + sx * r * .8f, r + sy * r * .8f, r + sx * r * .92f, r + sy * r * .92f, tick)
+        }
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFFFFF.toInt(); textSize = 10 * density; textAlign = Paint.Align.CENTER }
+        c.drawText("N", r, r * .38f, text)
+        if (fromDeg != null) {
+            val a = arrow(fromDeg, (s * .62f).roundToInt())
+            c.drawBitmap(a, r - a.width / 2f, r - a.height / 2f, null)
+        }
+        return bmp
+    }
+
     /** One day's dot: green when the sources agree, amber when they don't. */
     fun dot(agree: Boolean, density: Float): Bitmap {
         val d = (6 * density).roundToInt().coerceAtLeast(1)
