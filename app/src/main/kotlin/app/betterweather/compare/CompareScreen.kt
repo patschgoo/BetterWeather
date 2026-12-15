@@ -121,7 +121,7 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
         Modifier.fillMaxWidth().padding(start = if (landscape) 8.dp else 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.fromPlaces) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Places") }
+        if (state.fromPlaces) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
         Column(Modifier.weight(1f)) {
             Text(state.location.name, style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)

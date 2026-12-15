@@ -122,7 +122,7 @@ class CompareScreenRenderTest {
         render("compare-day-from-places", ThemeChoice.DARK_GREY,
             state(Span.DAY).copy(location = Location("Lisbon", 38.7251, -9.1498, "PT"), day = d,
                 dayData = CompareBuilder.day(sample(), zone, d), fromPlaces = true))
-        rule.onNodeWithContentDescription("Back to Places").assertExists()
+        rule.onNodeWithContentDescription("Back").assertExists()
     }
 
     @Test fun landscape() = render("compare-48h-landscape", ThemeChoice.LIGHT, state(Span.HOURS_48), landscape = true)

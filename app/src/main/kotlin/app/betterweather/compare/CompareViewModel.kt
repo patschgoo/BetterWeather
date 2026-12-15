@@ -44,7 +44,7 @@ data class CompareUiState(
     /** The day picked in Places, shown hour by hour, and its charts. */
     val day: LocalDate? = null,
     val dayData: CompareData? = null,
-    /** True when opened from Places: a back arrow returns there. */
+    /** True when a day was opened from Today or Places: a back arrow returns there. */
     val fromPlaces: Boolean = false,
 ) {
     val data: CompareData? get() = when (span) {

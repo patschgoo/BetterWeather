@@ -1,0 +1,207 @@
+package app.betterweather.today
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.betterweather.compare.FlagBanner
+import app.betterweather.core.model.Location
+import app.betterweather.ui.theme.LocalDarkTheme
+import app.betterweather.ui.theme.SourceColors
+import app.betterweather.widget.Sky
+import app.betterweather.widget.WidgetArt
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
+
+class TodayActions(
+    val onRefresh: () -> Unit = {},
+    /** Tapping the place's name: go to Places to pick another. */
+    val onPlaces: () -> Unit = {},
+    /** A day row: Compare for that day. */
+    val onDay: (Location, LocalDate) -> Unit = { _, _ -> },
+    /** The disagreement note: that day's source table in Compare. */
+    val onFlag: (LocalDate) -> Unit = {},
+)
+
+@Composable
+fun TodayRoute(actions: TodayActions, vm: TodayViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    TodayScreen(state, TodayActions(vm::refresh, actions.onPlaces, actions.onDay, actions.onFlag))
+}
+
+@Composable
+fun TodayScreen(state: TodayUiState, actions: TodayActions) {
+    val d = state.data
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions.onPlaces).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(state.location.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Filled.KeyboardArrowDown, "Choose a place", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box(Modifier.weight(1f))
+            d?.let { Text(DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(it.now.updatedAt).atZone(state.zone)),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, "Refresh") }
+        }
+        when {
+            d == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            d == null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(state.error ?: "No forecast available", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = actions.onRefresh, modifier = Modifier.padding(top = 12.dp)) { Text("Try again") }
+            }
+            else -> Content(state, d, actions)
+        }
+    }
+}
+
+@Composable
+private fun Content(state: TodayUiState, d: TodayData, actions: TodayActions) {
+    val name = { id: String -> SourceColors.shortName(id, state.labels[id] ?: id) }
+    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { SkyCard(d) }
+        d.flags.firstOrNull()?.let { flag ->
+            item { FlagBanner(flag, d.flags.drop(1), d.consensusDays.firstOrNull { it.date == flag.date }, name) { actions.onFlag(flag.date) } }
+        }
+        item { Hours(d, state) }
+        item { Days(d, state, actions) }
+    }
+}
+
+/** The sky card: night blue, sunny blue or rainy grey, kept see-through so it sits lightly on the page. */
+@Composable
+private fun SkyCard(d: TodayData) {
+    val f = d.now
+    val colors = when (f.sky) {
+        Sky.NIGHT -> listOf(Color(0xFF2A4170), Color(0xFF14203A))
+        Sky.DAY -> listOf(Color(0xFF4F8FD8), Color(0xFF2C5E9E))
+        Sky.RAIN -> listOf(Color(0xFF5F6E80), Color(0xFF363F4B))
+    }.map { it.copy(alpha = 0.45f) }
+    val ink = if (LocalDarkTheme.current) Color.White else MaterialTheme.colorScheme.onSurface
+    val muted = ink.copy(alpha = 0.72f)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(colors)).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(f.tempNow?.let { "${it.roundToInt()}°" } ?: "–", fontSize = 72.sp, fontWeight = FontWeight.Thin, color = ink, lineHeight = 76.sp)
+                Text(WidgetArt.describe(f.conditionNow), style = MaterialTheme.typography.titleMedium, color = ink)
+                Text(listOfNotNull("${deg(f.highToday)} / ${deg(f.lowToday)}", f.windNow?.let { "${it.roundToInt()} km/h" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.padding(top = 2.dp))
+            }
+            Image(painterResource(WidgetArt.icon(f.conditionNow, f.nightNow)), null, Modifier.size(96.dp))
+        }
+        val rain = f.rainStart?.let { "rain from " + DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(it).atZone(f.zone)) } ?: "dry for 12 hours"
+        Text("${f.agreeNow} of ${f.sourceCount} sources agree · $rain", style = MaterialTheme.typography.bodyMedium, color = muted,
+            modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+/** Hour tiles: time, sky, temperature and rain chance (shown from 10 %). */
+@Composable
+private fun Hours(d: TodayData, state: TodayUiState) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
+            items(d.hours, key = { it.time }) { h ->
+                Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val t = Instant.ofEpochSecond(h.time).atZone(state.zone)
+                    Text(if (h == d.hours.first()) "Now" else "%02d".format(t.hour), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Image(painterResource(WidgetArt.icon(h.condition, h.night)), WidgetArt.describe(h.condition), Modifier.size(28.dp))
+                    Text(deg(h.tempC), style = MaterialTheme.typography.bodyLarge)
+                    Text(h.rainChancePct?.takeIf { it >= 10 }?.let { "${it.roundToInt()}%" } ?: " ", style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF4FA3F0))
+                }
+            }
+        }
+    }
+}
+
+/** 10 days: icon, low–high bar on a shared scale, and a dot (green: sources agree, amber: they differ). Tap for Compare. */
+@Composable
+private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
+    val lo = d.days.mapNotNull { it.lowC }.minOrNull() ?: 0.0
+    val hi = d.days.mapNotNull { it.highC }.maxOrNull() ?: 1.0
+    val span = (hi - lo).coerceAtLeast(1.0)
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("10 days", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Dot(true); Text(" agree  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Dot(false); Text(" differ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            d.days.forEachIndexed { i, day ->
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth().height(48.dp).clickable { actions.onDay(state.location, day.date) }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (i == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(52.dp))
+                    Image(painterResource(WidgetArt.icon(day.condition, false)), WidgetArt.describe(day.condition), Modifier.size(26.dp))
+                    Text(deg(day.lowC), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(34.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
+                        val a = (((day.lowC ?: lo) - lo) / span).toFloat()
+                        val b = (((day.highC ?: hi) - lo) / span).toFloat()
+                        Row(Modifier.fillMaxSize()) {
+                            if (a > 0f) Box(Modifier.weight(a).fillMaxSize())
+                            Box(Modifier.weight((b - a).coerceAtLeast(0.02f)).fillMaxSize().clip(RoundedCornerShape(3.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF7FB6F0), Color(0xFFFFD58A)))))
+                            if (b < 1f) Box(Modifier.weight(1f - b).fillMaxSize())
+                        }
+                    }
+                    Text(deg(day.highC), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(34.dp))
+                    Dot(day.agree)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dot(agree: Boolean) {
+    Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (agree) Color(0xFF5AD19A) else Color(0xFFFFB44D)))
+}
+
+private fun deg(v: Double?) = v?.roundToInt()?.let { "$it°" } ?: "–"
