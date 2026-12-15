@@ -1,0 +1,101 @@
+package app.betterweather.core.data
+
+import app.betterweather.core.data.cache.CachedForecast
+import app.betterweather.core.data.cache.ForecastCache
+import app.betterweather.core.data.providers.WeatherProvider
+import app.betterweather.core.model.Location
+import app.betterweather.core.model.SourceForecast
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
+/** The outcome of loading one provider. */
+sealed interface ProviderResult {
+    val providerId: String
+
+    /** Data that is fresh enough to show without a warning. */
+    data class Success(
+        override val providerId: String,
+        val forecasts: List<SourceForecast>,
+        val fetchedAt: Long,
+        val fromCache: Boolean,
+    ) : ProviderResult
+
+    /** The fetch failed. [stale] holds older cached data, if any, so the app can still show it. */
+    data class Failure(
+        override val providerId: String,
+        val message: String,
+        val stale: CachedForecast?,
+    ) : ProviderResult
+}
+
+/** Everything known about one place: one result per provider that covers it. */
+data class ForecastBundle(
+    val location: Location,
+    val results: List<ProviderResult>,
+) {
+    /** All forecasts that can be shown, including stale ones from failed providers. */
+    val forecasts: List<SourceForecast>
+        get() = results.flatMap {
+            when (it) {
+                is ProviderResult.Success -> it.forecasts
+                is ProviderResult.Failure -> it.stale?.forecasts.orEmpty()
+            }
+        }
+
+    val failures: List<ProviderResult.Failure>
+        get() = results.filterIsInstance<ProviderResult.Failure>()
+}
+
+/**
+ * Loads forecasts from every provider in parallel. Fresh cache entries are used without a
+ * network request; each provider fails on its own without affecting the others.
+ */
+class ForecastRepository(
+    private val providers: List<WeatherProvider>,
+    private val cache: ForecastCache,
+    private val maxAgeSeconds: Long = DEFAULT_MAX_AGE_SECONDS,
+    private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
+) {
+    suspend fun load(
+        location: Location,
+        forceRefresh: Boolean = false,
+        enabledProviderIds: Set<String>? = null,
+    ): ForecastBundle = coroutineScope {
+        val active = providers.filter {
+            it.covers(location) && (enabledProviderIds == null || it.id in enabledProviderIds)
+        }
+        val results = active.map { provider ->
+            async { loadOne(provider, location, forceRefresh) }
+        }.awaitAll()
+        ForecastBundle(location, results)
+    }
+
+    private suspend fun loadOne(
+        provider: WeatherProvider,
+        location: Location,
+        forceRefresh: Boolean,
+    ): ProviderResult {
+        val key = location.cacheKey
+        val cached = runCatching { cache.get(provider.id, key) }.getOrNull()
+        val now = clock()
+        if (!forceRefresh && cached != null && now - cached.fetchedAt < maxAgeSeconds) {
+            return ProviderResult.Success(provider.id, cached.forecasts, cached.fetchedAt, fromCache = true)
+        }
+        return try {
+            val forecasts = provider.fetch(location.rounded())
+            val entry = CachedForecast(provider.id, key, now, forecasts)
+            runCatching { cache.put(entry) }
+            ProviderResult.Success(provider.id, forecasts, now, fromCache = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ProviderResult.Failure(provider.id, e.message ?: e::class.simpleName.orEmpty(), cached)
+        }
+    }
+
+    companion object {
+        const val DEFAULT_MAX_AGE_SECONDS = 30L * 60
+    }
+}
