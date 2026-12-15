@@ -1,5 +1,7 @@
 package app.betterweather.places
 
+import app.betterweather.settings.Fmt
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -210,8 +212,8 @@ private fun OpenDays(p: PlaceRow, actions: PlacesActions) {
                 Text(d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Image(painterResource(WidgetArt.icon(d.condition, false)), WidgetArt.describe(d.condition), Modifier.size(26.dp))
-                Text(d.highC?.let { "${it.roundToInt()}°" } ?: "–", style = MaterialTheme.typography.bodyMedium)
-                Text(d.lowC?.let { "${it.roundToInt()}°" } ?: "–", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Fmt.temp(d.highC), style = MaterialTheme.typography.bodyMedium)
+                Text(Fmt.temp(d.lowC), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -255,7 +257,7 @@ private fun PlaceLine(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (f != null) {
-            Text(f.tempNow?.let { "${it.roundToInt()}°" } ?: "–", fontSize = 28.sp, fontWeight = FontWeight.Light)
+            Text(Fmt.temp(f.tempNow), fontSize = 28.sp, fontWeight = FontWeight.Light)
             Image(painterResource(WidgetArt.icon(f.conditionNow, f.nightNow)), WidgetArt.describe(f.conditionNow), Modifier.size(32.dp))
         }
     }

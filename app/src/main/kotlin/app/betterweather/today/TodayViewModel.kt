@@ -1,5 +1,8 @@
 package app.betterweather.today
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,6 +47,10 @@ class TodayViewModel @Inject constructor(
                 if (home.cacheKey != _state.value.location.cacheKey) { _state.update { s -> s.copy(location = home, data = null) }; load(force = false) }
             }
         }
+        // Switching a source on or off in Settings reloads with the new set.
+        viewModelScope.launch {
+            app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { load(force = false) }
+        }
     }
 
     fun refresh() = load(force = true)
@@ -54,7 +61,7 @@ class TodayViewModel @Inject constructor(
             val s = _state.value
             val bundle = repository.load(s.location, forceRefresh = force)
             if (_state.value.location.cacheKey != s.location.cacheKey) return@launch
-            val f = bundle.forecasts
+            val f = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (f.isNotEmpty()) launch { widgets.update() }
             _state.update {
                 it.copy(

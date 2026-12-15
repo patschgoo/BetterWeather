@@ -1,5 +1,8 @@
 package app.betterweather.compare
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.betterweather.core.consensus.Consensus
@@ -77,6 +80,10 @@ class CompareViewModel @Inject constructor(
                 if (!_state.value.fromPlaces && home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load(force = false) }
             }
         }
+        // Switching a source on or off in Settings reloads with the new set.
+        viewModelScope.launch {
+            app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { load(force = false) }
+        }
     }
 
     fun refresh() = load(force = true)
@@ -120,7 +127,7 @@ class CompareViewModel @Inject constructor(
             val bundle = repository.load(s.location, forceRefresh = force)
             // A newer request for another place wins.
             if (_state.value.location.cacheKey != s.location.cacheKey) return@launch
-            val forecasts = bundle.forecasts
+            val forecasts = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             // Widgets read the same cache, so they show what the app just loaded.
             if (forecasts.isNotEmpty() && !s.fromPlaces) launch { widgets.update() }
             val now = System.currentTimeMillis() / 1000

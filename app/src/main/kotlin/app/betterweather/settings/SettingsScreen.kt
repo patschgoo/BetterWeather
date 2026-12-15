@@ -1,0 +1,451 @@
+package app.betterweather.settings
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.betterweather.core.model.Condition
+import app.betterweather.core.model.PrecipitationUnit
+import app.betterweather.core.model.TemperatureUnit
+import app.betterweather.core.model.WindUnit
+import app.betterweather.ui.theme.LocalDarkTheme
+import app.betterweather.ui.theme.SourceColors
+import app.betterweather.ui.theme.ThemeChoice
+import app.betterweather.widget.WidgetArt
+import app.betterweather.widget.WidgetRefresh
+import kotlinx.coroutines.launch
+
+/** The Settings tab and the pages it opens. */
+enum class SettingsPage { MAIN, NOTIFICATIONS, SOURCES, ABOUT }
+
+/** The 9 sources, in chart order, with the names shown on the Sources page. */
+internal val SOURCES = listOf(
+    "open-meteo:ecmwf_ifs025" to "ECMWF",
+    "open-meteo:gfs_seamless" to "GFS (NOAA)",
+    "open-meteo:icon_seamless" to "ICON (DWD)",
+    "open-meteo:meteofrance_seamless" to "Météo-France",
+    "open-meteo:ukmo_seamless" to "UKMO (UK Met Office)",
+    "open-meteo:gem_seamless" to "GEM (Canada)",
+    "open-meteo:jma_seamless" to "JMA (Japan)",
+    "met-norway" to "MET Norway",
+    "bright-sky" to "DWD via Bright Sky",
+)
+
+@Composable
+fun SettingsRoute() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val values by AppSettings.state.collectAsState()
+    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    BackHandler(page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
+    SettingsScreen(values, page, onPage = { page = it }, version = remember { versionName(context) }, onChange = { change ->
+        val before = AppSettings.current
+        AppSettings.update(context, change)
+        val after = AppSettings.current
+        if (after.refreshMinutes != before.refreshMinutes) WidgetRefresh.reschedule(context)
+        val widgetsShow = listOf(after.temperature, after.wind, after.rain, after.clock24, after.sourcesOff, after.widgetBackground)
+        if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground)) {
+            scope.launch { runCatching { WidgetRefresh.updateAll(context.applicationContext) } }
+        }
+    }, onOpenLink = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+}
+
+private fun versionName(context: Context): String =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "–"
+
+@Composable
+fun SettingsScreen(
+    values: SettingsValues,
+    page: SettingsPage,
+    onPage: (SettingsPage) -> Unit,
+    onChange: ((SettingsValues) -> SettingsValues) -> Unit,
+    version: String = "–",
+    onOpenLink: (String) -> Unit = {},
+) {
+    when (page) {
+        SettingsPage.MAIN -> MainPage(values, onPage, onChange, version)
+        SettingsPage.NOTIFICATIONS -> SubPage("Notifications", { onPage(SettingsPage.MAIN) }) { NotificationsPage(values, onChange) }
+        SettingsPage.SOURCES -> SubPage("Sources", { onPage(SettingsPage.MAIN) }) { SourcesPage(values, onChange) }
+        SettingsPage.ABOUT -> SubPage("About and privacy", { onPage(SettingsPage.MAIN) }) { AboutPage(version, onOpenLink) }
+    }
+}
+
+/* ---------- building blocks ---------- */
+
+/** A grey heading above a rounded group, like the phone's own settings. */
+@Composable
+private fun Group(title: String?, content: @Composable () -> Unit) {
+    Column {
+        if (title != null) Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, letterSpacing = 0.8.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
+        else Spacer(Modifier.height(14.dp))
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 4.dp)) { content() }
+        }
+    }
+}
+
+@Composable
+private fun Row2(title: String, sub: String? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun Value(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun Title(text: String, onBack: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(start = if (onBack == null) 20.dp else 4.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+        Text(text, style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Title(title, onBack)
+        LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) { item { Column { content() } } }
+    }
+}
+
+/* ---------- the main page: Look, Widgets, Notifications, Units, Sources, About ---------- */
+
+@Composable
+private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onChange: ((SettingsValues) -> SettingsValues) -> Unit, version: String) {
+    var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        Title("Settings")
+        LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+            item { Group("Look") { ThemeCircles(values.theme) { t -> onChange { it.copy(theme = t) } } } }
+            item { Group("Widgets") { WidgetDefaults(values, onChange) } }
+            item {
+                Group("Notifications") {
+                    val n = values.notes
+                    val names = listOfNotNull("status bar".takeIf { n.statusBar }, "rain heads-up".takeIf { n.rainSoon },
+                        "evening note".takeIf { n.eveningDisagree }, "morning note".takeIf { n.morning })
+                    Row2("${n.onCount} of 4 on", if (names.isEmpty()) "All off" else names.joinToString(", ").replaceFirstChar { it.uppercase() },
+                        onClick = { onPage(SettingsPage.NOTIFICATIONS) }) { Chevron() }
+                }
+            }
+            item {
+                Group("Units") {
+                    Row2("Temperature", onClick = { dialog = "temperature" }) { Value(if (values.temperature == TemperatureUnit.CELSIUS) "°C" else "°F") }
+                    Row2("Wind", onClick = { dialog = "wind" }) { Value(Fmt.windUnit) }
+                    Row2("Rain", onClick = { dialog = "rain" }) { Value(Fmt.rainUnit) }
+                    Row2("Time", onClick = { dialog = "time" }) { Value(if (values.clock24) "24-hour" else "12-hour") }
+                }
+            }
+            item {
+                Group("Sources") {
+                    val on = SOURCES.count { it.first !in values.sourcesOff }
+                    Row2("$on of ${SOURCES.size} sources on", "The consensus uses the sources that are on",
+                        onClick = { onPage(SettingsPage.SOURCES) }) { Chevron() }
+                }
+            }
+            item {
+                Group(null) {
+                    Row2("About and privacy", "No ads, no trackers · version $version", onClick = { onPage(SettingsPage.ABOUT) }) { Chevron() }
+                }
+            }
+        }
+    }
+    when (dialog) {
+        "temperature" -> Choice("Temperature", listOf("°C" to TemperatureUnit.CELSIUS, "°F" to TemperatureUnit.FAHRENHEIT), values.temperature,
+            { dialog = null }) { u -> onChange { it.copy(temperature = u) } }
+        "wind" -> Choice("Wind", listOf("km/h" to WindUnit.KILOMETRES_PER_HOUR, "m/s" to WindUnit.METRES_PER_SECOND,
+            "mph" to WindUnit.MILES_PER_HOUR, "Knots" to WindUnit.KNOTS, "Beaufort" to WindUnit.BEAUFORT), values.wind,
+            { dialog = null }) { u -> onChange { it.copy(wind = u) } }
+        "rain" -> Choice("Rain", listOf("Millimetres (mm)" to PrecipitationUnit.MILLIMETRES, "Inches (in)" to PrecipitationUnit.INCHES), values.rain,
+            { dialog = null }) { u -> onChange { it.copy(rain = u) } }
+        "time" -> Choice("Time", listOf("24-hour (14:30)" to true, "12-hour (2:30 PM)" to false), values.clock24,
+            { dialog = null }) { u -> onChange { it.copy(clock24 = u) } }
+    }
+}
+
+@Composable
+private fun <T> Choice(title: String, options: List<Pair<String, T>>, current: T, onDismiss: () -> Unit, onPick: (T) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { Text(title) },
+        text = {
+            Column {
+                options.forEach { (label, value) ->
+                    Row(Modifier.fillMaxWidth().selectable(selected = value == current, role = Role.RadioButton) { onPick(value); onDismiss() }
+                        .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = value == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** Look: one colour circle per palette; the app changes at once. */
+private data class Swatch(val choice: ThemeChoice, val label: String, val back: Color, val card: Color)
+
+private val SWATCHES = listOf(
+    Swatch(ThemeChoice.SYSTEM, "System", Color(0xFFF4FBF9), Color(0xFF121418)),
+    Swatch(ThemeChoice.LIGHT, "Light", Color(0xFFF4FBF9), Color(0xFFE3EAE8)),
+    Swatch(ThemeChoice.SOFT_LIGHT, "Soft light", Color(0xFFECEBE6), Color(0xFFDCDBD5)),
+    Swatch(ThemeChoice.DARK_GREY, "Dark grey", Color(0xFF121418), Color(0xFF252B2A)),
+    Swatch(ThemeChoice.BLACK, "Black", Color(0xFF000000), Color(0xFF1E1E1E)),
+    Swatch(ThemeChoice.NAVY, "Navy", Color(0xFF0B1626), Color(0xFF1B2F4B)),
+)
+
+@Composable
+private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        SWATCHES.forEach { s ->
+            val selected = s.choice == current
+            Column(
+                Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onPick(s.choice) }
+                    .semantics { contentDescription = "${s.label} look" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val ring = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                Box(Modifier.size(42.dp).clip(CircleShape).border(if (selected) 3.dp else 1.dp, ring, CircleShape), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(42.dp)) {
+                        if (s.choice == ThemeChoice.SYSTEM) {
+                            drawRect(s.back)
+                            drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, s.card)
+                        } else {
+                            drawRect(s.back)
+                            drawCircle(s.card, radius = size.minDimension * 0.2f, center = Offset(size.width / 2, size.height / 2))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(s.label, fontSize = 11.sp, maxLines = 1, fontWeight = if (selected) FontWeight.Medium else null,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Widgets: small previews of the three backgrounds, and how often widgets update. */
+@Composable
+private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
+    Text("Background for new widgets", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+    val checker = Brush.linearGradient(listOf(Color(0xFF4A5260), Color(0xFF2E343D), Color(0xFF4A5260), Color(0xFF2E343D)), Offset.Zero, Offset(60f, 60f),
+        tileMode = androidx.compose.ui.graphics.TileMode.Repeated)
+    val options = listOf(
+        Triple("sky", "Sky", Brush.linearGradient(listOf(Color(0xFF2F5D9C), Color(0xFF16294A)))),
+        Triple("glass", "Glass", androidx.compose.ui.graphics.SolidColor(Color.White.copy(alpha = 0.16f))),
+        Triple("clear", "Transparent", androidx.compose.ui.graphics.SolidColor(Color.Black.copy(alpha = 0.08f))),
+    )
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        options.forEach { (key, label, brush) ->
+            val selected = values.widgetBackground == key
+            Column(Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onChange { it.copy(widgetBackground = key) } },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)).background(checker).background(brush)
+                    .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))) {
+                    Row(Modifier.align(Alignment.CenterStart).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(Fmt.temp(2.0), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Light)
+                        Spacer(Modifier.width(4.dp))
+                        Image(painterResource(WidgetArt.icon(Condition.PARTLY_CLOUDY, false)), null, Modifier.size(24.dp))
+                    }
+                }
+                Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp),
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Update every", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        val steps = listOf(15 to "15 min", 30 to "30 min", 60 to "1 h")
+        SingleChoiceSegmentedButtonRow {
+            steps.forEachIndexed { i, (m, label) ->
+                SegmentedButton(selected = values.refreshMinutes == m, onClick = { onChange { it.copy(refreshMinutes = m) } },
+                    shape = SegmentedButtonDefaults.itemShape(i, steps.size)) { Text(label, fontSize = 12.sp, maxLines = 1) }
+            }
+        }
+    }
+}
+
+/* ---------- Notifications page: a switch each, with a preview ---------- */
+
+@Composable
+private fun NotificationsPage(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
+    val n = values.notes
+    val context = LocalContext.current
+    val setNotes = { f: (NoteSettings) -> NoteSettings -> onChange { it.copy(notes = f(it.notes)) } }
+    val pickTime = { minutes: Int, set: (Int) -> Unit ->
+        android.app.TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, minutes / 60, minutes % 60, values.clock24).show()
+    }
+    Group(null) {
+        NoteRow("Temperature in the status bar", "Silent, always there, also on the lock screen", n.statusBar, null, null,
+            "${Fmt.temp(2.0)} Munich", "Partly cloudy · ${Fmt.temp(5.0)} / ${Fmt.temp(1.0)} · 9/9 agree") { v -> setNotes { it.copy(statusBar = v) } }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        NoteRow("Rain heads-up", "About an hour before rain, when most sources agree", n.rainSoon, null, null,
+            "Rain from ${Fmt.clock(4 * 60 + 15)}", "8 of 9 sources agree · about ${Fmt.rain(2.0)}") { v -> setNotes { it.copy(rainSoon = v) } }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        NoteRow("Evening note when sources disagree", "About tomorrow's rain", n.eveningDisagree, Fmt.clock(n.eveningAt),
+            { pickTime(n.eveningAt) { t -> setNotes { it.copy(eveningAt = t) } } },
+            "Sources disagree about tomorrow", "Rain ${Fmt.rainValue(2.0)}–${Fmt.rain(9.0)} depending on the model") { v -> setNotes { it.copy(eveningDisagree = v) } }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        NoteRow("Morning note on days that need it", "Rain, frost, strong wind or a big disagreement", n.morning, Fmt.clock(n.morningAt),
+            { pickTime(n.morningAt) { t -> setNotes { it.copy(morningAt = t) } } },
+            "Frost tonight, rain from ${Fmt.clock(10 * 60)}", "${Fmt.temp(-3.0)} at ${Fmt.clock(6 * 60)} · 8/9 agree") { v -> setNotes { it.copy(morning = v) } }
+    }
+    Text("All start off. Tap a time to change it.", style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
+}
+
+@Composable
+private fun NoteRow(
+    title: String, line: String, on: Boolean, time: String?, onTime: (() -> Unit)?,
+    previewTitle: String, previewLine: String, onSwitch: (Boolean) -> Unit,
+) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+                    if (time != null && onTime != null) Text(" · $time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Change the time", onClick = onTime))
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = on, onCheckedChange = onSwitch, modifier = Modifier.semantics { contentDescription = title })
+        }
+        if (on) Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(20.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(previewTitle, style = MaterialTheme.typography.bodySmall)
+                    Text(previewLine, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/* ---------- Sources page: a switch per source ---------- */
+
+@Composable
+private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
+    val dark = LocalDarkTheme.current
+    val onCount = SOURCES.count { it.first !in values.sourcesOff }
+    Text("The consensus (the median and how many agree) uses the sources that are on. At least one stays on.",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+    Group(null) {
+        SOURCES.forEach { (id, name) ->
+            val on = id !in values.sourcesOff
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).background(SourceColors.color(id, dark), CircleShape))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                    if (id == "bright-sky") Text("Only for places in and near Germany", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = on, enabled = !on || onCount > 1, modifier = Modifier.semantics { contentDescription = name },
+                    onCheckedChange = { v -> onChange { s -> s.copy(sourcesOff = if (v) s.sourcesOff - id else s.sourcesOff + id) } })
+            }
+        }
+    }
+}
+
+/* ---------- About and privacy ---------- */
+
+@Composable
+private fun AboutPage(version: String, onOpenLink: (String) -> Unit) {
+    Group(null) {
+        Text("No ads, no trackers, no account. Your places and settings stay on this phone; only rounded coordinates (about 1 km) go to the weather services.",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+    }
+    Group("Data sources and licences") {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA.", style = MaterialTheme.typography.bodySmall)
+            Text("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0.", style = MaterialTheme.typography.bodySmall)
+            Text("Bright Sky: data and rain radar from Deutscher Wetterdienst (DWD) via brightsky.dev.", style = MaterialTheme.typography.bodySmall)
+            Text("Maps: OpenFreeMap, © OpenStreetMap contributors. Place search: Open-Meteo geocoding (GeoNames).", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    Group(null) {
+        Row2("Source code", "github.com/patschgoo/BetterWeather", onClick = { onOpenLink("https://github.com/patschgoo/BetterWeather") }) { Chevron() }
+        Row2("Version") { Value(version) }
+    }
+}

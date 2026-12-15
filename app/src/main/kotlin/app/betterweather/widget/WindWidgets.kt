@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.Fmt
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,7 +26,7 @@ import kotlin.math.roundToInt
 
 private val density: Float @Composable get() = LocalContext.current.resources.displayMetrics.density
 
-private fun kmh(v: Double?) = v?.roundToInt()?.toString() ?: "–"
+private fun kmh(v: Double?) = Fmt.windFromKmh(v)
 
 /** Every third hour after now, for the "next hours" rows. */
 private fun WidgetForecast.windSteps() = listOf(3, 6, 9, 12).mapNotNull { hours.getOrNull(it) }
@@ -44,7 +46,7 @@ class WindCircleWidget : BetterWeatherWidget() {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
                 SmallArrow(f.windFromNow, 16.dp)
                 T(kmh(f.windNow), 20.sp, thin = true)
-                T(f.gustNow?.let { "km/h · gust ${kmh(it)}" } ?: "km/h", 8.sp, muted = true)
+                T(f.gustNow?.let { "${Fmt.windUnit} · gust ${kmh(it)}" } ?: Fmt.windUnit, 8.sp, muted = true)
             }
         }
     }
@@ -68,7 +70,7 @@ class WindDialWidget : BetterWeatherWidget() {
                     Spacer(GlanceModifier.width(6.dp))
                     Column {
                         T(kmh(f.windNow), 34.sp, thin = true)
-                        T("km/h", 11.sp, muted = true)
+                        T(Fmt.windUnit, 11.sp, muted = true)
                         f.gustNow?.let { T("gusts ${kmh(it)}", 11.sp, muted = true) }
                     }
                 }
@@ -98,7 +100,7 @@ class WindStripWidget : BetterWeatherWidget() {
                 Column {
                     Row(verticalAlignment = Alignment.Bottom) {
                         T(kmh(f.windNow), 28.sp, thin = true)
-                        T(" km/h", 12.sp, muted = true)
+                        T(" ${Fmt.windUnit}", 12.sp, muted = true)
                     }
                     T(listOfNotNull(f.gustNow?.let { "gusts ${kmh(it)}" }, f.windFromNow?.let { "from ${compass(it)}" }).joinToString(" · "), 11.sp, muted = true)
                 }

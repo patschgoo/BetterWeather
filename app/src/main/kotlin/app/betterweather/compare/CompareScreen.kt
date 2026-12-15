@@ -1,5 +1,7 @@
 package app.betterweather.compare
 
+import app.betterweather.settings.Fmt
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,7 +145,7 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
 private fun subtitle(state: CompareUiState): String {
     if (state.loading && state.updatedAt == null) return "Loading forecasts…"
     val time = state.updatedAt?.let {
-        DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(it).atZone(state.zone))
+        Fmt.time(it, state.zone)
     }
     val failed = if (state.failedSources.isNotEmpty()) " · ${state.failedSources.size} unavailable" else ""
     return listOfNotNull(time?.let { "Updated $it" }, "${state.sourceCount} sources$failed").joinToString(" · ")
@@ -173,7 +175,7 @@ private fun Charts(
     val daily = state.span == Span.DAYS_10
     val axis = remember(data, state.zone) { TimeAxis(data.temperature.times, daily, state.zone) }
     val hp = if (landscape) 8.dp else 16.dp
-    val tempFmt = { v: Double -> "${v.roundToInt()}°" }
+    val tempFmt = { v: Double -> Fmt.temp(v) }
     var allRain by remember { mutableStateOf(false) }
     val consensusNote = { chart: ChartData -> if (chart.sourceCount >= 5) "bold: median · shaded: middle 80%" else "bold: median · shaded: range" }
 
@@ -184,7 +186,7 @@ private fun Charts(
             item { FlagBanner(flag, state.flags.drop(1), state.days.firstOrNull { it.date == flag.date }, name) { onOpenDay(flag.date) } }
         }
         item {
-            ChartCard("Temperature", if (daily) "Lows dashed · bold: median · shaded: spread" else "°C · ${consensusNote(data.temperature)}") {
+            ChartCard("Temperature", if (daily) "Lows dashed · bold: median · shaded: spread" else "${if (Fmt.temp(0.0) == "0°") "°C" else "°F"} · ${consensusNote(data.temperature)}") {
                 LineChart(data.temperature, axis, color, state.selected, onSelect,
                     format = tempFmt, sourceName = name, height = if (landscape) 200.dp else 170.dp,
                     secondary = data.temperatureLow, showConsensus = true, onDay = onDayAt,
@@ -218,9 +220,9 @@ private fun Charts(
             }
         }
         item {
-            ChartCard("Wind", if (daily) "Strongest per day, km/h" else "km/h") {
+            ChartCard("Wind", if (daily) "Strongest per day, ${Fmt.windUnit}" else Fmt.windUnit) {
                 LineChart(data.wind, axis, color, state.selected, onSelect,
-                    format = { "${Units.wind(it, WindUnit.KILOMETRES_PER_HOUR).roundToInt()}" }, sourceName = name, height = 130.dp,
+                    format = { "${Fmt.windValue(it)}" }, sourceName = name, height = 130.dp,
                     showConsensus = true, onDay = onDayAt, description = "Wind speed per source with median and range")
             }
         }
@@ -277,9 +279,9 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
     val rainFlag = state.flags.any { it.date == date && it.kind == app.betterweather.core.consensus.DisagreementKind.RAIN }
     val outliers = if (rainFlag) FlagText.rainOutliers(day) else emptySet()
     val name = { id: String -> SourceColors.shortName(id, day.sources.firstOrNull { it.sourceId == id }?.label ?: id) }
-    val kmh = { ms: Double? -> ms?.let { "${Units.wind(it, WindUnit.KILOMETRES_PER_HOUR).roundToInt()}" } ?: "–" }
-    val deg = { c: Double? -> c?.let { "${it.roundToInt()}°" } ?: "–" }
-    val mm = { v: Double? -> v?.let { "%.1f".format(Locale.getDefault(), it) } ?: "–" }
+    val kmh = { ms: Double? -> ms?.let { "${Fmt.windValue(it)}" } ?: "–" }
+    val deg = { c: Double? -> Fmt.temp(c) }
+    val mm = { v: Double? -> v?.let { Fmt.rainValue(it) } ?: "–" }
     val sources = day.sources.sortedWith(compareBy({ SourceColors.order(it.sourceId) }, { it.label }))
 
     Column(modifier) {
@@ -307,7 +309,7 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
             }
         }
         Cells({ Text("Source", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            listOf("High", "Low", "Rain mm", "Wind km/h"), header = true)
+            listOf("High", "Low", "Rain ${Fmt.rainUnit}", "Wind ${Fmt.windUnit}"), header = true)
         HorizontalDivider()
         sources.forEach { s ->
             val focus = state.selected == s.sourceId

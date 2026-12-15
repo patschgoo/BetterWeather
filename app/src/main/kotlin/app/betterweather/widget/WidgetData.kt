@@ -42,8 +42,9 @@ object WidgetData {
         return runCatching {
             val repo = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java).forecastRepository()
             val bundle = repo.load(p.location, forceRefresh = forceRefresh)
-            if (bundle.forecasts.isEmpty()) null
-            else WidgetForecastBuilder.build(p.location.name, bundle.forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
+            val forecasts = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
+            if (forecasts.isEmpty()) null
+            else WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
                 .copy(followsYou = p.followsYou)
         }.getOrNull()
     }

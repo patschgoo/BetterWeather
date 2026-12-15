@@ -1,5 +1,7 @@
 package app.betterweather.map
 
+import app.betterweather.settings.Fmt
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -115,7 +117,7 @@ private val PauseIcon: ImageVector = ImageVector.Builder("Pause", 24.dp, 24.dp, 
 
 internal fun stepTitle(state: MapUiState, time: Long): String {
     val z = Instant.ofEpochSecond(time).atZone(state.zone)
-    val clock = DateTimeFormatter.ofPattern("HH:mm").format(z)
+    val clock = Fmt.time(z)
     val today = Instant.ofEpochSecond(state.now).atZone(state.zone).toLocalDate()
     return when {
         abs(time - state.now) < 150 -> "Now, $clock"
@@ -191,8 +193,8 @@ private fun RadarForecastBar(steps: List<MapStep>) {
 private fun Legend(layer: MapLayer, modifier: Modifier) {
     val (scale, from, to) = when (layer) {
         MapLayer.RAIN -> Triple(MapArt.RAIN, "light", "heavy")
-        MapLayer.TEMPERATURE -> Triple(MapArt.TEMPERATURE, "−12°", "34°")
-        MapLayer.WIND -> Triple(MapArt.WIND, "calm", "90 km/h")
+        MapLayer.TEMPERATURE -> Triple(MapArt.TEMPERATURE, Fmt.temp(-12.0), Fmt.temp(34.0))
+        MapLayer.WIND -> Triple(MapArt.WIND, "calm", Fmt.wind(25.0))
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(from, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

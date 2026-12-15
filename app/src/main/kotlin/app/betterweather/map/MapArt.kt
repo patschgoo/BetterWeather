@@ -1,5 +1,7 @@
 package app.betterweather.map
 
+import app.betterweather.settings.Fmt
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -80,7 +82,7 @@ object MapArt {
                 when (state.layer) {
                     MapLayer.RAIN -> MapOverlay(field(grid, grid.rainMm[h], RAIN, 230, transparentBelow = 0.1), grid.quad, emptyList(), "rain-$h")
                     MapLayer.TEMPERATURE -> MapOverlay(field(grid, grid.temperatureC[h], TEMPERATURE, 150), grid.quad,
-                        labelPoints(grid).map { p -> MapMark(p, label = "${grid.sample(grid.temperatureC[h], p.lat, p.lon).roundToInt()}°") }, "temp-$h")
+                        labelPoints(grid).map { p -> MapMark(p, label = Fmt.temp(grid.sample(grid.temperatureC[h], p.lat, p.lon))) }, "temp-$h")
                     MapLayer.WIND -> MapOverlay(field(grid, grid.windKmh[h], WIND, 150), grid.quad, arrows(grid, h), "wind-$h")
                 }
             }
