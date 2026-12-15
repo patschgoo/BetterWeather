@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -226,7 +227,7 @@ private fun OpenDays(p: PlaceRow, actions: PlacesActions) {
 
 private val MapIcon: androidx.compose.ui.graphics.vector.ImageVector =
     androidx.compose.ui.graphics.vector.ImageVector.Builder("Map", 24.dp, 24.dp, 24f, 24f).apply {
-        androidx.compose.ui.graphics.vector.path(
+        path(
             stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = 2f,
             strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         ) {
