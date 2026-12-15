@@ -20,6 +20,11 @@ import java.util.concurrent.TimeUnit
 object WidgetRefresh {
     private const val WORK = "widget-refresh"
 
+    // Declared before [receivers], which includes it.
+    val radarReceivers = listOf(
+        RadarSmallWidgetReceiver::class.java, RadarWideWidgetReceiver::class.java, RadarFramesWidgetReceiver::class.java,
+    )
+
     val receivers = listOf(
         CircleWidgetReceiver::class.java, RingWidgetReceiver::class.java, PillWidgetReceiver::class.java,
         SquareWidgetReceiver::class.java, RainStripWidgetReceiver::class.java, DayPartsWidgetReceiver::class.java,
@@ -28,9 +33,6 @@ object WidgetRefresh {
         WindCircleWidgetReceiver::class.java, WindDialWidgetReceiver::class.java, WindStripWidgetReceiver::class.java,
     ) + radarReceivers
 
-    val radarReceivers = listOf(
-        RadarSmallWidgetReceiver::class.java, RadarWideWidgetReceiver::class.java, RadarFramesWidgetReceiver::class.java,
-    )
 
     val widgets: List<BetterWeatherWidget> get() = listOf(
         CircleWidget(), RingWidget(), PillWidget(), SquareWidget(), RainStripWidget(), DayPartsWidget(), OverviewWidget(),
