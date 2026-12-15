@@ -116,6 +116,15 @@ class CompareScreenRenderTest {
     @Test fun hourlyBlack() = render("compare-48h-black", ThemeChoice.BLACK, state(Span.HOURS_48))
     @Test fun hourlyNavy() = render("compare-48h-navy", ThemeChoice.NAVY, state(Span.HOURS_48))
     @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    /** Opened from a day in Places: back arrow, a "Thu 17" segment and that day hour by hour. */
+    @Test fun dayFromPlaces() {
+        val d = LocalDate.of(2026, 12, 17)
+        render("compare-day-from-places", ThemeChoice.DARK_GREY,
+            state(Span.DAY).copy(location = Location("Lisbon", 38.7251, -9.1498, "PT"), day = d,
+                dayData = CompareBuilder.day(sample(), zone, d), fromPlaces = true))
+        rule.onNodeWithContentDescription("Back to Places").assertExists()
+    }
+
     @Test fun landscape() = render("compare-48h-landscape", ThemeChoice.LIGHT, state(Span.HOURS_48), landscape = true)
 
     @Test fun dayTable() {

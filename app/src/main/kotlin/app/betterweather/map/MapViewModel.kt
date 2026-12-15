@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import app.betterweather.core.model.Location
 import javax.inject.Inject
 
 @HiltViewModel
@@ -26,15 +27,29 @@ class MapViewModel @Inject constructor(
     val state: StateFlow<MapUiState> = _state.asStateFlow()
     private var player: Job? = null
 
+    private var started = false
+
+    /** Loads when the Map tab is first shown, not at app start. */
+    fun start() { if (!started) { started = true; load() } }
+
     init {
-        load()
         viewModelScope.launch {
             app.betterweather.places.Places.changes.collect {
                 val home = app.betterweather.places.Places.home(context)
-                if (home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load() }
+                if (home != _state.value.location) { _state.update { s -> s.copy(location = home) }; if (started) load() }
             }
         }
     }
+
+    /** From Places: the map for another place. */
+    fun showPlace(location: Location) {
+        if (location.cacheKey == _state.value.location.cacheKey) return
+        _state.update { it.copy(location = location, radar = null, grid = null) }
+        if (started) load()
+    }
+
+    /** Back to your place, as when the Map tab is opened from the tab bar. */
+    fun showHome() = showPlace(app.betterweather.places.Places.home(context))
 
     fun load() {
         _state.update { it.copy(loading = true, error = null) }

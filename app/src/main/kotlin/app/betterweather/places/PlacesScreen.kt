@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +73,11 @@ import app.betterweather.widget.WidgetForecast
 import kotlin.math.roundToInt
 
 @Composable
-fun PlacesRoute(vm: PlacesViewModel = hiltViewModel()) {
+fun PlacesRoute(
+    onOpenDay: (Location, java.time.LocalDate) -> Unit = { _, _ -> },
+    onOpenMap: (Location) -> Unit = {},
+    vm: PlacesViewModel = hiltViewModel(),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.locationAnswered(it) }
     PlacesScreen(
@@ -80,6 +86,7 @@ fun PlacesRoute(vm: PlacesViewModel = hiltViewModel()) {
             onQuery = vm::setQuery, onAdd = vm::add, onEdit = vm::setEditing, onRemove = vm::remove,
             onMakeYourPlace = vm::makeYourPlace, onMove = vm::move,
             onAllow = { ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, onNotNow = vm::notNow,
+            onOpenDay = onOpenDay, onOpenMap = onOpenMap,
         ),
     )
 }
@@ -93,10 +100,14 @@ class PlacesActions(
     val onMove: (Int, Int) -> Unit = { _, _ -> },
     val onAllow: () -> Unit = {},
     val onNotNow: () -> Unit = {},
+    val onOpenDay: (Location, java.time.LocalDate) -> Unit = { _, _ -> },
+    val onOpenMap: (Location) -> Unit = {},
 )
 
 @Composable
-fun PlacesScreen(state: PlacesUiState, actions: PlacesActions) {
+fun PlacesScreen(state: PlacesUiState, actions: PlacesActions, initiallyOpen: String? = null) {
+    // One row open at a time, by the place's cache key.
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initiallyOpen) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (state.editing) "Edit places" else "Places", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
@@ -107,7 +118,8 @@ fun PlacesScreen(state: PlacesUiState, actions: PlacesActions) {
             state.editing -> EditList(state, actions)
             else -> {
                 SearchBar(state.query, actions.onQuery)
-                if (state.query.isNotBlank()) Results(state, actions) else PlaceList(state, actions)
+                if (state.query.isNotBlank()) Results(state, actions)
+                else PlaceList(state, actions, open) { key -> open = if (open == key) null else key }
             }
         }
     }
@@ -154,26 +166,83 @@ private fun Results(state: PlacesUiState, actions: PlacesActions) {
 }
 
 @Composable
-private fun PlaceList(state: PlacesUiState, actions: PlacesActions) {
+private fun PlaceList(state: PlacesUiState, actions: PlacesActions, open: String?, onToggle: (String) -> Unit) {
+    @Composable
+    fun Entry(p: PlaceRow, followsYou: Boolean, yourPlace: Boolean) {
+        val key = (if (followsYou) "here:" else "") + p.location.cacheKey
+        val isOpen = open == key && p.forecast != null
+        if (isOpen) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Column {
+                    PlaceLine(p.location.name, p.forecast, followsYou, yourPlace, onClick = { onToggle(key) }, inset = 8.dp)
+                    OpenDays(p, actions)
+                }
+            }
+        } else PlaceLine(p.location.name, p.forecast, followsYou, yourPlace, onClick = { if (p.forecast != null) onToggle(key) })
+    }
     LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)) {
         if (state.locationAllowed) item {
             val here = state.here
-            if (here != null) PlaceLine(here.location.name, here.forecast, followsYou = true, yourPlace = false)
+            if (here != null) Entry(here, followsYou = true, yourPlace = false)
             else PlaceLine("Where I am", null, followsYou = true, yourPlace = false, detail = "Finding you…")
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         } else if (!state.askedForLocation) item { AllowCard(actions) }
         items(state.favourites.size, key = { state.favourites[it].location.cacheKey }) { i ->
             val p = state.favourites[i]
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            PlaceLine(p.location.name, p.forecast, followsYou = false, yourPlace = i == 0)
+            Entry(p, followsYou = false, yourPlace = i == 0)
         }
     }
 }
 
+/** The opened row: 5 days (tap one for Compare on that day), then a thin line with the hint and Map. */
+@Composable
+private fun OpenDays(p: PlaceRow, actions: PlacesActions) {
+    val f = p.forecast ?: return
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceAround) {
+        f.days.take(5).forEach { d ->
+            Column(
+                Modifier.clip(RoundedCornerShape(12.dp)).clickable { actions.onOpenDay(p.location, d.date) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Image(painterResource(WidgetArt.icon(d.condition, false)), WidgetArt.describe(d.condition), Modifier.size(26.dp))
+                Text(d.highC?.let { "${it.roundToInt()}°" } ?: "–", style = MaterialTheme.typography.bodyMedium)
+                Text(d.lowC?.let { "${it.roundToInt()}°" } ?: "–", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Tap a day for Compare", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        TextButton(onClick = { actions.onOpenMap(p.location) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+            Icon(MapIcon, null, Modifier.size(16.dp))
+            Spacer(Modifier.size(6.dp))
+            Text("Map ›", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+private val MapIcon: androidx.compose.ui.graphics.vector.ImageVector =
+    androidx.compose.ui.graphics.vector.ImageVector.Builder("Map", 24.dp, 24.dp, 24f, 24f).apply {
+        androidx.compose.ui.graphics.vector.path(
+            stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = 2f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+        ) {
+            moveTo(9f, 4f); lineTo(3f, 6f); lineTo(3f, 20f); lineTo(9f, 18f); lineTo(15f, 20f); lineTo(21f, 18f); lineTo(21f, 4f); lineTo(15f, 6f); close()
+            moveTo(9f, 4f); lineTo(9f, 18f); moveTo(15f, 6f); lineTo(15f, 20f)
+        }
+    }.build()
+
 /** One compact row: name, when rain comes and how many sources agree; then the temperature and the sky. */
 @Composable
-private fun PlaceLine(name: String, f: WidgetForecast?, followsYou: Boolean, yourPlace: Boolean, detail: String? = null) {
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+private fun PlaceLine(
+    name: String, f: WidgetForecast?, followsYou: Boolean, yourPlace: Boolean, detail: String? = null,
+    onClick: (() -> Unit)? = null, inset: androidx.compose.ui.unit.Dp = 16.dp,
+) {
+    Row(Modifier.fillMaxWidth().height(64.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

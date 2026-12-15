@@ -62,6 +62,13 @@ object CompareBuilder {
         )
     }
 
+    /** One day hour by hour, from local midnight to the next (23 or 25 hours on clock-change days). */
+    fun day(forecasts: List<SourceForecast>, zone: ZoneId, date: LocalDate): CompareData {
+        val start = date.atStartOfDay(zone).toEpochSecond()
+        val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        return hourly(forecasts, start, ((end - start) / 3600).toInt())
+    }
+
     /**
      * Daily view: [days] local days from [today]. A source needs at least [minHours] hours of
      * a day to count for it, so a model that ends at noon doesn't report a fake low high.

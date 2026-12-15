@@ -18,7 +18,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-enum class Span { HOURS_48, DAYS_10 }
+/** What Compare shows: the next 48 hours, 10 days, or one day hour by hour (opened from Places). */
+enum class Span { HOURS_48, DAYS_10, DAY }
 
 data class CompareUiState(
     val location: Location,
@@ -40,8 +41,17 @@ data class CompareUiState(
     val flags: List<Disagreement> = emptyList(),
     /** The day whose source table is open, or null. */
     val openDay: LocalDate? = null,
+    /** The day picked in Places, shown hour by hour, and its charts. */
+    val day: LocalDate? = null,
+    val dayData: CompareData? = null,
+    /** True when opened from Places: a back arrow returns there. */
+    val fromPlaces: Boolean = false,
 ) {
-    val data: CompareData? get() = if (span == Span.HOURS_48) hourly else daily
+    val data: CompareData? get() = when (span) {
+        Span.HOURS_48 -> hourly
+        Span.DAYS_10 -> daily
+        Span.DAY -> dayData
+    }
 }
 
 @HiltViewModel
@@ -64,14 +74,33 @@ class CompareViewModel @Inject constructor(
         viewModelScope.launch {
             app.betterweather.places.Places.changes.collect {
                 val home = app.betterweather.places.Places.home(context)
-                if (home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load(force = false) }
+                if (!_state.value.fromPlaces && home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load(force = false) }
             }
         }
     }
 
     fun refresh() = load(force = true)
 
-    fun setSpan(span: Span) = _state.update { it.copy(span = span) }
+    fun setSpan(span: Span) = _state.update { it.copy(span = if (span == Span.DAY && it.day == null) Span.HOURS_48 else span) }
+
+    /** From Places: a place's day, hour by hour. */
+    fun showDay(location: Location, date: LocalDate) {
+        val same = location.cacheKey == _state.value.location.cacheKey
+        _state.update {
+            it.copy(location = location, day = date, span = Span.DAY, fromPlaces = true, openDay = null, selected = null,
+                dayData = if (same) it.dayData else null)
+        }
+        load(force = false)
+    }
+
+    /** Back to your place, as when Compare is opened from the tab bar. */
+    fun showHome() {
+        val home = app.betterweather.places.Places.home(context)
+        val s = _state.value
+        if (!s.fromPlaces && s.location.cacheKey == home.cacheKey) return
+        _state.update { it.copy(location = home, day = null, dayData = null, span = if (it.span == Span.DAY) Span.HOURS_48 else it.span, fromPlaces = false, openDay = null) }
+        load(force = false)
+    }
 
     /** Tapping the selected source again clears the selection. */
     fun select(sourceId: String?) = _state.update { it.copy(selected = if (it.selected == sourceId) null else sourceId) }
@@ -89,9 +118,11 @@ class CompareViewModel @Inject constructor(
         viewModelScope.launch {
             val s = _state.value
             val bundle = repository.load(s.location, forceRefresh = force)
+            // A newer request for another place wins.
+            if (_state.value.location.cacheKey != s.location.cacheKey) return@launch
             val forecasts = bundle.forecasts
             // Widgets read the same cache, so they show what the app just loaded.
-            if (forecasts.isNotEmpty()) launch { widgets.update() }
+            if (forecasts.isNotEmpty() && !s.fromPlaces) launch { widgets.update() }
             val now = System.currentTimeMillis() / 1000
             val today = LocalDate.now(s.zone)
             val days = consensus.daily(forecasts, s.zone).filter { !it.date.isBefore(today) }.take(10)
@@ -101,6 +132,7 @@ class CompareViewModel @Inject constructor(
                     loading = false,
                     hourly = forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.hourly(f, now) },
                     daily = forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.daily(f, it.zone, LocalDate.now(it.zone)) },
+                    dayData = it.day?.let { d -> forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.day(f, it.zone, d) } },
                     updatedAt = bundle.results.mapNotNull { r ->
                         (r as? app.betterweather.core.data.ProviderResult.Success)?.fetchedAt
                     }.maxOrNull() ?: it.updatedAt,
