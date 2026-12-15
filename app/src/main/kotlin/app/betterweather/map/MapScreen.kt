@@ -57,6 +57,7 @@ import kotlin.math.abs
 
 @Composable
 fun MapRoute(vm: MapViewModel = hiltViewModel()) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.start() }
     val state by vm.state.collectAsStateWithLifecycle()
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     MapScreen(state, onLayer = vm::setLayer, onSeek = vm::seek, onPlay = vm::togglePlay, onRetry = vm::load) { overlay ->

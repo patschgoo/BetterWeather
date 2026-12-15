@@ -84,6 +84,14 @@ fun MapLibreMap(center: LatLon, overlay: MapOverlay?, dark: Boolean, modifier: M
         }
     }
     AndroidView(factory = { mapView }, modifier = modifier)
+    // Another place (opened from Places): move there, keeping the zoom.
+    var shown by remember { mutableStateOf(center) }
+    LaunchedEffect(center) {
+        if (center != shown) {
+            shown = center
+            mapView.getMapAsync { map -> map.cameraPosition = CameraPosition.Builder().target(LatLng(center.lat, center.lon)).zoom(map.cameraPosition.zoom).build() }
+        }
+    }
     LaunchedEffect(style, overlay?.key) { style?.let { apply(it, overlay) } }
 }
 

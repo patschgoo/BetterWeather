@@ -45,6 +45,16 @@ class CompareBuilderTest {
         assertEquals(12.0, d.rain.series.single().values[1]!!, 1e-9) // 24 h × 0.5 mm
     }
 
+    @Test fun dayRunsFromLocalMidnightToMidnight() {
+        val a = src("met-norway", "MET Norway", 72) { it.toDouble() } // Tue 18:00 onwards
+        val d = CompareBuilder.day(listOf(a), zone, LocalDate.of(2026, 12, 16))
+        assertEquals(24, d.temperature.times.size)
+        assertEquals(ZonedDateTime.of(2026, 12, 16, 0, 0, 0, 0, zone).toEpochSecond(), d.temperature.times.first())
+        assertEquals(6.0, d.temperature.series.single().values.first()!!, 0.0) // Wed 00:00 is hour 6
+        // Clock change: the last Sunday of March has 23 hours in Berlin.
+        assertEquals(23, CompareBuilder.day(listOf(a), zone, LocalDate.of(2027, 3, 28)).temperature.times.size)
+    }
+
     @Test fun emptyChartIsDetected() {
         val a = src("met-norway", "MET Norway", 48) { 1.0 }
         val d = CompareBuilder.hourly(listOf(a), now = start)

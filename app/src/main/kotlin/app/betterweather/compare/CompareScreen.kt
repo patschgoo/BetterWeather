@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
@@ -82,10 +83,11 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 @Composable
-fun CompareRoute(landscape: Boolean, vm: CompareViewModel = hiltViewModel()) {
+fun CompareRoute(landscape: Boolean, vm: CompareViewModel = hiltViewModel(), onBack: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
+    androidx.activity.compose.BackHandler(enabled = state.fromPlaces) { onBack() }
     CompareScreen(state, landscape, onRefresh = vm::refresh, onSpan = vm::setSpan, onSelect = vm::select,
-        onDayAt = vm::openDayAt, onOpenDay = vm::openDay)
+        onDayAt = vm::openDayAt, onOpenDay = vm::openDay, onBack = onBack)
 }
 
 @Composable
@@ -97,10 +99,11 @@ fun CompareScreen(
     onSelect: (String?) -> Unit,
     onDayAt: (Long) -> Unit = {},
     onOpenDay: (LocalDate?) -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
     val data = state.data
     Column(Modifier.fillMaxSize()) {
-        Header(state, landscape, onRefresh, onSpan)
+        Header(state, landscape, onRefresh, onSpan, onBack)
         when {
             data == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             data == null -> ErrorState(state.error ?: "No forecast available", onRefresh)
@@ -111,20 +114,21 @@ fun CompareScreen(
 }
 
 @Composable
-private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> Unit, onSpan: (Span) -> Unit) {
+private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> Unit, onSpan: (Span) -> Unit, onBack: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var credits by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = if (landscape) 8.dp else 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (state.fromPlaces) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Places") }
         Column(Modifier.weight(1f)) {
             Text(state.location.name, style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (landscape) SpanToggle(state.span, onSpan, Modifier.width(260.dp).padding(end = 8.dp))
+        if (landscape) SpanToggle(state, onSpan, Modifier.width(if (state.day != null) 340.dp else 260.dp).padding(end = 8.dp))
         IconButton(onClick = onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh") }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
@@ -146,10 +150,13 @@ private fun subtitle(state: CompareUiState): String {
 }
 
 @Composable
-private fun SpanToggle(span: Span, onSpan: (Span) -> Unit, modifier: Modifier = Modifier) {
+private fun SpanToggle(state: CompareUiState, onSpan: (Span) -> Unit, modifier: Modifier = Modifier) {
+    // A day opened from Places gets its own segment, e.g. "Fri 18".
+    val options = listOf(Span.HOURS_48 to "48 hours", Span.DAYS_10 to "10 days") +
+        listOfNotNull(state.day?.let { Span.DAY to DateTimeFormatter.ofPattern("EEE d").format(it) })
     SingleChoiceSegmentedButtonRow(modifier) {
-        listOf(Span.HOURS_48 to "48 hours", Span.DAYS_10 to "10 days").forEachIndexed { i, (s, label) ->
-            SegmentedButton(selected = span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+        options.forEachIndexed { i, (s, label) ->
+            SegmentedButton(selected = state.span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(label, maxLines = 1) }
         }
     }
 }
@@ -171,9 +178,9 @@ private fun Charts(
     val consensusNote = { chart: ChartData -> if (chart.sourceCount >= 5) "bold: median · shaded: middle 80%" else "bold: median · shaded: range" }
 
     LazyColumn(contentPadding = PaddingValues(start = hp, end = hp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!landscape) item { SpanToggle(state.span, onSpan, Modifier.fillMaxWidth().padding(vertical = 4.dp)) }
+        if (!landscape) item { SpanToggle(state, onSpan, Modifier.fillMaxWidth().padding(vertical = 4.dp)) }
         item { Legend(data, name, color, state.selected, onSelect) }
-        state.flags.firstOrNull()?.let { flag ->
+        if (state.span != Span.DAY) state.flags.firstOrNull()?.let { flag ->
             item { FlagBanner(flag, state.flags.drop(1), state.days.firstOrNull { it.date == flag.date }, name) { onOpenDay(flag.date) } }
         }
         item {

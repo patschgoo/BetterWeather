@@ -49,11 +49,11 @@ class PlacesScreenRenderTest {
         locationAllowed = true,
     )
 
-    private fun render(name: String, state: PlacesUiState, actions: PlacesActions = PlacesActions()) {
+    private fun render(name: String, state: PlacesUiState, actions: PlacesActions = PlacesActions(), open: String? = null) {
         rule.setContent {
             BetterWeatherTheme(ThemeChoice.DARK_GREY) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
-                    Box(Modifier.size(390.dp, 844.dp)) { PlacesScreen(state, actions) }
+                    Box(Modifier.size(390.dp, 844.dp)) { PlacesScreen(state, actions, open) }
                 }
             }
         }
@@ -95,5 +95,19 @@ class PlacesScreenRenderTest {
         render("places-edit", list.copy(editing = true), PlacesActions(onMakeYourPlace = { yours = it }))
         rule.onNodeWithContentDescription("Make Hamburg your place").performClick()
         assertEquals(hamburg, yours)
+    }
+
+    @Test fun openRowTapsADayAndTheMap() {
+        var day: Pair<Location, java.time.LocalDate>? = null
+        var map: Location? = null
+        render("places-open-row", list, PlacesActions(onOpenDay = { l, d -> day = l to d }, onOpenMap = { map = it }), open = munich.cacheKey)
+        rule.onNodeWithText("Tap a day for Compare").assertExists()
+        rule.onNodeWithText("Map ›").performClick()
+        assertEquals(munich, map)
+        val first = sample.days.first().date
+        rule.onNodeWithText(first.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())).performClick()
+        assertEquals(munich to first, day)
+        rule.onNodeWithText("Munich").performClick() // closes the row
+        rule.onNodeWithText("Tap a day for Compare").assertDoesNotExist()
     }
 }

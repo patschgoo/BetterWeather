@@ -95,37 +95,57 @@ private fun Tab.icon(): ImageVector = when (this) {
 private fun App() {
     // Compare and Map are finished; the others follow their own mockups.
     var tab by rememberSaveable { mutableStateOfTab() }
+    // Shared with Places, which opens Compare for a day or the Map for a place.
+    val compare: app.betterweather.compare.CompareViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val map: app.betterweather.map.MapViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val pick = { t: Tab ->
+        // The tab bar always opens your place.
+        if (t == Tab.COMPARE) compare.showHome()
+        if (t == Tab.MAP) map.showHome()
+        tab = t
+    }
+    val links = Links(
+        openDay = { place, day -> compare.showDay(place, day); tab = Tab.COMPARE },
+        openMap = { place -> map.showPlace(place); tab = Tab.MAP },
+        backToPlaces = { compare.showHome(); tab = Tab.PLACES },
+    )
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Surface(color = MaterialTheme.colorScheme.surface) {
         if (landscape) {
             Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                     Tab.entries.forEach { t ->
-                        NavigationRailItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
+                        NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
                     }
                 }
-                Content(tab, landscape = true)
+                Content(tab, landscape = true, compare, map, links)
             }
         } else {
             Scaffold(bottomBar = {
                 NavigationBar {
                     Tab.entries.forEach { t ->
-                        NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
+                        NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
                     }
                 }
-            }) { padding -> Box(Modifier.padding(padding)) { Content(tab, landscape = false) } }
+            }) { padding -> Box(Modifier.padding(padding)) { Content(tab, landscape = false, compare, map, links) } }
         }
     }
 }
 
+private class Links(
+    val openDay: (app.betterweather.core.model.Location, java.time.LocalDate) -> Unit,
+    val openMap: (app.betterweather.core.model.Location) -> Unit,
+    val backToPlaces: () -> Unit,
+)
+
 private fun mutableStateOfTab() = androidx.compose.runtime.mutableStateOf(Tab.COMPARE)
 
 @Composable
-private fun Content(tab: Tab, landscape: Boolean) {
+private fun Content(tab: Tab, landscape: Boolean, compare: app.betterweather.compare.CompareViewModel, map: app.betterweather.map.MapViewModel, links: Links) {
     when (tab) {
-        Tab.COMPARE -> CompareRoute(landscape)
-        Tab.MAP -> app.betterweather.map.MapRoute()
-        Tab.PLACES -> app.betterweather.places.PlacesRoute()
+        Tab.COMPARE -> CompareRoute(landscape, compare, onBack = links.backToPlaces)
+        Tab.MAP -> app.betterweather.map.MapRoute(map)
+        Tab.PLACES -> app.betterweather.places.PlacesRoute(onOpenDay = links.openDay, onOpenMap = links.openMap)
         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("${tab.label} comes in a later step", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
