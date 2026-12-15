@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shaded weather icon (generated): soft moon with craters, glowing sun, rounded clouds. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp" android:viewportWidth="24" android:viewportHeight="24">
+<path android:pathData="M1.80,12.00a10.20,10.20 0 1,0 20.40,0a10.20,10.20 0 1,0 -20.40,0z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="12.00" android:centerY="12.00" android:gradientRadius="10.20"><item android:offset="0.4" android:color="#8CFFD23A"/><item android:offset="1" android:color="#00FFD23A"/></gradient></aapt:attr></path><path android:pathData="M6.00,12.00a6.00,6.00 0 1,0 12.00,0a6.00,6.00 0 1,0 -12.00,0z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="11.52" android:centerY="11.40" android:gradientRadius="7.20"><item android:offset="0" android:color="#FFFFF6B0"/><item android:offset="0.55" android:color="#FFFFD23A"/><item android:offset="1" android:color="#FFFF9F1A"/></gradient></aapt:attr></path>
+</vector>

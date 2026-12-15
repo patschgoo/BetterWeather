@@ -1,0 +1,130 @@
+package app.betterweather.widget
+
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.clickable
+import androidx.glance.action.actionStartActivity
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.text.FontFamily
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import app.betterweather.MainActivity
+import app.betterweather.R
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+
+/** The Background setting every widget has. Glass is the default. */
+enum class WidgetBackground(val key: String, val label: String, val detail: String) {
+    GLASS("glass", "Glass", "A frosted panel over your wallpaper."),
+    CLEAR("clear", "Transparent", "Your wallpaper shows through, with a light shade so the text stays readable."),
+    SKY("sky", "Sky", "Night blue, sunny blue or rainy grey, following the weather and the time of day.");
+
+    companion object {
+        val PREF = stringPreferencesKey("background")
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: GLASS
+    }
+}
+
+enum class WidgetShape { ROUNDED, PILL, CIRCLE }
+
+/** Background drawable for a style, sky and shape. In dark mode every one resolves to dark glass (drawable-night). */
+@DrawableRes
+fun backgroundRes(bg: WidgetBackground, sky: Sky, shape: WidgetShape): Int = when (bg) {
+    WidgetBackground.CLEAR -> when (shape) {
+        WidgetShape.ROUNDED -> R.drawable.widget_bg_clear_rounded
+        WidgetShape.PILL -> R.drawable.widget_bg_clear_pill
+        WidgetShape.CIRCLE -> R.drawable.widget_bg_clear_circle
+    }
+    WidgetBackground.GLASS -> when (shape) {
+        WidgetShape.ROUNDED -> R.drawable.widget_bg_glass_rounded
+        WidgetShape.PILL -> R.drawable.widget_bg_glass_pill
+        WidgetShape.CIRCLE -> R.drawable.widget_bg_glass_circle
+    }
+    WidgetBackground.SKY -> when (sky) {
+        Sky.NIGHT -> when (shape) {
+            WidgetShape.ROUNDED -> R.drawable.widget_bg_sky_night_rounded
+            WidgetShape.PILL -> R.drawable.widget_bg_sky_night_pill
+            WidgetShape.CIRCLE -> R.drawable.widget_bg_sky_night_circle
+        }
+        Sky.DAY -> when (shape) {
+            WidgetShape.ROUNDED -> R.drawable.widget_bg_sky_day_rounded
+            WidgetShape.PILL -> R.drawable.widget_bg_sky_day_pill
+            WidgetShape.CIRCLE -> R.drawable.widget_bg_sky_day_circle
+        }
+        Sky.RAIN -> when (shape) {
+            WidgetShape.ROUNDED -> R.drawable.widget_bg_sky_rain_rounded
+            WidgetShape.PILL -> R.drawable.widget_bg_sky_rain_pill
+            WidgetShape.CIRCLE -> R.drawable.widget_bg_sky_rain_circle
+        }
+    }
+}
+
+internal val Ink = ColorProvider(Color.White)
+internal val Muted = ColorProvider(Color(0xD9FFFFFF))
+internal val Amber = ColorProvider(Color(0xFFFFD58A))
+
+@Composable
+internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier) {
+    Text(
+        text, modifier = modifier, maxLines = maxLines,
+        style = TextStyle(color = if (muted) Muted else Ink, fontSize = size, fontWeight = weight,
+            fontFamily = if (thin) FontFamily("sans-serif-thin") else if (light) FontFamily("sans-serif-light") else null),
+    )
+}
+
+/** The frame every widget shares: background, tap opens the app, padding. */
+@Composable
+internal fun Frame(bg: WidgetBackground, sky: Sky, shape: WidgetShape, padding: Dp = 14.dp, content: @Composable () -> Unit) {
+    Box(
+        GlanceModifier.fillMaxSize()
+            .background(ImageProvider(backgroundRes(bg, sky, shape)))
+            .clickable(actionStartActivity<MainActivity>())
+            .padding(padding),
+        contentAlignment = Alignment.TopStart,
+    ) { content() }
+}
+
+@Composable
+internal fun Icon(f: WidgetForecast?, size: Dp) {
+    val c = f?.conditionNow ?: app.betterweather.core.model.Condition.PARTLY_CLOUDY
+    Image(ImageProvider(WidgetArt.icon(c, f?.nightNow ?: false)), contentDescription = WidgetArt.describe(c), modifier = GlanceModifier.size(size))
+}
+
+/** Shown before the first forecast arrives or when every source failed. */
+@Composable
+internal fun Empty(bg: WidgetBackground, shape: WidgetShape = WidgetShape.ROUNDED) {
+    Frame(bg, Sky.NIGHT, shape) {
+        Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+            T("BetterWeather", 13.sp, FontWeight.Medium)
+            T("Loading… tap to open", 11.sp, muted = true)
+        }
+    }
+}
+
+internal fun deg(v: Double?): String = v?.roundToInt()?.let { "$it°" } ?: "–"
+
+internal fun clock(t: Long, f: WidgetForecast): String =
+    DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(t).atZone(f.zone))
+
+/** "Rain from 04:00" / "Dry for 12 hours". */
+internal fun rainLine(f: WidgetForecast): String = f.rainStart?.let { "Rain from ${clock(it, f)}" } ?: "Dry for 12 hours"
+
+internal fun agreeLine(f: WidgetForecast): String = "${f.agreeNow} of ${f.sourceCount} agree"

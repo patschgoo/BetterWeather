@@ -1,0 +1,176 @@
+package app.betterweather.widget
+
+import app.betterweather.core.consensus.Consensus
+import app.betterweather.core.consensus.Stats
+import app.betterweather.core.model.Condition
+import app.betterweather.core.model.SourceForecast
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.abs
+
+/** Which sky a widget shows behind its content (when its background is "Sky"). */
+enum class Sky { NIGHT, DAY, RAIN }
+
+/** One hour of the consensus, for the widgets' curves and rain bars. */
+data class WidgetHour(
+    val time: Long,
+    val tempMedian: Double?,
+    val tempLow: Double?,
+    val tempHigh: Double?,
+    val rainMedian: Double,
+    /** How many sources expect at least 0.1 mm in this hour. */
+    val wetSources: Int,
+)
+
+/** "Night", "Morning", "Noon", "Evening" with a representative temperature and condition. */
+data class DayPart(val name: String, val time: Long, val tempC: Double?, val condition: Condition, val night: Boolean)
+
+/** One day for the 5-day row: medians of the sources' highs and lows, and whether they agree. */
+data class WidgetDay(val date: LocalDate, val highC: Double?, val lowC: Double?, val rainMm: Double?, val condition: Condition, val agree: Boolean)
+
+/** Everything the widgets draw, computed once per update from all sources. */
+data class WidgetForecast(
+    val place: String,
+    val updatedAt: Long,
+    val sourceCount: Int,
+    val tempNow: Double?,
+    val conditionNow: Condition,
+    val nightNow: Boolean,
+    val highToday: Double?,
+    val lowToday: Double?,
+    /** Sources whose temperature now is within 2 °C of the median and who agree with the median on rain in the next 12 hours. */
+    val agreeNow: Int,
+    /** First hour in the next 12 when the median expects rain, or null. */
+    val rainStart: Long?,
+    /** End of that rain spell (start of the first dry hour), or null. */
+    val rainEnd: Long?,
+    /** Most sources expecting rain in any one of the next 12 hours. */
+    val rainSources: Int,
+    val hours: List<WidgetHour>,
+    val parts: List<DayPart>,
+    val days: List<WidgetDay>,
+    val zone: ZoneId,
+) {
+    val sky: Sky get() = when {
+        conditionNow.isWet() -> Sky.RAIN
+        nightNow -> Sky.NIGHT
+        else -> Sky.DAY
+    }
+}
+
+internal fun Condition.isWet() = this in setOf(Condition.DRIZZLE, Condition.RAIN, Condition.HEAVY_RAIN, Condition.SLEET, Condition.SNOW, Condition.SHOWERS, Condition.THUNDERSTORM)
+
+/** Builds a [WidgetForecast]. Pure, unit tested. */
+object WidgetForecastBuilder {
+    private const val WET_MM = 0.1
+    private const val AGREE_TEMP_C = 2.0
+
+    fun build(
+        place: String,
+        forecasts: List<SourceForecast>,
+        now: Long,
+        zone: ZoneId,
+        updatedAt: Long = forecasts.maxOfOrNull { it.fetchedAt } ?: now,
+        consensus: Consensus = Consensus(),
+    ): WidgetForecast {
+        val hourStart = now - Math.floorMod(now, 3600L)
+        val byTime = forecasts.map { f -> f.hourly.associateBy { it.time } }
+        fun at(t: Long) = byTime.mapNotNull { it[t] }
+
+        val hours = (0 until 24).map { i ->
+            val t = hourStart + i * 3600L
+            val pts = at(t)
+            val temp = Stats.of(pts.mapNotNull { it.temperatureC })
+            val rain = Stats.of(pts.mapNotNull { it.precipitationMm })
+            WidgetHour(t, temp?.median, temp?.bandLow, temp?.bandHigh, rain?.median ?: 0.0,
+                pts.count { (it.precipitationMm ?: 0.0) >= WET_MM })
+        }
+        val next12 = hours.take(12)
+        val startIdx = next12.indexOfFirst { it.rainMedian >= WET_MM }
+        val rainStart = if (startIdx >= 0) next12[startIdx].time else null
+        val rainEnd = if (startIdx >= 0) hours.drop(startIdx).firstOrNull { it.rainMedian < WET_MM }?.time else null
+        val medianWet = startIdx >= 0
+
+        // Agreement now: close on temperature and same yes/no on rain over the next 12 hours.
+        val tempMedian = hours[0].tempMedian
+        val agree = forecasts.count { f ->
+            val p = f.hourly.firstOrNull { it.time == hourStart } ?: return@count false
+            val t = p.temperatureC ?: return@count false
+            val wet = f.hourly.any { it.time in hourStart until hourStart + 12 * 3600 && (it.precipitationMm ?: 0.0) >= WET_MM }
+            tempMedian != null && abs(t - tempMedian) <= AGREE_TEMP_C && wet == medianWet
+        }
+
+        val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
+        val daily = consensus.daily(forecasts, zone)
+        val flags = consensus.disagreements(daily, today).map { it.date }.toSet()
+        val todayStats = daily.firstOrNull { it.date == today }
+
+        val days = daily.filter { it.date.isAfter(today) }.take(5).map { d ->
+            val noon = d.date.atTime(13, 0).atZone(zone).toEpochSecond()
+            WidgetDay(d.date, d.high?.median, d.low?.median, d.rain?.median,
+                conditionAt(at(noon - Math.floorMod(noon, 3600L)), d.rain?.median?.let { it >= 1.0 } ?: false), d.date !in flags)
+        }
+
+        return WidgetForecast(
+            place = place,
+            updatedAt = updatedAt,
+            sourceCount = forecasts.size,
+            tempNow = tempMedian,
+            conditionNow = conditionAt(at(hourStart), hours[0].rainMedian >= WET_MM),
+            nightNow = isNight(hourStart, zone),
+            highToday = todayStats?.high?.median,
+            lowToday = todayStats?.low?.median,
+            agreeNow = agree,
+            rainStart = rainStart,
+            rainEnd = rainEnd,
+            rainSources = next12.maxOfOrNull { it.wetSources } ?: 0,
+            hours = hours,
+            parts = parts(hourStart, zone, ::at),
+            days = days,
+            zone = zone,
+        )
+    }
+
+    /** Night 00–06, morning 06–12, noon 12–18, evening 18–24; the next four, starting with the current one. */
+    private fun parts(hourStart: Long, zone: ZoneId, at: (Long) -> List<app.betterweather.core.model.HourlyPoint>): List<DayPart> {
+        val names = listOf("Night" to 3, "Morning" to 9, "Noon" to 14, "Evening" to 20)
+        val local = Instant.ofEpochSecond(hourStart).atZone(zone)
+        var index = local.hour / 6
+        var date = local.toLocalDate()
+        return (0 until 4).map {
+            val (name, hour) = names[index]
+            val t = date.atTime(hour, 0).atZone(zone).toEpochSecond().let { t -> if (t < hourStart) hourStart else t }
+            val pts = at(t)
+            val temp = Stats.of(pts.mapNotNull { p -> p.temperatureC })
+            val wet = (Stats.of(pts.mapNotNull { p -> p.precipitationMm })?.median ?: 0.0) >= WET_MM
+            val part = DayPart(name, t, temp?.median, conditionAt(pts, wet), isNight(t, zone))
+            index += 1
+            if (index == 4) { index = 0; date = date.plusDays(1) }
+            part
+        }
+    }
+
+    /** The most common condition among sources; when they give none, derived from rain and cloud. */
+    internal fun conditionAt(points: List<app.betterweather.core.model.HourlyPoint>, wet: Boolean): Condition {
+        val given = points.mapNotNull { it.condition }
+        if (given.isNotEmpty()) {
+            val mode = given.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key
+            // Never show a dry icon when the median expects rain, or rain when it doesn't.
+            if (wet == mode.isWet()) return mode
+        }
+        if (wet) return Condition.RAIN
+        val cloud = Stats.of(points.mapNotNull { it.cloudCoverPct })?.median ?: return Condition.PARTLY_CLOUDY
+        return when {
+            cloud < 25 -> Condition.CLEAR
+            cloud < 75 -> Condition.PARTLY_CLOUDY
+            else -> Condition.CLOUDY
+        }
+    }
+
+    /** Same fixed night hours as the Compare charts until sunrise and sunset are added. */
+    fun isNight(time: Long, zone: ZoneId): Boolean {
+        val h = Instant.ofEpochSecond(time).atZone(zone).hour
+        return h >= 17 || h < 8
+    }
+}
