@@ -1,5 +1,7 @@
 package app.betterweather.compare
 
+import app.betterweather.core.consensus.Stat
+import app.betterweather.core.consensus.Stats
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.SourceForecast
 import java.time.Instant
@@ -12,6 +14,14 @@ data class Series(val sourceId: String, val values: List<Double?>)
 /** What one chart draws: the x positions (epoch seconds) and one series per source. */
 data class ChartData(val times: List<Long>, val series: List<Series>) {
     val isEmpty get() = series.all { s -> s.values.all { it == null } }
+
+    /** Median and band of every source that has a value, per x position; null where none has. */
+    val consensus: List<Stat?> by lazy {
+        times.indices.map { i -> Stats.of(series.mapNotNull { it.values.getOrNull(i) }) }
+    }
+
+    /** How many sources have at least one value in this chart. */
+    val sourceCount: Int get() = series.count { s -> s.values.any { it != null } }
 }
 
 data class SourceLine(val sourceId: String, val label: String)

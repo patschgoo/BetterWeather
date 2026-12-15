@@ -2,6 +2,7 @@ package app.betterweather.compare
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -12,7 +13,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import app.betterweather.core.consensus.Consensus
 import app.betterweather.core.model.HourlyPoint
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import app.betterweather.core.model.Location
 import app.betterweather.core.model.SourceForecast
 import app.betterweather.ui.theme.BetterWeatherTheme
@@ -55,12 +59,13 @@ class CompareScreenRenderTest {
             val shift = (k % 5) - 2
             SourceForecast(id, label, id.substringBefore(':'), start, (0 until 240).map { h ->
                 val local = (18 + h) % 24
-                val rainy = h - shift in 32..41
+                val gem = id.contains("gem")
+                val rainy = h - shift in 32..41 && !gem
                 HourlyPoint(
                     time = start + h * 3600L,
                     temperatureC = 2.5 + off + 3.5 * sin((local - 9) / 24.0 * 2 * PI),
                     precipitationProbabilityPct = if (id.contains("ecmwf")) null else if (rainy) 70.0 + k else 8.0,
-                    precipitationMm = if (rainy) max(0.0, 0.4 + 0.2 * k * sin((h - shift - 32) / 9.0 * PI)) else 0.0,
+                    precipitationMm = if (rainy) max(0.0, 0.4 + 0.2 * (k + 1) * sin((h - shift - 32) / 9.0 * PI)) else if (gem && h in 34..35) 0.05 else 0.0,
                     windSpeedMs = 2.0 + k * 0.2 + if (rainy) 2.0 else 0.0,
                     cloudCoverPct = if (rainy) 95.0 else 40.0 + 6 * k,
                 )
@@ -68,12 +73,17 @@ class CompareScreenRenderTest {
         }
     }
 
-    private fun state(span: Span, selected: String? = null) = CompareUiState(
+    private val consensus = Consensus()
+    private val days = consensus.daily(sample(), zone)
+    private val flags = consensus.disagreements(days, LocalDate.of(2026, 12, 15))
+
+    private fun state(span: Span, selected: String? = null, openDay: LocalDate? = null) = CompareUiState(
         location = Location("Munich", 48.1372, 11.5761, "DE"),
         loading = false,
         hourly = CompareBuilder.hourly(sample(), start + 240),
         daily = CompareBuilder.daily(sample(), zone, LocalDate.of(2026, 12, 15)),
         updatedAt = start + 120, sourceCount = 9, span = span, selected = selected, zone = zone,
+        days = days, flags = flags, openDay = openDay,
     )
 
     private fun render(name: String, theme: ThemeChoice, s: CompareUiState, landscape: Boolean = false) {
@@ -101,11 +111,44 @@ class CompareScreenRenderTest {
 
     @Test fun hourlyLight() = render("compare-48h-light", ThemeChoice.LIGHT, state(Span.HOURS_48, selected = "open-meteo:icon_seamless"))
     @Test fun dailySoftLight() = render("compare-10d-soft", ThemeChoice.SOFT_LIGHT, state(Span.DAYS_10))
+    @Test fun dailyNavy() = render("compare-10d-navy", ThemeChoice.NAVY, state(Span.DAYS_10))
     @Test fun hourlyDarkGrey() = render("compare-48h-darkgrey", ThemeChoice.DARK_GREY, state(Span.HOURS_48))
     @Test fun hourlyBlack() = render("compare-48h-black", ThemeChoice.BLACK, state(Span.HOURS_48))
     @Test fun hourlyNavy() = render("compare-48h-navy", ThemeChoice.NAVY, state(Span.HOURS_48))
     @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
     @Test fun landscape() = render("compare-48h-landscape", ThemeChoice.LIGHT, state(Span.HOURS_48), landscape = true)
+
+    @Test fun dayTable() {
+        rule.setContent {
+            BetterWeatherTheme(ThemeChoice.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Box(Modifier.size(390.dp, 844.dp)) {
+                        DayTable(state(Span.HOURS_48, openDay = LocalDate.of(2026, 12, 17)), onOpenDay = {}, onSelect = {},
+                            modifier = Modifier.padding(16.dp))
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        save("compare-day-table")
+        rule.onNodeWithText("Consensus").assertExists()
+    }
+
+    @Test fun bannerFlagsRainThursdayAndOpensTheDay() {
+        assertTrue(flags.toString(), flags.any { it.message == "Models disagree on rain Thursday" })
+        var opened: LocalDate? = null
+        rule.setContent {
+            BetterWeatherTheme(ThemeChoice.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Box(Modifier.size(390.dp, 844.dp)) {
+                        CompareScreen(state(Span.HOURS_48), false, onRefresh = {}, onSpan = {}, onSelect = {}, onOpenDay = { opened = it })
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText(flags.first().message).performClick()
+        assertEquals(flags.first().date, opened)
+    }
 
     @Test fun creditsDialogOpens() {
         render("compare-base", ThemeChoice.LIGHT, state(Span.HOURS_48))

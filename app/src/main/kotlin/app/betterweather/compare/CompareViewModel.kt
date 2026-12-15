@@ -2,6 +2,9 @@ package app.betterweather.compare
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.betterweather.core.consensus.Consensus
+import app.betterweather.core.consensus.ConsensusDay
+import app.betterweather.core.consensus.Disagreement
 import app.betterweather.core.data.ForecastRepository
 import app.betterweather.core.model.Location
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -30,6 +34,12 @@ data class CompareUiState(
     /** The source brought forward in every chart, or null for none. */
     val selected: String? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
+    /** Each local day's consensus and per-source summary, for the day sheet. */
+    val days: List<ConsensusDay> = emptyList(),
+    /** Where the sources clearly disagree, earliest first. */
+    val flags: List<Disagreement> = emptyList(),
+    /** The day whose source table is open, or null. */
+    val openDay: LocalDate? = null,
 ) {
     val data: CompareData? get() = if (span == Span.HOURS_48) hourly else daily
 }
@@ -38,6 +48,9 @@ data class CompareUiState(
 class CompareViewModel @Inject constructor(
     private val repository: ForecastRepository,
 ) : ViewModel() {
+
+    // Declared before init: load() may run synchronously on the main dispatcher.
+    private val consensus = Consensus()
 
     // Until search and favourites exist (a later step), the app shows Munich.
     private val _state = MutableStateFlow(CompareUiState(location = DEFAULT_LOCATION))
@@ -52,6 +65,14 @@ class CompareViewModel @Inject constructor(
     /** Tapping the selected source again clears the selection. */
     fun select(sourceId: String?) = _state.update { it.copy(selected = if (it.selected == sourceId) null else sourceId) }
 
+    /** Opens the source table for the local day that contains [time] (epoch seconds). */
+    fun openDayAt(time: Long) = _state.update { s ->
+        val date = Instant.ofEpochSecond(time).atZone(s.zone).toLocalDate()
+        s.copy(openDay = date.takeIf { d -> s.days.any { it.date == d } } ?: s.days.firstOrNull()?.date)
+    }
+
+    fun openDay(date: LocalDate?) = _state.update { it.copy(openDay = date) }
+
     private fun load(force: Boolean) {
         _state.update { it.copy(loading = true) }
         viewModelScope.launch {
@@ -59,6 +80,9 @@ class CompareViewModel @Inject constructor(
             val bundle = repository.load(s.location, forceRefresh = force)
             val forecasts = bundle.forecasts
             val now = System.currentTimeMillis() / 1000
+            val today = LocalDate.now(s.zone)
+            val days = consensus.daily(forecasts, s.zone).filter { !it.date.isBefore(today) }.take(10)
+            val flags = consensus.disagreements(days, today)
             _state.update {
                 it.copy(
                     loading = false,
@@ -68,6 +92,8 @@ class CompareViewModel @Inject constructor(
                         (r as? app.betterweather.core.data.ProviderResult.Success)?.fetchedAt
                     }.maxOrNull() ?: it.updatedAt,
                     sourceCount = forecasts.size,
+                    days = days,
+                    flags = flags,
                     failedSources = bundle.failures.map { f -> f.providerId },
                     error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
                 )
