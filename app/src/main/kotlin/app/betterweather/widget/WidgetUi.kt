@@ -31,15 +31,15 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-/** The Background setting every widget has. Transparent is the default. */
+/** The Background setting every widget has. Glass is the default. */
 enum class WidgetBackground(val key: String, val label: String, val detail: String) {
+    GLASS("glass", "Glass", "A frosted panel over your wallpaper."),
     CLEAR("clear", "Transparent", "Your wallpaper shows through, with a light shade so the text stays readable."),
-    SKY("sky", "Sky", "Night blue, sunny blue or rainy grey, following the weather and the time of day."),
-    GLASS("glass", "Glass", "A frosted panel over your wallpaper.");
+    SKY("sky", "Sky", "Night blue, sunny blue or rainy grey, following the weather and the time of day.");
 
     companion object {
         val PREF = stringPreferencesKey("background")
-        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: CLEAR
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: GLASS
     }
 }
 
@@ -82,11 +82,11 @@ internal val Muted = ColorProvider(Color(0xD9FFFFFF))
 internal val Amber = ColorProvider(Color(0xFFFFD58A))
 
 @Composable
-internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier) {
+internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier) {
     Text(
         text, modifier = modifier, maxLines = maxLines,
         style = TextStyle(color = if (muted) Muted else Ink, fontSize = size, fontWeight = weight,
-            fontFamily = if (light) FontFamily("sans-serif-light") else null),
+            fontFamily = if (thin) FontFamily("sans-serif-thin") else if (light) FontFamily("sans-serif-light") else null),
     )
 }
 

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Shaded weather icon (generated): soft moon with craters, glowing sun, rounded clouds. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="48dp" android:height="48dp" android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="0" android:translateY="-3" android:scaleX="1" android:scaleY="1">
-    <path android:pathData="M7,18h10a4,4 0 0,0 0.6,-8 6,6 0 0,0 -11.4,-1.4A4.5,4.5 0 0,0 7,18z" android:fillColor="#FFB9C3CE"/>
-    </group>
-    <path android:pathData="M13,14l-3,5h3l-1,4 4,-6h-3z" android:fillColor="#FFFFC531"/>
+<group android:translateX="0" android:translateY="-3" android:scaleX="1" android:scaleY="1"><path android:pathData="M3.00,17.50a9.00,1.20 0 1,0 18.00,0a9.00,1.20 0 1,0 -18.00,0z" android:fillColor="#000000" android:fillAlpha="0.12"/><path android:pathData="M6.5,17h11a4,4 0 0,0 0.4,-8 5.6,5.6 0 0,0 -10.8,-1.2A4.4,4.4 0 0,0 6.5,17z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="4" android:endX="0" android:endY="17"><item android:offset="0" android:color="#FFB8C0CA"/><item android:offset="1" android:color="#FF7D8794"/></gradient></aapt:attr></path></group><path android:pathData="M12.5,15.5L9.8,20H12L10.8,23.5L15,18.2H12.8L14,15.5z" android:fillColor="#FFFFD23A"/>
 </vector>

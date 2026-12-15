@@ -44,14 +44,14 @@ class WidgetSettingsActivity : ComponentActivity() {
         val appWidgetId = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
-        // Placing the widget without choosing keeps the default (Transparent).
+        // Placing the widget without choosing keeps the default (Glass).
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
 
         setContent {
             BetterWeatherTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    var choice by remember { mutableStateOf(WidgetBackground.CLEAR) }
+                    var choice by remember { mutableStateOf(WidgetBackground.GLASS) }
                     val scope = rememberCoroutineScope()
                     androidx.compose.runtime.LaunchedEffect(Unit) {
                         val prefs = getAppWidgetState<Preferences>(this@WidgetSettingsActivity, PreferencesGlanceStateDefinition, glanceId)
@@ -67,7 +67,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                                 ) {
                                     RadioButton(selected = choice == bg, onClick = null)
                                     Column(Modifier.padding(start = 12.dp)) {
-                                        Text(bg.label + if (bg == WidgetBackground.CLEAR) " (default)" else "", style = MaterialTheme.typography.titleMedium)
+                                        Text(bg.label + if (bg == WidgetBackground.GLASS) " (default)" else "", style = MaterialTheme.typography.titleMedium)
                                         Text(bg.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }

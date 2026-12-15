@@ -103,5 +103,60 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_overview" />
         </receiver>
+        <receiver
+            android:name=".widget.BigClockGlassWidgetReceiver"
+            android:exported="true"
+            android:label="Clock and week (glass)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_big_clock_glass" />
+        </receiver>
+        <receiver
+            android:name=".widget.BigClockClearWidgetReceiver"
+            android:exported="true"
+            android:label="Clock and week (transparent)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_big_clock_clear" />
+        </receiver>
+        <receiver
+            android:name=".widget.ClockRainWidgetReceiver"
+            android:exported="true"
+            android:label="Clock and rain">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_rain" />
+        </receiver>
+        <receiver
+            android:name=".widget.SlimClockWidgetReceiver"
+            android:exported="true"
+            android:label="Clock bar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_slim_clock" />
+        </receiver>
+        <receiver
+            android:name=".widget.ClockLineWidgetReceiver"
+            android:exported="true"
+            android:label="Clock line">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_line" />
+        </receiver>
     </application>
 </manifest>

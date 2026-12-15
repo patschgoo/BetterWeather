@@ -182,6 +182,14 @@ object WidgetArt {
         return bmp
     }
 
+    /** One day's dot: green when the sources agree, amber when they don't. */
+    fun dot(agree: Boolean, density: Float): Bitmap {
+        val d = (6 * density).roundToInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).drawCircle(d / 2f, d / 2f, d / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (agree) 0xFF7DFFA8.toInt() else 0xFFFFC14D.toInt() })
+        return bmp
+    }
+
     /** A day's low-to-high bar on a shared scale, coloured from cold to warm. */
     fun rangeBar(w: Int, h: Int, low: Double, high: Double, scaleLow: Double, scaleHigh: Double): Bitmap {
         val bmp = Bitmap.createBitmap(max(1, w), max(1, h), Bitmap.Config.ARGB_8888)

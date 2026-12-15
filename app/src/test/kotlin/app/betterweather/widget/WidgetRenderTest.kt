@@ -75,15 +75,24 @@ class WidgetRenderTest {
 
     @Test fun squareAndStrips() {
         shot("widget-square-sky", SquareWidget(), 170, 180, WidgetBackground.SKY)
-        shot("widget-square-clear", SquareWidget(), 170, 180, WidgetBackground.CLEAR)
+        shot("widget-square-glass", SquareWidget(), 170, 180, WidgetBackground.GLASS)
         shot("widget-rain-strip-glass", RainStripWidget(), 350, 76, WidgetBackground.GLASS)
         shot("widget-dayparts-4x1-sky", DayPartsWidget(), 350, 76, WidgetBackground.SKY)
     }
 
     @Test fun mediumAndLarge() {
         shot("widget-dayparts-4x2-sky", DayPartsWidget(), 350, 180, WidgetBackground.SKY)
-        shot("widget-dayparts-4x2-clear", DayPartsWidget(), 350, 180, WidgetBackground.CLEAR)
+        shot("widget-dayparts-4x2-glass", DayPartsWidget(), 350, 180, WidgetBackground.GLASS)
         shot("widget-overview-4x3-sky", OverviewWidget(), 350, 280, WidgetBackground.SKY)
+        shot("widget-overview-4x3-glass", OverviewWidget(), 350, 280, WidgetBackground.GLASS)
+    }
+
+    @Test fun clockWidgets() {
+        shot("widget-clock-big-glass", BigClockGlassWidget(), 350, 180, WidgetBackground.GLASS)
+        shot("widget-clock-big-clear", BigClockClearWidget(), 350, 180, WidgetBackground.GLASS)
+        shot("widget-clock-rain", ClockRainWidget(), 350, 180, WidgetBackground.GLASS)
+        shot("widget-clock-slim-4x1", SlimClockWidget(), 350, 76, WidgetBackground.GLASS)
+        shot("widget-clock-line-3x1", ClockLineWidget(), 260, 76, WidgetBackground.CLEAR)
     }
 
     @Config(qualifiers = "w411dp-h891dp-night-xhdpi")

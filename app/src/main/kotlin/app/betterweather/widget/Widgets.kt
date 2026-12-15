@@ -58,7 +58,7 @@ class CircleWidget : BetterWeatherWidget() {
         Frame(bg, f.sky, WidgetShape.CIRCLE, padding = 4.dp) {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(f, 28.dp)
-                T(deg(f.tempNow), 20.sp, FontWeight.Medium)
+                T(deg(f.tempNow), 22.sp, light = true)
             }
         }
     }
@@ -75,7 +75,7 @@ class RingWidget : BetterWeatherWidget() {
                 Image(ImageProvider(WidgetArt.ring((d.value * px).roundToInt(), f.agreeNow, f.sourceCount, px)),
                     contentDescription = "${f.agreeNow} of ${f.sourceCount} sources agree", modifier = GlanceModifier.size(d))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    T(deg(f.tempNow), 19.sp, FontWeight.Medium)
+                    T(deg(f.tempNow), 21.sp, light = true)
                     T("${f.agreeNow}/${f.sourceCount} agree", 9.sp, muted = true)
                 }
             }
@@ -155,7 +155,7 @@ class RainStripWidget : BetterWeatherWidget() {
                 Spacer(GlanceModifier.width(10.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     T(rainLine(f), 13.sp, FontWeight.Medium)
-                    T(f.rainStart?.let { s -> f.rainEnd?.let { "until ${clock(it, f)} · ${f.rainSources} of ${f.sourceCount} sources" } ?: "${f.rainSources} of ${f.sourceCount} sources" }
+                    T(f.rainStart?.let { s -> f.rainEnd?.let { "until ${clock(it, f)} · ${f.rainSources}/${f.sourceCount} agree" } ?: "${f.rainSources}/${f.sourceCount} agree" }
                         ?: agreeLine(f), 11.sp, muted = true)
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -210,7 +210,7 @@ class DayPartsWidget : BetterWeatherWidget() {
             T(p.name, if (compact) 10.sp else 11.sp, muted = true)
             Image(ImageProvider(WidgetArt.icon(p.condition, p.night)), contentDescription = WidgetArt.describe(p.condition),
                 modifier = GlanceModifier.size(if (compact) 22.dp else 30.dp))
-            T(deg(p.tempC), if (compact) 13.sp else 16.sp, FontWeight.Medium)
+            T(deg(p.tempC), if (compact) 14.sp else 17.sp, light = true)
         }
     }
 }
@@ -249,9 +249,9 @@ class OverviewWidget : BetterWeatherWidget() {
                         Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                             T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), 11.sp, muted = true)
                             Image(ImageProvider(WidgetArt.icon(d.condition, false)), contentDescription = WidgetArt.describe(d.condition), modifier = GlanceModifier.size(24.dp))
-                            T(deg(d.highC), 13.sp, FontWeight.Medium)
+                            T(deg(d.highC), 14.sp, light = true)
                             T(deg(d.lowC), 11.sp, muted = true)
-                            Image(ImageProvider(WidgetArt.dots(if (d.agree) 1 else 0, 1, px)),
+                            Image(ImageProvider(WidgetArt.dot(d.agree, px)),
                                 contentDescription = if (d.agree) "Sources agree" else "Sources disagree",
                                 modifier = GlanceModifier.padding(top = 2.dp))
                         }
