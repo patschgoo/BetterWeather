@@ -15,7 +15,7 @@ class TimeAxis(val times: List<Long>, val daily: Boolean, val zone: ZoneId, priv
         return when {
             daily -> t.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
             t.hour == 0 -> t.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
-            t.hour % 6 == 0 -> "%02d".format(t.hour)
+            t.hour % 6 == 0 -> app.betterweather.settings.Fmt.hour(t.toEpochSecond(), zone)
             else -> null
         }
     }
@@ -30,6 +30,6 @@ class TimeAxis(val times: List<Long>, val daily: Boolean, val zone: ZoneId, priv
     fun pointName(i: Int): String {
         val t = local[i]
         val day = t.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
-        return if (daily) day else "$day %02d:00".format(t.hour)
+        return if (daily) day else "$day ${app.betterweather.settings.Fmt.time(t)}"
     }
 }

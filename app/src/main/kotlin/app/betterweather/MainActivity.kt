@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,7 +54,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { BetterWeatherTheme { App() } }
+        setContent {
+            val settings by app.betterweather.settings.AppSettings.state.collectAsState()
+            BetterWeatherTheme(settings.theme) { App() }
+        }
     }
 
     /** Widgets set to "Where I am" get a fresh rough fix while the app is open (at most hourly). */
@@ -112,6 +116,9 @@ private fun App() {
         openFlag = { day -> compare.showHome(); compare.setSpan(app.betterweather.compare.Span.DAYS_10); compare.openDay(day); tab = Tab.COMPARE },
         places = { tab = Tab.PLACES },
     )
+    // Screens read units and the clock while drawing: redraw them when those change.
+    val s by app.betterweather.settings.AppSettings.state.collectAsState()
+    val unitsKey = listOf(s.temperature, s.wind, s.rain, s.clock24)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Surface(color = MaterialTheme.colorScheme.surface) {
         if (landscape) {
@@ -121,7 +128,7 @@ private fun App() {
                         NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
                     }
                 }
-                Content(tab, landscape = true, compare, map, links)
+                androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = true, compare, map, links) }
             }
         } else {
             Scaffold(bottomBar = {
@@ -130,7 +137,7 @@ private fun App() {
                         NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
                     }
                 }
-            }) { padding -> Box(Modifier.padding(padding)) { Content(tab, landscape = false, compare, map, links) } }
+            }) { padding -> Box(Modifier.padding(padding)) { androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = false, compare, map, links) } } }
         }
     }
 }
@@ -153,8 +160,6 @@ private fun Content(tab: Tab, landscape: Boolean, compare: app.betterweather.com
         Tab.COMPARE -> CompareRoute(landscape, compare, onBack = links.back)
         Tab.MAP -> app.betterweather.map.MapRoute(map)
         Tab.PLACES -> app.betterweather.places.PlacesRoute(onOpenDay = links.openDay, onOpenMap = links.openMap)
-        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("${tab.label} comes in a later step", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Tab.SETTINGS -> app.betterweather.settings.SettingsRoute()
     }
 }

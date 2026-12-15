@@ -96,7 +96,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                                 ) {
                                     RadioButton(selected = choice == bg, onClick = null)
                                     Column(Modifier.padding(start = 12.dp)) {
-                                        Text(bg.label + if (bg == WidgetBackground.GLASS) " (default)" else "", style = MaterialTheme.typography.titleMedium)
+                                        Text(bg.label + if (bg.key == app.betterweather.settings.AppSettings.current.widgetBackground) " (default)" else "", style = MaterialTheme.typography.titleMedium)
                                         Text(bg.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }

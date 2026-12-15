@@ -1,5 +1,7 @@
 package app.betterweather.today
 
+import app.betterweather.settings.Fmt
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +85,7 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions) {
                 Icon(Icons.Filled.KeyboardArrowDown, "Choose a place", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box(Modifier.weight(1f))
-            d?.let { Text(DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(it.now.updatedAt).atZone(state.zone)),
+            d?.let { Text(Fmt.time(it.now.updatedAt, state.zone),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, "Refresh") }
         }
@@ -125,14 +127,14 @@ private fun SkyCard(d: TodayData) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(colors)).padding(horizontal = 20.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(f.tempNow?.let { "${it.roundToInt()}°" } ?: "–", fontSize = 72.sp, fontWeight = FontWeight.Thin, color = ink, lineHeight = 76.sp)
+                Text(Fmt.temp(f.tempNow), fontSize = 72.sp, fontWeight = FontWeight.Thin, color = ink, lineHeight = 76.sp)
                 Text(WidgetArt.describe(f.conditionNow), style = MaterialTheme.typography.titleMedium, color = ink)
-                Text(listOfNotNull("${deg(f.highToday)} / ${deg(f.lowToday)}", f.windNow?.let { "${it.roundToInt()} km/h" }).joinToString(" · "),
+                Text(listOfNotNull("${deg(f.highToday)} / ${deg(f.lowToday)}", f.windNow?.let { "${Fmt.windFromKmh(it)} ${Fmt.windUnit}" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.padding(top = 2.dp))
             }
             Image(painterResource(WidgetArt.icon(f.conditionNow, f.nightNow)), null, Modifier.size(96.dp))
         }
-        val rain = f.rainStart?.let { "rain from " + DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(it).atZone(f.zone)) } ?: "dry for 12 hours"
+        val rain = f.rainStart?.let { "rain from " + Fmt.time(it, f.zone) } ?: "dry for 12 hours"
         Text("${f.agreeNow} of ${f.sourceCount} sources agree · $rain", style = MaterialTheme.typography.bodyMedium, color = muted,
             modifier = Modifier.padding(top = 10.dp))
     }
@@ -146,7 +148,7 @@ private fun Hours(d: TodayData, state: TodayUiState) {
             items(d.hours, key = { it.time }) { h ->
                 Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val t = Instant.ofEpochSecond(h.time).atZone(state.zone)
-                    Text(if (h == d.hours.first()) "Now" else "%02d".format(t.hour), style = MaterialTheme.typography.labelMedium,
+                    Text(if (h == d.hours.first()) "Now" else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Image(painterResource(WidgetArt.icon(h.condition, h.night)), WidgetArt.describe(h.condition), Modifier.size(28.dp))
                     Text(deg(h.tempC), style = MaterialTheme.typography.bodyLarge)
@@ -204,4 +206,4 @@ private fun Dot(agree: Boolean) {
     Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (agree) Color(0xFF5AD19A) else Color(0xFFFFB44D)))
 }
 
-private fun deg(v: Double?) = v?.roundToInt()?.let { "$it°" } ?: "–"
+private fun deg(v: Double?) = Fmt.temp(v)

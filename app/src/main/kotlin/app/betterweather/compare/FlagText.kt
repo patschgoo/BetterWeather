@@ -1,5 +1,7 @@
 package app.betterweather.compare
 
+import app.betterweather.settings.Fmt
+
 import app.betterweather.core.consensus.ConsensusConfig
 import app.betterweather.core.consensus.ConsensusDay
 import app.betterweather.core.consensus.DailySummary
@@ -22,10 +24,10 @@ object FlagText {
             DisagreementKind.TEMPERATURE -> {
                 val high = flag.message.contains("high")
                 val pick = { s: DailySummary -> if (high) s.highC else s.lowC }
-                extremes(day, pick, name) { "${it.roundToInt()}°" }
+                extremes(day, pick, name) { Fmt.temp(it) }
                     ?.let { (lo, hi) -> "${if (high) "Highs" else "Lows"} range from $lo to $hi." } ?: ""
             }
-            DisagreementKind.WIND -> extremes(day, { it.maxWindMs }, name) { "${Units.wind(it, WindUnit.KILOMETRES_PER_HOUR).roundToInt()} km/h" }
+            DisagreementKind.WIND -> extremes(day, { it.maxWindMs }, name) { Fmt.wind(it) }
                 ?.let { (lo, hi) -> "Strongest wind from $lo to $hi." } ?: ""
         }
 
@@ -65,11 +67,11 @@ object FlagText {
     private fun range(v: List<Double>): String {
         val lo = v.min()
         val hi = v.max()
-        return if (mm(lo) == mm(hi)) mm(lo) else "${num(lo)} to ${mm(hi)}"
+        return if (mm(lo) == mm(hi)) mm(lo) else "${if (Fmt.rainUnit == "mm") num(lo) else Fmt.rainValue(lo)} to ${mm(hi)}"
     }
 
     private fun num(v: Double) = if (v >= 1.95) "${v.roundToInt()}" else "%.1f".format(java.util.Locale.ENGLISH, v)
-    private fun mm(v: Double) = "${num(v)} mm"
+    private fun mm(v: Double) = if (Fmt.rainUnit == "mm") "${num(v)} mm" else Fmt.rain(v)
 
     private fun names(list: List<String>) = if (list.size <= 2) list.joinToString(" and ") else list.dropLast(1).joinToString(", ") + " and " + list.last()
 

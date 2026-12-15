@@ -41,11 +41,19 @@ object WidgetRefresh {
         WindCircleWidget(), WindDialWidget(), WindStripWidget(), MultiPlaceWidget(), RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget(),
     )
 
-    fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS, 15, TimeUnit.MINUTES)
+    /** Refreshes widgets as often as set on the Settings tab (15 minutes is the shortest Android allows). */
+    fun schedule(context: Context, policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP) {
+        val minutes = app.betterweather.settings.AppSettings.current.refreshMinutes.toLong().coerceAtLeast(15)
+        val request = PeriodicWorkRequestBuilder<RefreshWorker>(minutes, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, policy, request)
+    }
+
+    /** After the interval changes in Settings: reschedules, if any widget is placed. */
+    fun reschedule(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        if (receivers.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }) schedule(context, ExistingPeriodicWorkPolicy.UPDATE)
     }
 
     /** Stops the hourly work once the last BetterWeather widget is removed. */

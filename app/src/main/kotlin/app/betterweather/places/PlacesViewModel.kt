@@ -1,5 +1,8 @@
 package app.betterweather.places
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -54,7 +57,12 @@ class PlacesViewModel @Inject constructor(
     val state: StateFlow<PlacesUiState> = _state.asStateFlow()
     private var searchJob: Job? = null
 
-    init { reload() }
+    init {
+        reload()
+        viewModelScope.launch {
+            app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { reload() }
+        }
+    }
 
     /** Reads the stored places and loads their weather (from the shared cache when fresh). */
     fun reload() {
@@ -83,9 +91,9 @@ class PlacesViewModel @Inject constructor(
     }
 
     private suspend fun summary(l: Location): WidgetForecast? = runCatching {
-        val bundle = repository.load(l)
-        if (bundle.forecasts.isEmpty()) null
-        else WidgetForecastBuilder.build(l.name, bundle.forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
+        val forecasts = app.betterweather.settings.AppSettings.keep(repository.load(l).forecasts)
+        if (forecasts.isEmpty()) null
+        else WidgetForecastBuilder.build(l.name, forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
     }.getOrNull()
 
     /** Results appear as you type, after a short pause. */

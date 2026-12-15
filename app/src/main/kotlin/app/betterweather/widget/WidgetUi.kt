@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.Fmt
+
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -40,7 +42,9 @@ enum class WidgetBackground(val key: String, val label: String, val detail: Stri
 
     companion object {
         val PREF = stringPreferencesKey("background")
-        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: GLASS
+        /** A widget's own pick, else the default from the Settings tab. */
+        fun of(key: String?) = entries.firstOrNull { it.key == key }
+            ?: entries.firstOrNull { it.key == app.betterweather.settings.AppSettings.current.widgetBackground } ?: GLASS
     }
 }
 
@@ -120,10 +124,10 @@ internal fun Empty(bg: WidgetBackground, shape: WidgetShape = WidgetShape.ROUNDE
     }
 }
 
-internal fun deg(v: Double?): String = v?.roundToInt()?.let { "$it°" } ?: "–"
+internal fun deg(v: Double?): String = Fmt.temp(v)
 
 internal fun clock(t: Long, f: WidgetForecast): String =
-    DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(t).atZone(f.zone))
+    Fmt.time(t, f.zone)
 
 /** "Rain from 04:00" / "Dry for 12 hours". */
 internal fun rainLine(f: WidgetForecast): String = f.rainStart?.let { "Rain from ${clock(it, f)}" } ?: "Dry for 12 hours"
@@ -140,7 +144,7 @@ internal fun WindLabel(f: WidgetForecast, size: TextUnit = 12.sp, muted: Boolean
             Image(ImageProvider(WidgetArt.arrow(from, (size.value * 1.15f * d).roundToInt())), contentDescription = "Wind from ${compass(from)}")
             androidx.glance.layout.Spacer(GlanceModifier.size(3.dp))
         }
-        T("${kmh.roundToInt()} km/h", size, muted = muted)
+        T("${Fmt.windFromKmh(kmh)} ${Fmt.windUnit}", size, muted = muted)
     }
 }
 
