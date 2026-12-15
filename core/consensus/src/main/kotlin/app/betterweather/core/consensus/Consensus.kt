@@ -1,0 +1,162 @@
+package app.betterweather.core.consensus
+
+import app.betterweather.core.model.SourceForecast
+import app.betterweather.core.model.Variable
+import app.betterweather.core.model.HourlyPoint
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** The consensus of all sources for one hour. */
+data class ConsensusHour(val time: Long, val stats: Map<Variable, Stat>) {
+    operator fun get(v: Variable): Stat? = stats[v]
+}
+
+/** One source's summary of one local day, for the per-day source table. */
+data class DailySummary(
+    val sourceId: String,
+    val label: String,
+    val date: LocalDate,
+    val highC: Double?,
+    val lowC: Double?,
+    val rainMm: Double?,
+    val maxRainChancePct: Double?,
+    val maxWindMs: Double?,
+    val hours: Int,
+)
+
+/** The consensus of all sources for one local day. */
+data class ConsensusDay(
+    val date: LocalDate,
+    val high: Stat?,
+    val low: Stat?,
+    val rain: Stat?,
+    val rainChance: Stat?,
+    val maxWind: Stat?,
+    val sources: List<DailySummary>,
+)
+
+enum class DisagreementKind { RAIN, TEMPERATURE, WIND }
+
+/** A plain-language warning that sources disagree, e.g. "Models disagree on rain Thursday". */
+data class Disagreement(val date: LocalDate, val kind: DisagreementKind, val message: String)
+
+/**
+ * Combines forecasts from several sources. Pure functions without Android code, so the
+ * app, the widget and the tests all share the same maths.
+ */
+class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
+
+    private val hourlyVariables = listOf(
+        Variable.TEMPERATURE, Variable.PRECIPITATION_PROBABILITY, Variable.PRECIPITATION,
+        Variable.WIND_SPEED, Variable.WIND_GUST, Variable.CLOUD_COVER,
+    )
+
+    /**
+     * Per hour, the consensus of every source that has a value for that hour.
+     * Hours are aligned on exact timestamps (all sources use whole UTC hours).
+     */
+    fun hourly(forecasts: List<SourceForecast>, from: Long? = null, until: Long? = null): List<ConsensusHour> {
+        val byTime = sortedMapOf<Long, MutableList<app.betterweather.core.model.HourlyPoint>>()
+        for (f in forecasts) for (p in f.hourly) {
+            if (from != null && p.time < from) continue
+            if (until != null && p.time >= until) continue
+            byTime.getOrPut(p.time) { mutableListOf() }.add(p)
+        }
+        return byTime.map { (time, points) ->
+            val stats = hourlyVariables.mapNotNull { v -> Stats.of(points.mapNotNull(v::of), config)?.let { v to it } }.toMap()
+            ConsensusHour(time, stats)
+        }
+    }
+
+    /** Agreement from 0 (wildly different) to 100 (identical) for one variable at one hour. */
+    fun agreement(stat: Stat, variable: Variable): Int {
+        if (stat.count < 2) return 100
+        val zero = config.agreementZeroSpread[variable] ?: return 100
+        return (100.0 * (1.0 - stat.spread / zero)).coerceIn(0.0, 100.0).roundToInt()
+    }
+
+    /** Overall agreement for a span of hours: the mean of temperature, rain chance and wind agreement. */
+    fun agreement(hours: List<ConsensusHour>): Int? {
+        val scores = hours.flatMap { h ->
+            listOf(Variable.TEMPERATURE, Variable.PRECIPITATION_PROBABILITY, Variable.WIND_SPEED)
+                .mapNotNull { v -> h[v]?.let { agreement(it, v) } }
+        }
+        return if (scores.isEmpty()) null else scores.average().roundToInt()
+    }
+
+    /** Each source's summary per local day. Days with fewer than [minHours] hours of data are left out. */
+    fun dailySummaries(forecasts: List<SourceForecast>, zone: ZoneId, minHours: Int = 4): List<DailySummary> =
+        forecasts.flatMap { f ->
+            f.hourly.groupBy { Instant.ofEpochSecond(it.time).atZone(zone).toLocalDate() }
+                .filter { it.value.size >= minHours }
+                .map { (date, pts) ->
+                    val temps = pts.mapNotNull { it.temperatureC }
+                    val rain = pts.mapNotNull { it.precipitationMm }
+                    DailySummary(
+                        sourceId = f.sourceId,
+                        label = f.label,
+                        date = date,
+                        highC = temps.maxOrNull(),
+                        lowC = temps.minOrNull(),
+                        rainMm = if (rain.isEmpty()) null else rain.sum(),
+                        maxRainChancePct = pts.mapNotNull { it.precipitationProbabilityPct }.maxOrNull(),
+                        maxWindMs = pts.mapNotNull { it.windSpeedMs }.maxOrNull(),
+                        hours = pts.size,
+                    )
+                }
+        }
+
+    /** The consensus per local day, with each source's own summary for the source table. */
+    fun daily(forecasts: List<SourceForecast>, zone: ZoneId, minHours: Int = 4): List<ConsensusDay> =
+        dailySummaries(forecasts, zone, minHours).groupBy { it.date }.toSortedMap().map { (date, s) ->
+            ConsensusDay(
+                date = date,
+                high = Stats.of(s.mapNotNull { it.highC }, config),
+                low = Stats.of(s.mapNotNull { it.lowC }, config),
+                rain = Stats.of(s.mapNotNull { it.rainMm }, config),
+                rainChance = Stats.of(s.mapNotNull { it.maxRainChancePct }, config),
+                maxWind = Stats.of(s.mapNotNull { it.maxWindMs }, config),
+                sources = s.sortedBy { it.label },
+            )
+        }
+
+    /**
+     * Days where sources clearly disagree, as plain-language flags.
+     * [today] decides whether a day is called "today", "tomorrow" or by its weekday.
+     */
+    fun disagreements(days: List<ConsensusDay>, today: LocalDate, locale: Locale = Locale.ENGLISH): List<Disagreement> =
+        days.flatMap { day ->
+            val name = dayName(day.date, today, locale)
+            buildList {
+                val chances = day.sources.mapNotNull { it.maxRainChancePct }
+                val totals = day.sources.mapNotNull { it.rainMm }
+                val chanceSplit = chances.size >= 2 && chances.max() >= config.rainChanceHigh && chances.min() <= config.rainChanceLow
+                val amountSplit = totals.size >= 2 && totals.max() >= config.rainWetMm && totals.min() <= config.rainDryMm
+                if (chanceSplit || amountSplit) add(Disagreement(day.date, DisagreementKind.RAIN, "Models disagree on rain $name"))
+
+                val high = day.high
+                val low = day.low
+                if (high != null && high.count >= 2 && high.spread > config.temperatureSpreadC) {
+                    add(Disagreement(day.date, DisagreementKind.TEMPERATURE,
+                        "Models disagree on the high $name (${high.bandLow.roundToInt()}° to ${high.bandHigh.roundToInt()}°)"))
+                } else if (low != null && low.count >= 2 && low.spread > config.temperatureSpreadC) {
+                    add(Disagreement(day.date, DisagreementKind.TEMPERATURE,
+                        "Models disagree on the low $name (${low.bandLow.roundToInt()}° to ${low.bandHigh.roundToInt()}°)"))
+                }
+                val wind = day.maxWind
+                if (wind != null && wind.count >= 2 && wind.spread > config.windSpreadMs) {
+                    add(Disagreement(day.date, DisagreementKind.WIND, "Models disagree on wind $name"))
+                }
+            }
+        }
+
+    private fun dayName(date: LocalDate, today: LocalDate, locale: Locale): String = when (date) {
+        today -> "today"
+        today.plusDays(1) -> "tomorrow"
+        else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+    }
+}

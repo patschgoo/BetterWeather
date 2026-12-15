@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "BetterWeather"
-include(":app", ":core:model", ":core:data")
+include(":app", ":core:model", ":core:consensus", ":core:data")

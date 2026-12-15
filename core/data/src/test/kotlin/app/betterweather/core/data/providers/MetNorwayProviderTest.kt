@@ -49,11 +49,14 @@ class MetNorwayProviderTest {
         assertEquals(0.0, f.hourly[1].precipitationMm!!, 0.0)
     }
 
-    @Test fun sixHourStepsSpreadRainPerHour() = runTest {
+    @Test fun sixHourStepsSpreadRainOverSixHours() = runTest {
         server.enqueue(ok())
         val f = provider().fetch(munich).single()
-        val last = f.hourly.last { it.temperatureC != null }
-        assertTrue(last.precipitationMm == null || last.precipitationMm!! >= 0.0)
+        // The recording's 2026-12-20T18:00Z step has 3.5 mm over the next 6 hours.
+        val t0 = java.time.Instant.parse("2026-12-20T18:00:00Z").epochSecond
+        val spread = (1..6).map { h -> f.hourly.single { it.time == t0 + h * 3600L }.precipitationMm!! }
+        spread.forEach { assertEquals(3.5 / 6, it, 1e-9) }
+        assertEquals(3.5, spread.sum(), 1e-9)
         assertTrue(f.hourly.last().time - f.hourly.first().time > 8 * 86_400)
     }
 

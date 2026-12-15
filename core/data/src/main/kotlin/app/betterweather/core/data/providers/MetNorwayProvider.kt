@@ -97,9 +97,16 @@ class MetNorwayProvider(
                 val amount = one.details?.precipitation_amount
                 points[end] = (points[end] ?: HourlyPoint(time = end)).copy(precipitationMm = amount)
             } else if (six != null) {
-                // Beyond about 2.5 days MET steps in 6 hours: spread the total evenly per hour.
+                // Beyond about 2.5 days MET steps in 6 hours: spread the total evenly over the
+                // six hours after t, so daily totals stay right.
                 val perHour = six.details?.precipitation_amount?.div(6.0)
-                points[t] = points.getValue(t).copy(precipitationMm = perHour)
+                for (h in 1..6) {
+                    val end = t + h * 3600L
+                    val existing = points[end]
+                    if (existing?.precipitationMm == null) {
+                        points[end] = (existing ?: HourlyPoint(time = end)).copy(precipitationMm = perHour)
+                    }
+                }
             }
         }
         val hourly = points.values.filter { it.temperatureC != null || it.precipitationMm != null }
