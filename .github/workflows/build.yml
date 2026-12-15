@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,6 +26,18 @@ jobs:
         with:
           name: betterweather-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      # One download link that always has the newest APK, for the README's download button.
+      # Only main publishes there; branches and pull requests keep the APK as a build artifact.
+      - name: Publish as the latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "BetterWeather-${GITHUB_RUN_NUMBER}.apk"
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest BetterWeather-*.apk --latest --target "$GITHUB_SHA" \
+            --title "BetterWeather build ${GITHUB_RUN_NUMBER}" \
+            --notes "Built from main at ${GITHUB_SHA::7}. Open this page on your phone and tap the .apk to install."
       - name: Print screenshots (base64) for review without artifact access
         if: always()
         run: for f in app/build/screenshots/*.png; do [ -f "$f" ] && { echo "SHOT $f"; base64 -w0 "$f"; echo; }; done; true
