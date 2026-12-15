@@ -41,6 +41,14 @@ class WidgetRenderTest {
     @Before fun setUp() { WidgetData.override = sample }
     @After fun tearDown() { WidgetData.override = null }
 
+    /** TextClock fills in its text when attached to a window; off-screen it has to be nudged. */
+    private fun tickClocks(v: View) {
+        if (v is android.widget.TextClock) {
+            android.widget.TextClock::class.java.getDeclaredMethod("onTimeChanged").apply { isAccessible = true }.invoke(v)
+        }
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) tickClocks(v.getChildAt(i))
+    }
+
     @OptIn(ExperimentalGlanceApi::class)
     private fun shot(name: String, widget: BetterWeatherWidget, w: Int, h: Int, bg: WidgetBackground) {
         val views = runBlocking {
@@ -52,6 +60,7 @@ class WidgetRenderTest {
         val pad = (16 * d).roundToInt()
         val host = FrameLayout(context)
         val view = views.apply(context, host)
+        tickClocks(view)
         view.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, pw, ph)
         val bmp = Bitmap.createBitmap(pw + 2 * pad, ph + 2 * pad, Bitmap.Config.ARGB_8888)
