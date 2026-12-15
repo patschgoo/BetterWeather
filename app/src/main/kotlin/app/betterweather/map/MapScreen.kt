@@ -142,15 +142,16 @@ private fun TimeSheet(state: MapUiState, onSeek: (Int) -> Unit, onPlay: () -> Un
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(step?.let { stepTitle(state, it.time) } ?: "–", style = MaterialTheme.typography.titleMedium)
+                    Text(step?.let { stepTitle(state, it.time) } ?: "Map", style = MaterialTheme.typography.titleMedium)
                     Text(step?.let { stepSubtitle(state, it) } ?: if (state.loading) "Loading the map…" else "No map data",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (steps.size > 1) {
                 Slider(
-                    value = state.index.toFloat(), onValueChange = { onSeek(it.toInt()) },
-                    valueRange = 0f..(steps.size - 1).toFloat(), steps = (steps.size - 2).coerceAtLeast(0),
+                    value = state.index.toFloat(), onValueChange = { onSeek(kotlin.math.round(it).toInt()) },
+                    // Continuous track: with up to 75 positions, tick marks would only clutter it.
+                    valueRange = 0f..(steps.size - 1).toFloat(),
                     modifier = Modifier.semantics { stateDescription = step?.let { stepTitle(state, it.time) } ?: "" },
                 )
                 RadarForecastBar(steps)
