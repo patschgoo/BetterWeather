@@ -1,5 +1,6 @@
 package app.betterweather.widget
 
+import app.betterweather.places.Places
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -56,7 +57,7 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
         suspend fun refresh(context: Context) {
             val app = context.applicationContext
             val entry = EntryPointAccessors.fromApplication(app, WidgetEntryPoint::class.java)
-            val loc = app.betterweather.places.Places.home(context)
+            val loc = Places.home(context)
             val d = dir(app)
             val base = baseMap(app, d, loc.latitude, loc.longitude) ?: return
             val metaFile = File(d, "meta.json")
