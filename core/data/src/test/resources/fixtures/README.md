@@ -1,0 +1,7 @@
+# Test fixtures
+
+API responses the provider adapters are tested against, so tests never touch the network.
+
+| File | Source | Notes |
+|---|---|---|
+| `open-meteo-munich-7-models.json` | Open-Meteo `/v1/forecast`, 7 models, 48 h | Written in Open-Meteo's exact multi-model response shape (keys suffixed with `_<model>`, `timeformat=unixtime`, `wind_speed_unit=ms`). Values are generated; the API's shared daily limit blocked recording a live response when this was added. It deliberately includes the edge cases seen in live data: ECMWF without precipitation probability, JMA without gusts, UKMO and JMA ending before the others. Replace with a recorded response when convenient. |
