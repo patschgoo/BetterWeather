@@ -1,0 +1,269 @@
+package app.betterweather.places
+
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.betterweather.R
+import app.betterweather.core.data.places.PlaceResult
+import app.betterweather.core.model.Location
+import app.betterweather.widget.WidgetArt
+import app.betterweather.widget.WidgetForecast
+import kotlin.math.roundToInt
+
+@Composable
+fun PlacesRoute(vm: PlacesViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.locationAnswered(it) }
+    PlacesScreen(
+        state,
+        PlacesActions(
+            onQuery = vm::setQuery, onAdd = vm::add, onEdit = vm::setEditing, onRemove = vm::remove,
+            onMakeYourPlace = vm::makeYourPlace, onMove = vm::move,
+            onAllow = { ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, onNotNow = vm::notNow,
+        ),
+    )
+}
+
+class PlacesActions(
+    val onQuery: (String) -> Unit = {},
+    val onAdd: (PlaceResult) -> Unit = {},
+    val onEdit: (Boolean) -> Unit = {},
+    val onRemove: (Location) -> Unit = {},
+    val onMakeYourPlace: (Location) -> Unit = {},
+    val onMove: (Int, Int) -> Unit = { _, _ -> },
+    val onAllow: () -> Unit = {},
+    val onNotNow: () -> Unit = {},
+)
+
+@Composable
+fun PlacesScreen(state: PlacesUiState, actions: PlacesActions) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (state.editing) "Edit places" else "Places", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            if (state.editing) TextButton(onClick = { actions.onEdit(false) }) { Text("Done") }
+            else if (state.query.isEmpty()) TextButton(onClick = { actions.onEdit(true) }) { Text("Edit") }
+        }
+        when {
+            state.editing -> EditList(state, actions)
+            else -> {
+                SearchBar(state.query, actions.onQuery)
+                if (state.query.isNotBlank()) Results(state, actions) else PlaceList(state, actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBar(query: String, onQuery: (String) -> Unit) {
+    TextField(
+        value = query, onValueChange = onQuery, singleLine = true,
+        placeholder = { Text("Search for a place") },
+        leadingIcon = { Icon(Icons.Filled.Search, null) },
+        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, "Clear") } },
+        shape = RoundedCornerShape(28.dp),
+        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+    )
+}
+
+@Composable
+private fun Results(state: PlacesUiState, actions: PlacesActions) {
+    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)) {
+        if (state.searching && state.results.isEmpty()) item {
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
+        }
+        if (!state.searching && state.results.isEmpty() && state.query.trim().length >= 2) item {
+            Text("No places found", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
+        }
+        items(state.results, key = { it.location.cacheKey + it.detail }) { r ->
+            val saved = state.saved(r.location)
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f)) {
+                    Text(r.location.name, style = MaterialTheme.typography.bodyLarge)
+                    if (r.detail.isNotEmpty()) Text(r.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (saved) Text("Saved", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                else IconButton(onClick = { actions.onAdd(r) }) { Icon(Icons.Filled.Add, "Save ${r.location.name}", tint = MaterialTheme.colorScheme.primary) }
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+@Composable
+private fun PlaceList(state: PlacesUiState, actions: PlacesActions) {
+    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)) {
+        if (state.locationAllowed) item {
+            val here = state.here
+            if (here != null) PlaceLine(here.location.name, here.forecast, followsYou = true, yourPlace = false)
+            else PlaceLine("Where I am", null, followsYou = true, yourPlace = false, detail = "Finding you…")
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        } else if (!state.askedForLocation) item { AllowCard(actions) }
+        items(state.favourites.size, key = { state.favourites[it].location.cacheKey }) { i ->
+            val p = state.favourites[i]
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            PlaceLine(p.location.name, p.forecast, followsYou = false, yourPlace = i == 0)
+        }
+    }
+}
+
+/** One compact row: name, when rain comes and how many sources agree; then the temperature and the sky. */
+@Composable
+private fun PlaceLine(name: String, f: WidgetForecast?, followsYou: Boolean, yourPlace: Boolean, detail: String? = null) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (followsYou) Icon(painterResource(R.drawable.ic_here), "Where you are", Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (yourPlace) Icon(Icons.Filled.Home, "Your place", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(detail ?: f?.let { "${app.betterweather.widget.rainLine(it)} · ${it.agreeNow}/${it.sourceCount} agree" } ?: "Loading…",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (f != null) {
+            Text(f.tempNow?.let { "${it.roundToInt()}°" } ?: "–", fontSize = 28.sp, fontWeight = FontWeight.Light)
+            Image(painterResource(WidgetArt.icon(f.conditionNow, f.nightNow)), WidgetArt.describe(f.conditionNow), Modifier.size(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun AllowCard(actions: PlacesActions) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(painterResource(R.drawable.ic_here), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Text("Weather where you are", style = MaterialTheme.typography.titleMedium)
+            }
+            Text("Allow approximate location (about 1 km) to see it here and in widgets. It stays on your phone; only rounded coordinates go to the weather services.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = actions.onAllow) { Text("Allow") }
+                TextButton(onClick = actions.onNotNow) { Text("Not now") }
+            }
+        }
+    }
+}
+
+/** Edit mode: ★ makes a place your place (moves it first), ≡ drags to reorder, the bin removes. */
+@Composable
+private fun EditList(state: PlacesUiState, actions: PlacesActions) {
+    val rowPx = with(LocalDensity.current) { 64.dp.toPx() }
+    var dragged by remember { mutableStateOf<String?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    val current by rememberUpdatedState(state.favourites)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
+        state.favourites.forEachIndexed { i, p ->
+            val key = p.location.cacheKey
+            val isDragged = dragged == key
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().height(64.dp)
+                    .then(if (isDragged) Modifier.offset { androidx.compose.ui.unit.IntOffset(0, offset.roundToInt()) }
+                        .graphicsLayer { shadowElevation = 12f }.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)) else Modifier)
+                    .padding(start = 4.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { actions.onRemove(p.location) }, enabled = state.favourites.size > 1) {
+                    Icon(Icons.Filled.Delete, "Remove ${p.location.name}",
+                        tint = if (state.favourites.size > 1) Color(0xFFE5484D) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(p.location.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
+                    Text(if (i == 0) "Your place" else "Tap ★ to make it your place", style = MaterialTheme.typography.bodySmall,
+                        color = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { actions.onMakeYourPlace(p.location) }) {
+                    Icon(Icons.Filled.Star, if (i == 0) "Your place" else "Make ${p.location.name} your place",
+                        tint = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
+                }
+                Icon(Icons.Filled.Menu, "Drag to reorder", tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp).padding(12.dp).pointerInput(key) {
+                        detectDragGestures(
+                            onDragStart = { dragged = key; offset = 0f },
+                            onDragEnd = { dragged = null; offset = 0f },
+                            onDragCancel = { dragged = null; offset = 0f },
+                        ) { change, amount ->
+                            change.consume()
+                            offset += amount.y
+                            val from = current.indexOfFirst { it.location.cacheKey == key }
+                            val steps = (offset / rowPx).roundToInt()
+                            val to = (from + steps).coerceIn(0, current.lastIndex)
+                            if (from >= 0 && to != from) {
+                                actions.onMove(from, to)
+                                offset -= (to - from) * rowPx
+                            }
+                        }
+                    })
+            }
+        }
+        Text("The first place is your place: the app and new widgets show it. Drag ≡ to change the order, which widget menus and the places strip follow.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+        Spacer(Modifier.height(16.dp))
+    }
+}

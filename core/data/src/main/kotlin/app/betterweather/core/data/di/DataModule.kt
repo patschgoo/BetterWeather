@@ -42,6 +42,9 @@ object DataModule {
     fun reverseGeocoder(client: HttpClient): app.betterweather.core.data.maps.ReverseGeocoder = app.betterweather.core.data.maps.ReverseGeocoder(client)
 
     @Provides @Singleton
+    fun placeSearch(client: HttpClient): app.betterweather.core.data.places.PlaceSearch = app.betterweather.core.data.places.PlaceSearch(client)
+
+    @Provides @Singleton
     fun repository(
         providers: List<@JvmSuppressWildcards WeatherProvider>,
         cache: ForecastCache,

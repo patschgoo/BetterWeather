@@ -2,7 +2,6 @@ package app.betterweather.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.betterweather.compare.CompareViewModel
 import app.betterweather.core.data.maps.ForecastGridClient
 import app.betterweather.core.data.maps.RadarClient
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,13 +19,22 @@ import javax.inject.Inject
 class MapViewModel @Inject constructor(
     private val radarClient: RadarClient,
     private val gridClient: ForecastGridClient,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(MapUiState(location = CompareViewModel.DEFAULT_LOCATION))
+    private val _state = MutableStateFlow(MapUiState(location = app.betterweather.places.Places.home(context)))
     val state: StateFlow<MapUiState> = _state.asStateFlow()
     private var player: Job? = null
 
-    init { load() }
+    init {
+        load()
+        viewModelScope.launch {
+            app.betterweather.places.Places.changes.collect {
+                val home = app.betterweather.places.Places.home(context)
+                if (home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load() }
+            }
+        }
+    }
 
     fun load() {
         _state.update { it.copy(loading = true, error = null) }

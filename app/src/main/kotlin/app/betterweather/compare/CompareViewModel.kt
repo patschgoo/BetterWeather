@@ -48,16 +48,26 @@ data class CompareUiState(
 class CompareViewModel @Inject constructor(
     private val repository: ForecastRepository,
     private val widgets: app.betterweather.widget.WidgetUpdater,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     // Declared before init: load() may run synchronously on the main dispatcher.
     private val consensus = Consensus()
 
-    // Until search and favourites exist (a later step), the app shows Munich.
-    private val _state = MutableStateFlow(CompareUiState(location = DEFAULT_LOCATION))
+    // Compare shows your place (the first in your Places list).
+    private val _state = MutableStateFlow(CompareUiState(location = app.betterweather.places.Places.home(context)))
     val state: StateFlow<CompareUiState> = _state.asStateFlow()
 
-    init { load(force = false) }
+    init {
+        load(force = false)
+        // Follow a new "your place" set on the Places screen.
+        viewModelScope.launch {
+            app.betterweather.places.Places.changes.collect {
+                val home = app.betterweather.places.Places.home(context)
+                if (home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load(force = false) }
+            }
+        }
+    }
 
     fun refresh() = load(force = true)
 
