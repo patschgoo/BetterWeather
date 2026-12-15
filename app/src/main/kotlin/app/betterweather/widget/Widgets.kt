@@ -285,11 +285,4 @@ abstract class BetterWeatherReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class CircleWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = CircleWidget() }
-class RingWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = RingWidget() }
-class PillWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = PillWidget() }
-class SquareWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = SquareWidget() }
-class RainStripWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = RainStripWidget() }
-class DayPartsWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = DayPartsWidget() }
-class OverviewWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = OverviewWidget() }
 

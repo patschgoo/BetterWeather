@@ -180,8 +180,3 @@ class ClockLineWidget : BetterWeatherWidget() {
     }
 }
 
-class BigClockGlassWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = BigClockGlassWidget() }
-class BigClockClearWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = BigClockClearWidget() }
-class ClockRainWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = ClockRainWidget() }
-class SlimClockWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = SlimClockWidget() }
-class ClockLineWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = ClockLineWidget() }

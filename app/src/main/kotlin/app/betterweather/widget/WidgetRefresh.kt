@@ -21,25 +21,13 @@ object WidgetRefresh {
     private const val WORK = "widget-refresh"
 
     // Declared before [receivers], which includes it.
-    val radarReceivers = listOf(
-        RadarSmallWidgetReceiver::class.java, RadarWideWidgetReceiver::class.java, RadarFramesWidgetReceiver::class.java,
-    )
+    val radarReceivers = listOf(RadarSmartReceiver::class.java)
 
     val receivers = listOf(
-        CircleWidgetReceiver::class.java, RingWidgetReceiver::class.java, PillWidgetReceiver::class.java,
-        SquareWidgetReceiver::class.java, RainStripWidgetReceiver::class.java, DayPartsWidgetReceiver::class.java,
-        OverviewWidgetReceiver::class.java, BigClockGlassWidgetReceiver::class.java, BigClockClearWidgetReceiver::class.java,
-        ClockRainWidgetReceiver::class.java, SlimClockWidgetReceiver::class.java, ClockLineWidgetReceiver::class.java,
-        WindCircleWidgetReceiver::class.java, WindDialWidgetReceiver::class.java, WindStripWidgetReceiver::class.java,
-        MultiPlaceWidgetReceiver::class.java,
+        WeatherWidgetReceiver::class.java, ClockWidgetReceiver::class.java, WindWidgetReceiver::class.java, MultiPlaceWidgetReceiver::class.java,
     ) + radarReceivers
 
-
-    val widgets: List<BetterWeatherWidget> get() = listOf(
-        CircleWidget(), RingWidget(), PillWidget(), SquareWidget(), RainStripWidget(), DayPartsWidget(), OverviewWidget(),
-        BigClockGlassWidget(), BigClockClearWidget(), ClockRainWidget(), SlimClockWidget(), ClockLineWidget(),
-        WindCircleWidget(), WindDialWidget(), WindStripWidget(), MultiPlaceWidget(), RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget(),
-    )
+    val widgets: List<BetterWeatherWidget> get() = listOf(WeatherWidget(), ClockWidget(), WindWidget(), MultiPlaceWidget(), RadarWidgetSmart())
 
     /** Refreshes widgets as often as set on the Settings tab (15 minutes is the shortest Android allows). */
     fun schedule(context: Context, policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP) {
@@ -86,7 +74,7 @@ object WidgetRefresh {
     class RadarWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             runCatching { RadarPictures.refresh(applicationContext) }
-            listOf(RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget()).forEach { it.updateAll(applicationContext) }
+            RadarWidgetSmart().updateAll(applicationContext)
             return Result.success()
         }
     }

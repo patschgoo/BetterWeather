@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Android 8.0 and newer &nbsp;·&nbsp; 9 forecast sources &nbsp;·&nbsp; 19 home screen widgets &nbsp;·&nbsp; Rain radar and maps &nbsp;·&nbsp; Rain alerts &nbsp;·&nbsp; No account, no ads, no trackers</sub>
+  <sub>Android 8.0 and newer &nbsp;·&nbsp; 9 forecast sources &nbsp;·&nbsp; 5 smart home screen widgets &nbsp;·&nbsp; Rain radar and maps &nbsp;·&nbsp; Rain alerts &nbsp;·&nbsp; No account, no ads, no trackers</sub>
 </p>
 
 <br>
@@ -39,7 +39,7 @@ Every weather app shows one forecast and hides how sure it is. BetterWeather loa
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="#user-content-consensus"><b>⚠️ Honest about doubt</b></a><br><sub>A clear note when the models disagree, and which one is the odd one out.</sub></td>
-    <td width="50%" valign="top"><a href="#user-content-widgets"><b>🧩 Widgets</b></a><br><sub>19 home screen widgets, from a 1 × 1 circle to rain radar and wind.</sub></td>
+    <td width="50%" valign="top"><a href="#user-content-widgets"><b>🧩 Widgets</b></a><br><sub>5 smart widgets that change design as you resize them, from a 1 × 1 circle to rain radar.</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="#user-content-maps"><b>🌧️ Rain radar</b></a><br><sub>Measured rain from the last hour, then the forecast for the next 48.</sub></td>
@@ -161,17 +161,14 @@ See the rain coming, and how warm and windy it gets around you.
 
 The weather on your home screen without opening the app. Widgets refresh every 15 minutes, 30 minutes or hour (set in Settings), or when you tap ↻.
 
-- **Circle** and **Agreement ring** (1 × 1): the temperature, the ring also how many sources agree
-- **Weather pill**: temperature, when rain starts and how many agree; wider shows rain bars
-- **Weather square** (2 × 2): now, high and low, a dot per source and the next 12 hours
-- **Rain strip** (4 × 1): when rain starts and ends, with 12-hour rain bars
-- **Day at a glance** (4 × 1 or 4 × 2): now, then night, morning, noon and evening
-- **Forecast overview** (4 × 3): an 18-hour curve with the sources' spread, then 5 days with an agreement dot
-- **Clock and week** (glass or transparent): a big thin clock, the temperature and the next 4 days
-- **Clock and rain**, **Clock bar** (4 × 1) and **Clock line** (3 × 1)
-- **Rain radar** (2 × 2, 4 × 2 with rain bars, or three frames): the DWD radar around your place
-- **Wind** (1 × 1, 2 × 2 dial, 4 × 1 with the next hours)
-- **Your places** (4 × 1): where you are first, then up to two favourites
+There are five widgets. Resize one and it switches to the design made for that size; between two sizes the smaller design stays centred.
+
+- **Weather**: circle or agreement ring (1 × 1), pill (2 × 1, wider shows rain bars), square (2 × 2: now, high and low, a dot per source, the next 12 hours), rain strip (4 × 1), day at a glance (4 × 2: night, morning, noon, evening), then the forecast overview (4 × 3: an 18-hour curve with the sources' spread and 5 days)
+- **Clock**: clock line (3 × 1), clock bar (4 × 1), then clock and week on glass or transparent, or clock and rain (4 × 2)
+- **Rain radar**: the DWD radar around your place (2 × 2), then with rain timing or as three pictures (4 × 2)
+- **Wind**: circle (1 × 1), compass (2 × 2), then the next hours (4 × 1)
+- **Places** (4 × 1): where you are first, then up to two favourites
+- Where a size has more than one design, pick it in the widget's settings (long-press the widget, then the pencil)
 - Tap the place name on a widget to switch between where you are and any of your places
 - Backgrounds: sky (changes with the weather and time of day), frosted glass or transparent
 - In dark mode every widget switches to dark glass

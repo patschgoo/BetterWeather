@@ -147,9 +147,6 @@ class RadarFramesWidget : RadarWidget() {
     }
 }
 
-class RadarSmallWidgetReceiver : RadarWidgetReceiver() { override val glanceAppWidget = RadarSmallWidget() }
-class RadarWideWidgetReceiver : RadarWidgetReceiver() { override val glanceAppWidget = RadarWideWidget() }
-class RadarFramesWidgetReceiver : RadarWidgetReceiver() { override val glanceAppWidget = RadarFramesWidget() }
 
 /** Radar widgets also start the 15-minute radar refresh. */
 abstract class RadarWidgetReceiver : BetterWeatherReceiver() {
