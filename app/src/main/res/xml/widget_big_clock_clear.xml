@@ -8,6 +8,7 @@
     android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
+    android:previewImage="@drawable/preview_big_clock_clear"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:description="@string/widget_big_clock_clear_description"
     android:widgetCategory="home_screen" />

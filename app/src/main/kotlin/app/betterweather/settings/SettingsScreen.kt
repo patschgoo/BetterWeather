@@ -312,7 +312,7 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
 /** Widgets: small previews of the three backgrounds, and how often widgets update. */
 @Composable
 private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
-    Text("Background for new widgets", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Text("Background for widgets (each can still pick its own)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 8.dp))
     val checker = Brush.linearGradient(listOf(Color(0xFF4A5260), Color(0xFF2E343D), Color(0xFF4A5260), Color(0xFF2E343D)), Offset.Zero, Offset(60f, 60f),
         tileMode = androidx.compose.ui.graphics.TileMode.Repeated)
