@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BetterWeather</string>
+    <string name="widget_circle_description">Temperature in a circle (1 × 1)</string>
+    <string name="widget_ring_description">Temperature with a ring of agreeing sources (1 × 1)</string>
+    <string name="widget_pill_description">Temperature, rain and agreement; wider shows rain bars</string>
+    <string name="widget_square_description">Now, high and low, sources and the next 12 hours</string>
+    <string name="widget_rain_strip_description">When rain starts and ends, with 12-hour rain bars</string>
+    <string name="widget_day_parts_description">Now, then night, morning, noon and evening (4 × 1 or 4 × 2)</string>
+    <string name="widget_overview_description">18-hour curve with the sources\' spread, then 5 days</string>
 </resources>
