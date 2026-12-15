@@ -132,7 +132,7 @@ internal fun DrawScope.drawGrid(
     // Night shading.
     val colW = if (g.n > 1) g.iw / (g.n - 1) else g.iw
     for (i in 0 until g.n) if (axis.isNight(i)) {
-        drawRect(gridColor.copy(alpha = 0.25f), Offset(g.x(i) - colW / 2, g.top), Size(colW, g.ih))
+        drawRect(strongText.copy(alpha = 0.04f), Offset(g.x(i) - colW / 2, g.top), Size(colW, g.ih))
     }
     // Horizontal grid lines with labels.
     var v = range.min
@@ -198,6 +198,6 @@ internal fun niceRange(data: ChartData, secondary: ChartData?): YRange {
     if (hi - lo < 1e-6) { lo -= 1; hi += 1 }
     val raw = (hi - lo) / 4
     val mag = Math.pow(10.0, floor(Math.log10(raw)))
-    val step = listOf(1.0, 2.0, 2.5, 5.0, 10.0).map { it * mag }.first { it >= raw }
+    val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * mag }.first { it >= raw }
     return YRange(floor(lo / step) * step, ceil(hi / step) * step, step)
 }

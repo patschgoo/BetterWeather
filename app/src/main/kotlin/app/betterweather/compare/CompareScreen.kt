@@ -98,11 +98,12 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(state.location.name, style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
+            Text(state.location.name, style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (landscape) SpanToggle(state.span, onSpan, Modifier.width(300.dp).padding(end = 12.dp))
+        if (landscape) SpanToggle(state.span, onSpan, Modifier.width(260.dp).padding(end = 8.dp))
         IconButton(onClick = onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh") }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
@@ -164,7 +165,7 @@ private fun Charts(state: CompareUiState, data: CompareData, landscape: Boolean,
         }
         if (!data.rainChance.isEmpty) item {
             val without = data.rainChance.series.filter { s -> s.values.all { it == null } }.map { name(it.sourceId) }
-            ChartCard("Rain chance", if (without.isEmpty()) "%" else "% · ${without.joinToString()} give none") {
+            ChartCard("Rain chance", if (without.isEmpty()) "%" else "% · ${without.joinToString(" and ")} ${if (without.size == 1) "gives" else "give"} none") {
                 LineChart(data.rainChance, axis, color, state.selected, onSelect,
                     format = { "${it.roundToInt()}%" }, sourceName = name, height = 130.dp,
                     fixedRange = YRange(0.0, 100.0, 50.0), description = "Rain chance per source")

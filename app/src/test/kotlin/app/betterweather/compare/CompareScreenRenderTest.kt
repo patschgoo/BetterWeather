@@ -8,7 +8,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
@@ -78,7 +80,7 @@ class CompareScreenRenderTest {
         rule.setContent {
             BetterWeatherTheme(theme) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
-                    Box(Modifier.size(if (landscape) 760.dp else 390.dp, if (landscape) 370.dp else 760.dp)) {
+                    Box(Modifier.size(if (landscape) 844.dp else 390.dp, if (landscape) 390.dp else 844.dp)) {
                         CompareScreen(s, landscape, onRefresh = {}, onSpan = {}, onSelect = {})
                     }
                 }
@@ -102,10 +104,13 @@ class CompareScreenRenderTest {
     @Test fun hourlyDarkGrey() = render("compare-48h-darkgrey", ThemeChoice.DARK_GREY, state(Span.HOURS_48))
     @Test fun hourlyBlack() = render("compare-48h-black", ThemeChoice.BLACK, state(Span.HOURS_48))
     @Test fun hourlyNavy() = render("compare-48h-navy", ThemeChoice.NAVY, state(Span.HOURS_48))
+    @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
     @Test fun landscape() = render("compare-48h-landscape", ThemeChoice.LIGHT, state(Span.HOURS_48), landscape = true)
 
     @Test fun creditsDialogOpens() {
         render("compare-base", ThemeChoice.LIGHT, state(Span.HOURS_48))
-        rule.onNodeWithText("Refresh").assertExists() // content description of the refresh button
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Data sources and credits").performClick()
+        rule.onNodeWithText("Data sources").assertExists()
     }
 }
