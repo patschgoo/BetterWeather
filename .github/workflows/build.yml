@@ -20,12 +20,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and screen renders
         run: ./gradlew test --console=plain
+      # The version people see comes from gradle.properties; the run number only orders updates.
       - name: Debug APK
-        run: ./gradlew assembleDebug --console=plain
+        run: ./gradlew assembleDebug --console=plain -Pbetterweather.versionCode=${GITHUB_RUN_NUMBER}
       - uses: actions/upload-artifact@v4
         with:
           name: betterweather-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
       # One download link that always has the newest APK, for the README's download button.
       # Only main publishes there; branches and pull requests keep the APK as a build artifact.
       - name: Publish as the latest release
@@ -33,11 +35,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "BetterWeather-${GITHUB_RUN_NUMBER}.apk"
+          VERSION=$(grep '^betterweather.versionName=' gradle.properties | cut -d= -f2)
+          cp app/build/outputs/apk/debug/app-debug.apk "BetterWeather-${VERSION}.apk"
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest BetterWeather-*.apk --latest --target "$GITHUB_SHA" \
-            --title "BetterWeather build ${GITHUB_RUN_NUMBER}" \
-            --notes "Built from main at ${GITHUB_SHA::7}. Open this page on your phone and tap the .apk to install."
+          gh release create latest "BetterWeather-${VERSION}.apk" --latest --target "$GITHUB_SHA" \
+            --title "BetterWeather ${VERSION}" \
+            --notes "Version ${VERSION}, built from main at ${GITHUB_SHA::7}. Open this page on your phone and tap the .apk to install."
       - name: Print screenshots (base64) for review without artifact access
         if: always()
         run: for f in app/build/screenshots/*.png; do [ -f "$f" ] && { echo "SHOT $f"; base64 -w0 "$f"; echo; }; done; true
@@ -47,8 +50,10 @@ jobs:
           name: screenshots
           path: app/build/screenshots/
           if-no-files-found: ignore
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: test-reports
           path: '**/build/reports/tests/'
+          retention-days: 7
