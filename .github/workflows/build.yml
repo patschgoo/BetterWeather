@@ -23,6 +23,9 @@ jobs:
         with:
           name: betterweather-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Print screenshots (base64) for review without artifact access
+        if: always()
+        run: for f in app/build/screenshots/*.png; do [ -f "$f" ] && { echo "SHOT $f"; base64 -w0 "$f"; echo; }; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
