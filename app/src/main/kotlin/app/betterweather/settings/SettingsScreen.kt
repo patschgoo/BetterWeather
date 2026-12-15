@@ -97,12 +97,21 @@ fun SettingsRoute() {
     val scope = rememberCoroutineScope()
     val values by AppSettings.state.collectAsState()
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    // Android 13+ asks once before the first notification; the checks start either way and post once allowed.
+    val askNotes = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { app.betterweather.notes.Notes.sync(context) }
     BackHandler(page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
     SettingsScreen(values, page, onPage = { page = it }, version = remember { versionName(context) }, onChange = { change ->
         val before = AppSettings.current
         AppSettings.update(context, change)
         val after = AppSettings.current
         if (after.refreshMinutes != before.refreshMinutes) WidgetRefresh.reschedule(context)
+        if (after.notes != before.notes || (after.notes.onCount > 0 && (after.temperature != before.temperature || after.sourcesOff != before.sourcesOff))) {
+            app.betterweather.notes.Notes.sync(context)
+            if (after.notes.onCount > before.notes.onCount && !app.betterweather.notes.Notes.allowed(context) && android.os.Build.VERSION.SDK_INT >= 33) {
+                askNotes.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
         val widgetsShow = listOf(after.temperature, after.wind, after.rain, after.clock24, after.sourcesOff, after.widgetBackground)
         if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground)) {
             scope.launch { runCatching { WidgetRefresh.updateAll(context.applicationContext) } }
@@ -366,6 +375,14 @@ private fun NotificationsPage(values: SettingsValues, onChange: ((SettingsValues
         NoteRow("Morning note on days that need it", "Rain, frost, strong wind or a big disagreement", n.morning, Fmt.clock(n.morningAt),
             { pickTime(n.morningAt) { t -> setNotes { it.copy(morningAt = t) } } },
             "Frost tonight, rain from ${Fmt.clock(10 * 60)}", "${Fmt.temp(-3.0)} at ${Fmt.clock(6 * 60)} · 8/9 agree") { v -> setNotes { it.copy(morning = v) } }
+    }
+    if (n.onCount > 0 && !app.betterweather.notes.Notes.allowed(context)) {
+        Text("Notifications are blocked for BetterWeather. Tap here to allow them in the phone's settings.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.clickable(role = Role.Button) {
+                runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }.padding(12.dp))
     }
     Text("All start off. Tap a time to change it.", style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
