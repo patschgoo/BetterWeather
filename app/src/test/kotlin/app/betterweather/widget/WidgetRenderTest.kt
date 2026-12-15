@@ -86,13 +86,14 @@ class WidgetRenderTest {
         shot("widget-overview-4x3-sky", OverviewWidget(), 350, 280, WidgetBackground.SKY)
     }
 
-    @Config(qualifiers = "w411dp-h891dp-xhdpi-night")
+    @Config(qualifiers = "w411dp-h891dp-night-xhdpi")
     @Test fun darkModeUsesDarkGlass() {
         shot("widget-overview-4x3-dark", OverviewWidget(), 350, 280, WidgetBackground.SKY)
         shot("widget-square-dark", SquareWidget(), 170, 180, WidgetBackground.CLEAR)
     }
 
     @Test fun squareShowsPlaceTemperatureAndAgreement() = runGlanceAppWidgetUnitTest {
+        setContext(context)
         setAppWidgetSize(DpSize(170.dp, 180.dp))
         provideComposable { SquareWidget().Content(sample, WidgetBackground.SKY) }
         onNode(hasText("Munich")).assertExists()
@@ -100,12 +101,14 @@ class WidgetRenderTest {
     }
 
     @Test fun rainStripSaysWhenRainStarts() = runGlanceAppWidgetUnitTest {
+        setContext(context)
         setAppWidgetSize(DpSize(350.dp, 76.dp))
         provideComposable { RainStripWidget().Content(sample, WidgetBackground.CLEAR) }
         onNode(hasText(rainLine(sample))).assertExists()
     }
 
     @Test fun emptyStateBeforeTheFirstForecast() = runGlanceAppWidgetUnitTest {
+        setContext(context)
         setAppWidgetSize(DpSize(170.dp, 180.dp))
         provideComposable { SquareWidget().Content(null, WidgetBackground.CLEAR) }
         onNode(hasText("Loading… tap to open")).assertExists()
