@@ -9,5 +9,7 @@ import io.ktor.client.HttpClient
 object ProviderRegistry {
     fun all(client: HttpClient): List<WeatherProvider> = listOf(
         OpenMeteoProvider(client),
+        MetNorwayProvider(client),
+        BrightSkyProvider(client),
     )
 }
