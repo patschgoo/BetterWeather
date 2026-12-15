@@ -120,7 +120,8 @@ class SquareWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     PlaceName(f, 13.sp)
                     Spacer(GlanceModifier.defaultWeight())
-                    AgreeReload(f, 10.sp)
+                    // A long name or the arrow leaves no room for "8/9 agree" at 2 × 2; the dots still show agreement.
+                    AgreeReload(f, 10.sp, agree = size.width >= 200.dp || (f.place.length <= 6 && !f.followsYou))
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     T(deg(f.tempNow), 40.sp, light = true)
@@ -226,7 +227,7 @@ class OverviewWidget : BetterWeatherWidget() {
         if (f == null) return Empty(bg)
         val size = LocalSize.current
         val inner = size.width - 28.dp
-        val chartH = (size.height - 150.dp).coerceIn(50.dp, 140.dp)
+        val chartH = (size.height - 175.dp).coerceIn(50.dp, 140.dp)
         Frame(bg, f.sky, WidgetShape.ROUNDED) {
             Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
