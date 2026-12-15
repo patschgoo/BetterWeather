@@ -15,7 +15,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests
+      - name: Unit tests and screen renders
         run: ./gradlew test --console=plain
       - name: Debug APK
         run: ./gradlew assembleDebug --console=plain
@@ -23,6 +23,15 @@ jobs:
         with:
           name: betterweather-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Print screenshots (base64) for review without artifact access
+        if: always()
+        run: for f in app/build/screenshots/*.png; do [ -f "$f" ] && { echo "SHOT $f"; base64 -w0 "$f"; echo; }; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: app/build/screenshots/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
