@@ -42,10 +42,9 @@ class WindCircleWidget : BetterWeatherWidget() {
         if (f == null) return Empty(bg, WidgetShape.CIRCLE)
         Frame(bg, f.sky, WidgetShape.CIRCLE, padding = 4.dp) {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-                SmallArrow(f.windFromNow, 20.dp)
-                T(kmh(f.windNow), 22.sp, thin = true)
-                T("km/h", 9.sp, muted = true)
-                f.gustNow?.let { T("gusts ${kmh(it)}", 9.sp, muted = true) }
+                SmallArrow(f.windFromNow, 16.dp)
+                T(kmh(f.windNow), 20.sp, thin = true)
+                T(f.gustNow?.let { "km/h · gust ${kmh(it)}" } ?: "km/h", 8.sp, muted = true)
             }
         }
     }
