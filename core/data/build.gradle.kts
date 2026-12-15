@@ -34,6 +34,7 @@ ksp {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:consensus"))
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.client.core)

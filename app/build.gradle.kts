@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     implementation(libs.hilt.android)
     implementation(libs.glance.appwidget)
+    implementation(libs.maplibre.android)
     implementation(libs.work.runtime.ktx)
     ksp(libs.hilt.compiler)
 

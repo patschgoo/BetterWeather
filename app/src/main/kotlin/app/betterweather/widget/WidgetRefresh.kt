@@ -23,11 +23,13 @@ object WidgetRefresh {
     val receivers = listOf(
         CircleWidgetReceiver::class.java, RingWidgetReceiver::class.java, PillWidgetReceiver::class.java,
         SquareWidgetReceiver::class.java, RainStripWidgetReceiver::class.java, DayPartsWidgetReceiver::class.java,
-        OverviewWidgetReceiver::class.java,
+        OverviewWidgetReceiver::class.java, BigClockGlassWidgetReceiver::class.java, BigClockClearWidgetReceiver::class.java,
+        ClockRainWidgetReceiver::class.java, SlimClockWidgetReceiver::class.java, ClockLineWidgetReceiver::class.java,
     )
 
     val widgets: List<BetterWeatherWidget> get() = listOf(
         CircleWidget(), RingWidget(), PillWidget(), SquareWidget(), RainStripWidget(), DayPartsWidget(), OverviewWidget(),
+        BigClockGlassWidget(), BigClockClearWidget(), ClockRainWidget(), SlimClockWidget(), ClockLineWidget(),
     )
 
     fun schedule(context: Context) {

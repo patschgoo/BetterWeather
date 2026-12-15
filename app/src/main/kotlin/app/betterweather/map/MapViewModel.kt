@@ -1,0 +1,79 @@
+package app.betterweather.map
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.betterweather.compare.CompareViewModel
+import app.betterweather.core.data.maps.ForecastGridClient
+import app.betterweather.core.data.maps.RadarClient
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class MapViewModel @Inject constructor(
+    private val radarClient: RadarClient,
+    private val gridClient: ForecastGridClient,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(MapUiState(location = CompareViewModel.DEFAULT_LOCATION))
+    val state: StateFlow<MapUiState> = _state.asStateFlow()
+    private var player: Job? = null
+
+    init { load() }
+
+    fun load() {
+        _state.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            val loc = _state.value.location
+            val radar = async { runCatching { radarClient.fetch(loc.latitude, loc.longitude) }.getOrNull() }
+            val grid = async { runCatching { gridClient.fetch(loc.latitude, loc.longitude) }.getOrNull() }
+            val r = radar.await()
+            val g = grid.await()
+            val now = System.currentTimeMillis() / 1000
+            _state.update {
+                val next = it.copy(radar = r, grid = g, now = now, loading = false,
+                    error = if (r == null && g == null) "Map data could not be loaded. Check the connection and try again." else null)
+                next.copy(index = MapSteps.nearest(next.steps, now))
+            }
+        }
+    }
+
+    fun setLayer(layer: MapLayer) = _state.update { s ->
+        val time = s.step?.time ?: s.now
+        val next = s.copy(layer = layer)
+        next.copy(index = MapSteps.nearest(next.steps, time))
+    }
+
+    fun seek(index: Int) {
+        stop()
+        _state.update { it.copy(index = index.coerceIn(0, (it.steps.size - 1).coerceAtLeast(0))) }
+    }
+
+    /** Plays forward from the current step; from the end it starts over. */
+    fun togglePlay() {
+        if (player != null) { stop(); return }
+        _state.update { s -> s.copy(playing = true, index = if (s.index >= s.steps.size - 1) 0 else s.index) }
+        player = viewModelScope.launch {
+            while (true) {
+                delay(if (_state.value.step?.isRadar == true) 350 else 600)
+                val s = _state.value
+                if (s.index >= s.steps.size - 1) break
+                _state.update { it.copy(index = it.index + 1) }
+            }
+            stop()
+        }
+    }
+
+    private fun stop() {
+        player?.cancel()
+        player = null
+        _state.update { it.copy(playing = false) }
+    }
+}

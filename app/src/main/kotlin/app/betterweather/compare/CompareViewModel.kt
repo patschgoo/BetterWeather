@@ -47,6 +47,7 @@ data class CompareUiState(
 @HiltViewModel
 class CompareViewModel @Inject constructor(
     private val repository: ForecastRepository,
+    private val widgets: app.betterweather.widget.WidgetUpdater,
 ) : ViewModel() {
 
     // Declared before init: load() may run synchronously on the main dispatcher.
@@ -79,6 +80,8 @@ class CompareViewModel @Inject constructor(
             val s = _state.value
             val bundle = repository.load(s.location, forceRefresh = force)
             val forecasts = bundle.forecasts
+            // Widgets read the same cache, so they show what the app just loaded.
+            if (forecasts.isNotEmpty()) launch { widgets.update() }
             val now = System.currentTimeMillis() / 1000
             val today = LocalDate.now(s.zone)
             val days = consensus.daily(forecasts, s.zone).filter { !it.date.isBefore(today) }.take(10)
