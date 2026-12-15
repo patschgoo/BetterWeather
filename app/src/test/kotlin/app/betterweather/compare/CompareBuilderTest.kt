@@ -50,4 +50,16 @@ class CompareBuilderTest {
         val d = CompareBuilder.hourly(listOf(a), now = start)
         assertTrue(d.rainChance.isEmpty)
     }
+
+    @Test fun consensusPerPositionIgnoresMissingSources() {
+        val a = src("met-norway", "MET Norway", 48) { 2.0 }
+        val b = src("open-meteo:icon_seamless", "ICON", 10) { 4.0 }
+        val d = CompareBuilder.hourly(listOf(a, b), now = start)
+        val first = d.temperature.consensus[0]!!
+        assertEquals(3.0, first.median, 1e-9)
+        assertEquals(2.0, first.bandLow, 1e-9)
+        assertEquals(4.0, first.bandHigh, 1e-9)
+        assertEquals(1, d.temperature.consensus[20]!!.count)
+        assertEquals(2, d.temperature.sourceCount)
+    }
 }

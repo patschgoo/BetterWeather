@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.betterweather.compare.ChartData
+import app.betterweather.core.consensus.Stat
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -43,6 +44,10 @@ data class YRange(val min: Double, val max: Double, val step: Double)
 /**
  * One line per source. Lines are faded; the selected source is drawn strong on top and a
  * tap shows its value. Tapping a line selects it, tapping it again clears the selection.
+ *
+ * With [showConsensus], a shaded band (the middle 80% of sources, or all of them when there
+ * are fewer than five) and a bold median line are drawn over the faded sources. A tap on the
+ * median, or away from every line, calls [onDay] with the tapped x position.
  */
 @Composable
 fun LineChart(
@@ -57,6 +62,8 @@ fun LineChart(
     height: Dp = 170.dp,
     fixedRange: YRange? = null,
     secondary: ChartData? = null,
+    showConsensus: Boolean = false,
+    onDay: ((Long) -> Unit)? = null,
     description: String,
 ) {
     val measurer = rememberTextMeasurer()
@@ -69,14 +76,21 @@ fun LineChart(
             .fillMaxWidth()
             .height(height)
             .semantics { contentDescription = description }
-            .pointerInput(data, selected) {
+            .pointerInput(data, selected, showConsensus) {
                 detectTapGestures { pos ->
                     val g = Geometry(size.width.toFloat(), size.height.toFloat(), data.times.size, range, density)
                     val i = g.indexAt(pos.x)
+                    val medians = if (showConsensus) listOfNotNull(data, secondary)
+                        .mapNotNull { c -> c.consensus.getOrNull(i)?.let { st -> MEDIAN to abs(g.y(st.median) - pos.y) } } else emptyList()
                     val best = (data.series + (secondary?.series ?: emptyList()))
                         .mapNotNull { s -> s.values.getOrNull(i)?.let { v -> s.sourceId to abs(g.y(v) - pos.y) } }
+                        .plus(medians)
                         .minByOrNull { it.second }
-                    if (best != null && best.second < 28 * density) {
+                    val near = best != null && best.second < (if (onDay != null) 16 else 28) * density
+                    if (onDay != null && (!near || best?.first == MEDIAN)) {
+                        tapped = null
+                        onDay(data.times[i])
+                    } else if (best != null && near) {
                         tapped = i
                         if (best.first != selected) onSelect(best.first) else onSelect(null)
                     } else {
@@ -90,15 +104,30 @@ fun LineChart(
         drawGrid(g, axis, range, format, measurer, scheme.onSurfaceVariant, scheme.outlineVariant, scheme.onSurface, scheme.primary)
 
         val faded = selected != null
+        if (showConsensus) {
+            val band = scheme.primary.copy(alpha = if (faded) 0.08f else 0.16f)
+            secondary?.let { drawBand(g, it.consensus, band) }
+            drawBand(g, data.consensus, band)
+        }
+        val sourceAlpha = when {
+            faded -> 0.22f
+            showConsensus -> 0.45f
+            else -> 0.75f
+        }
         fun drawSeries(chart: ChartData, thin: Boolean) {
             for (s in chart.series) {
                 if (s.sourceId == selected) continue
-                drawLine(g, s.values, colors(s.sourceId), width = if (thin) 1.dp.toPx() else 1.6.dp.toPx(),
-                    alpha = if (faded) 0.28f else 0.75f, dashed = thin)
+                drawLine(g, s.values, colors(s.sourceId), width = if (thin) 1.dp.toPx() else 1.4.dp.toPx(),
+                    alpha = sourceAlpha, dashed = thin)
             }
         }
         secondary?.let { drawSeries(it, thin = true) }
         drawSeries(data, thin = false)
+        if (showConsensus) {
+            val ink = scheme.onSurface.copy(alpha = if (faded) 0.5f else 1f)
+            secondary?.let { drawLine(g, it.consensus.map { st -> st?.median }, ink, 2.dp.toPx(), 1f, dashed = true) }
+            drawLine(g, data.consensus.map { it?.median }, ink, 2.6.dp.toPx(), 1f, dashed = false)
+        }
         if (selected != null) {
             val c = colors(selected)
             secondary?.series?.firstOrNull { it.sourceId == selected }?.let { drawLine(g, it.values, c, 1.8.dp.toPx(), 1f, dashed = true) }
@@ -109,6 +138,25 @@ fun LineChart(
                 if (i != null && v != null) drawCallout(g, i, v, c, "${sourceName(selected)} ${format(v)} · ${axis.pointName(i)}", measurer, scheme.inverseSurface, scheme.inverseOnSurface, scheme.surface)
             }
         }
+    }
+}
+
+private const val MEDIAN = "\u0000median"
+
+/** Fills the area between each position's band edges; gaps where no source has a value. */
+private fun DrawScope.drawBand(g: Geometry, stats: List<Stat?>, color: Color) {
+    var i = 0
+    while (i < stats.size) {
+        if (stats[i] == null) { i++; continue }
+        var j = i
+        while (j + 1 < stats.size && stats[j + 1] != null) j++
+        val path = Path()
+        path.moveTo(g.x(i), g.y(stats[i]!!.bandHigh))
+        for (k in i + 1..j) path.lineTo(g.x(k), g.y(stats[k]!!.bandHigh))
+        for (k in j downTo i) path.lineTo(g.x(k), g.y(stats[k]!!.bandLow))
+        path.close()
+        drawPath(path, color)
+        i = j + 1
     }
 }
 
