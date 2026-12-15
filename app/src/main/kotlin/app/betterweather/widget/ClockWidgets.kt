@@ -60,13 +60,11 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                         T(deg(f.tempNow), 44.sp, thin = true)
                         Spacer(GlanceModifier.width(6.dp))
                         Icon(f, 44.dp)
-                        Spacer(GlanceModifier.defaultWeight())
-                        ClockText(R.layout.widget_clock_xl)
+                        Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_xl) }
                     }
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         T("${WidgetArt.describe(f.conditionNow)}  ${deg(f.highToday)}/${deg(f.lowToday)}", 13.sp, muted = true)
-                        Spacer(GlanceModifier.defaultWeight())
-                        ClockText(R.layout.widget_clock_date)
+                        Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_date) }
                     }
                 }
                 Spacer(GlanceModifier.height(8.dp))
