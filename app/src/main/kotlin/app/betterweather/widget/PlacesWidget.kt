@@ -1,0 +1,87 @@
+package app.betterweather.widget
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import app.betterweather.R
+import app.betterweather.places.WidgetPlace
+import app.betterweather.places.resolve
+
+/* ---------- 4 × 1 strip of up to three places: where I am first, then the places ticked in its settings ---------- */
+class MultiPlaceWidget : BetterWeatherWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val forecasts = override ?: run {
+            val stored = runCatching { getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)[WidgetData.PLACES] }.getOrNull()
+            WidgetPlace.list(context, stored).map { it.resolve(context) }
+                // Without a fix yet, "where I am" falls back to the set place: show it once.
+                .distinctBy { it.location.cacheKey }
+                .take(MAX)
+                .mapNotNull { WidgetData.load(context, it) }
+        }
+        provideContent {
+            Strip(forecasts, WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF]))
+        }
+    }
+
+    @Composable override fun Content(f: WidgetForecast?, bg: WidgetBackground) = Strip(override ?: listOfNotNull(f), bg)
+
+    @Composable
+    fun Strip(places: List<WidgetForecast>, bg: WidgetBackground) {
+        val first = places.firstOrNull() ?: return Empty(bg)
+        Frame(bg, first.sky, WidgetShape.ROUNDED, padding = 0.dp) {
+            Row(GlanceModifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                places.forEachIndexed { i, f ->
+                    if (i > 0) Box(GlanceModifier.width(1.dp).height(44.dp).background(Color(0x29FFFFFF))) {}
+                    Column(GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (f.followsYou) {
+                                Image(ImageProvider(R.drawable.ic_here), contentDescription = "Where you are", modifier = GlanceModifier.size(10.dp))
+                                Spacer(GlanceModifier.width(3.dp))
+                            }
+                            T(f.place, 12.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(f, 26.dp)
+                            Spacer(GlanceModifier.width(4.dp))
+                            T(deg(f.tempNow), 24.sp, thin = true)
+                        }
+                        T(f.rainStart?.let { "Rain ${clock(it, f)}" } ?: "Dry", 10.sp, muted = true)
+                    }
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val MAX = 3
+
+        /** Set by tests and previews: the places to draw. */
+        @Volatile var override: List<WidgetForecast>? = null
+    }
+}
+
+class MultiPlaceWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = MultiPlaceWidget() }

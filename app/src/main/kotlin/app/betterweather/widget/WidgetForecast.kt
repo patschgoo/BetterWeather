@@ -55,6 +55,10 @@ data class WidgetForecast(
     val parts: List<DayPart>,
     val days: List<WidgetDay>,
     val zone: ZoneId,
+    /** True when the widget shows where the person is (drawn with an arrow before the name). */
+    val followsYou: Boolean = false,
+    /** The widget this copy is drawn for, so tapping its place name opens that widget's place menu. */
+    val widgetId: Int = 0,
 ) {
     val windNow: Double? get() = hours.firstOrNull()?.windKmh
     val gustNow: Double? get() = hours.firstOrNull()?.gustKmh

@@ -41,7 +41,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import app.betterweather.compare.CompareRoute
 import app.betterweather.ui.theme.BetterWeatherTheme
+import androidx.lifecycle.lifecycleScope
+import app.betterweather.places.Locator
+import app.betterweather.places.Places
+import app.betterweather.widget.WidgetRefresh
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -49,6 +54,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { BetterWeatherTheme { App() } }
+    }
+
+    /** Widgets set to "Where I am" get a fresh rough fix while the app is open (at most hourly). */
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            val before = Places.here(this@MainActivity)
+            val after = Locator.update(this@MainActivity)
+            if (after != before) WidgetRefresh.updateAll(this@MainActivity)
+        }
     }
 }
 

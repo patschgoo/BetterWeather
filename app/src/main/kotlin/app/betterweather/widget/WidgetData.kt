@@ -1,7 +1,15 @@
 package app.betterweather.widget
 
 import android.content.Context
-import app.betterweather.compare.CompareViewModel
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.GlanceId
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import app.betterweather.places.Places
+import app.betterweather.places.ResolvedPlace
+import app.betterweather.places.WidgetPlace
+import app.betterweather.places.resolve
 import app.betterweather.core.data.ForecastRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -15,6 +23,7 @@ interface WidgetEntryPoint {
     fun forecastRepository(): ForecastRepository
     fun radarClient(): app.betterweather.core.data.maps.RadarClient
     fun gridClient(): app.betterweather.core.data.maps.ForecastGridClient
+    fun reverseGeocoder(): app.betterweather.core.data.maps.ReverseGeocoder
 }
 
 /** Where the widgets get their forecast. Uses the shared 30-minute cache, so many widgets cost one download. */
@@ -22,15 +31,36 @@ object WidgetData {
     /** Set by tests and previews to skip loading. */
     @Volatile var override: WidgetForecast? = null
 
-    suspend fun load(context: Context, forceRefresh: Boolean = false): WidgetForecast? {
-        override?.let { return it }
+    /** Set by tests to give each place its own forecast (keyed by place name). */
+    @Volatile var overrideByPlace: Map<String, WidgetForecast>? = null
+
+    /** The forecast for [place], or the set place when null. */
+    suspend fun load(context: Context, place: ResolvedPlace? = null, forceRefresh: Boolean = false): WidgetForecast? {
+        val p = place ?: ResolvedPlace(Places.home(context), false)
+        overrideByPlace?.let { m -> return m[p.location.name]?.let { it.copy(followsYou = it.followsYou || p.followsYou) } }
+        override?.let { return it.copy(followsYou = it.followsYou || p.followsYou) }
         return runCatching {
             val repo = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java).forecastRepository()
-            // Until favourites exist (a later step), widgets show the same place as the app.
-            val location = CompareViewModel.DEFAULT_LOCATION
-            val bundle = repo.load(location, forceRefresh = forceRefresh)
+            val bundle = repo.load(p.location, forceRefresh = forceRefresh)
             if (bundle.forecasts.isEmpty()) null
-            else WidgetForecastBuilder.build(location.name, bundle.forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
+            else WidgetForecastBuilder.build(p.location.name, bundle.forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
+                .copy(followsYou = p.followsYou)
         }.getOrNull()
     }
+
+    /** The place a widget shows, from its own setting. */
+    suspend fun placeOf(context: Context, id: GlanceId): ResolvedPlace {
+        val prefs = getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)
+        return WidgetPlace.of(context, prefs[PLACE]).resolve(context)
+    }
+
+    /** As [placeOf], or null (the set place) for previews and tests that have no real widget. */
+    suspend fun placeOfOrNull(context: Context, id: GlanceId): ResolvedPlace? = runCatching { placeOf(context, id) }.getOrNull()
+
+    fun appWidgetId(context: Context, id: GlanceId): Int =
+        runCatching { androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(0)
+
+    /** Per-widget setting: "gps" or a favourite's key. Several-places widgets keep their ordered list in [PLACES]. */
+    val PLACE = stringPreferencesKey("place")
+    val PLACES = stringPreferencesKey("places")
 }

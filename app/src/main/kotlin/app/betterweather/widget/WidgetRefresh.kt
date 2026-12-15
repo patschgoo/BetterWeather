@@ -31,13 +31,14 @@ object WidgetRefresh {
         OverviewWidgetReceiver::class.java, BigClockGlassWidgetReceiver::class.java, BigClockClearWidgetReceiver::class.java,
         ClockRainWidgetReceiver::class.java, SlimClockWidgetReceiver::class.java, ClockLineWidgetReceiver::class.java,
         WindCircleWidgetReceiver::class.java, WindDialWidgetReceiver::class.java, WindStripWidgetReceiver::class.java,
+        MultiPlaceWidgetReceiver::class.java,
     ) + radarReceivers
 
 
     val widgets: List<BetterWeatherWidget> get() = listOf(
         CircleWidget(), RingWidget(), PillWidget(), SquareWidget(), RainStripWidget(), DayPartsWidget(), OverviewWidget(),
         BigClockGlassWidget(), BigClockClearWidget(), ClockRainWidget(), SlimClockWidget(), ClockLineWidget(),
-        WindCircleWidget(), WindDialWidget(), WindStripWidget(), RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget(),
+        WindCircleWidget(), WindDialWidget(), WindStripWidget(), MultiPlaceWidget(), RadarSmallWidget(), RadarWideWidget(), RadarFramesWidget(),
     )
 
     fun schedule(context: Context) {
@@ -94,7 +95,11 @@ object WidgetRefresh {
 
     class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            WidgetData.load(applicationContext, forceRefresh = true)
+            val context = applicationContext
+            // A worker may only read the phone's last known position; the app and the place menu get fresh fixes.
+            runCatching { app.betterweather.places.Locator.update(context, quick = true) }
+            val places = listOfNotNull(app.betterweather.places.Places.here(context)?.location) + app.betterweather.places.Places.favourites(context)
+            places.distinctBy { it.cacheKey }.forEach { WidgetData.load(context, app.betterweather.places.ResolvedPlace(it, false), forceRefresh = true) }
             if (radarPlaced(applicationContext)) runCatching { RadarPictures.refresh(applicationContext) }
             updateAll(applicationContext)
             return Result.success()

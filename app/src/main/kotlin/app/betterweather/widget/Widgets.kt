@@ -39,7 +39,8 @@ abstract class BetterWeatherWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val forecast = WidgetData.load(context)
+        val forecast = WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
+            ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
         provideContent {
             val bg = WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF])
             Content(forecast, bg)
@@ -117,7 +118,7 @@ class SquareWidget : BetterWeatherWidget() {
         Frame(bg, f.sky, WidgetShape.ROUNDED) {
             Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    T(f.place, 13.sp, FontWeight.Medium)
+                    PlaceName(f, 13.sp)
                     Spacer(GlanceModifier.defaultWeight())
                     AgreeReload(f, 10.sp)
                 }
@@ -194,7 +195,7 @@ class DayPartsWidget : BetterWeatherWidget() {
         Frame(bg, f.sky, WidgetShape.ROUNDED) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.width(124.dp).fillMaxHeight()) {
-                    T(f.place, 13.sp, FontWeight.Medium)
+                    PlaceName(f, 13.sp)
                     Icon(f, 52.dp)
                     T(deg(f.tempNow), 40.sp, light = true)
                     T("${WidgetArt.describe(f.conditionNow)} · ${deg(f.highToday)}/${deg(f.lowToday)}", 11.sp, muted = true)
@@ -234,7 +235,7 @@ class OverviewWidget : BetterWeatherWidget() {
                     T(deg(f.tempNow), 26.sp, light = true)
                     Spacer(GlanceModifier.width(8.dp))
                     Column(GlanceModifier.defaultWeight()) {
-                        T(f.place, 13.sp, FontWeight.Medium)
+                        PlaceName(f, 13.sp)
                         T("${WidgetArt.describe(f.conditionNow)} · ${rainLine(f)}", 11.sp, muted = true)
                     }
                     Column(horizontalAlignment = Alignment.End) {

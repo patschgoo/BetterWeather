@@ -133,6 +133,32 @@ class WidgetRenderTest {
         shot("widget-wind-strip", WindStripWidget(), 350, 76, WidgetBackground.GLASS)
     }
 
+    @Test fun placeWidgets() {
+        // Following where you are: arrow before the name, ▾ because the name opens the place menu.
+        WidgetData.override = sample.copy(place = "Garching", followsYou = true, widgetId = 7)
+        shot("widget-square-follows-you", SquareWidget(), 170, 180, WidgetBackground.GLASS)
+        shot("widget-clock-big-follows-you", BigClockGlassWidget(), 350, 180, WidgetBackground.GLASS)
+        WidgetData.override = sample.copy(widgetId = 7)
+        shot("widget-overview-set-place", OverviewWidget(), 350, 280, WidgetBackground.GLASS)
+        MultiPlaceWidget.override = listOf(
+            sample.copy(place = "Garching", followsYou = true),
+            sample,
+            sample.copy(place = "Lisbon", tempNow = 14.0, rainStart = null),
+        )
+        try {
+            shot("widget-places-strip-glass", MultiPlaceWidget(), 350, 76, WidgetBackground.GLASS)
+            shot("widget-places-strip-clear", MultiPlaceWidget(), 350, 76, WidgetBackground.CLEAR)
+        } finally { MultiPlaceWidget.override = null }
+    }
+
+    @Test fun placesStripShowsEveryPlace() = runGlanceAppWidgetUnitTest {
+        setContext(context)
+        setAppWidgetSize(DpSize(350.dp, 76.dp))
+        provideComposable { MultiPlaceWidget().Strip(listOf(sample.copy(place = "Garching", followsYou = true), sample), WidgetBackground.GLASS) }
+        onNode(hasText("Garching")).assertExists()
+        onNode(hasText("Munich")).assertExists()
+    }
+
     @Test fun clockWidgets() {
         shot("widget-clock-big-glass", BigClockGlassWidget(), 350, 180, WidgetBackground.GLASS)
         shot("widget-clock-big-clear", BigClockClearWidget(), 350, 180, WidgetBackground.GLASS)

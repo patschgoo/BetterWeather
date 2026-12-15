@@ -15,6 +15,7 @@
     <string name="widget_clock_line_description">Clock, date and temperature in one line (3 × 1)</string>
     <string name="widget_wind_circle_description">Wind speed, direction and gusts (1 × 1)</string>
     <string name="widget_wind_dial_description">Compass with wind speed, gusts and the next 12 hours (2 × 2)</string>
+    <string name="widget_places_description">Where you are and your places side by side (4 × 1)</string>
     <string name="widget_wind_strip_description">Wind now, then every 3 hours (4 × 1)</string>
     <string name="widget_radar_small_description">Rain radar around you, refreshed every 15 minutes (2 × 2)</string>
     <string name="widget_radar_wide_description">Rain radar with when rain starts and 12-hour rain bars (4 × 2)</string>

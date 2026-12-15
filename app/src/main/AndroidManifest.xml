@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Approximate location only, for widgets set to "Where I am". -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:name=".BetterWeatherApp"
@@ -21,7 +23,7 @@
         <activity
             android:name=".widget.WidgetSettingsActivity"
             android:exported="true"
-            android:label="Widget background">
+            android:label="Widget settings">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -179,6 +181,24 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_wind_dial" />
+        </receiver>
+        <activity
+            android:name=".widget.WidgetPlaceActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="Widget place"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver
+            android:name=".widget.MultiPlaceWidgetReceiver"
+            android:exported="true"
+            android:label="Places strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_places" />
         </receiver>
         <receiver
             android:name=".widget.WindStripWidgetReceiver"
