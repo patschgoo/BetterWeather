@@ -9,3 +9,4 @@ API responses the provider adapters are tested against, so tests never touch the
 | `brightsky-munich.json` | Bright Sky `/weather`, Munich, 2026-12-15T17:00Z to 2026-12-17T17:00Z | Recorded live on 2026-12-15. Wind in km/h (`units=dwd`). |
 | `brightsky-radar-munich.json` | Bright Sky `/radar`, 150 km around Munich, default `compressed` format | Recorded live on 2026-12-15 19:14 UTC. 25 frames (5 min) of a 301 × 301 grid, base64 zlib little-endian uint16, 0.01 mm per 5 min. |
 | `nominatim-reverse-garching.json` | Nominatim `/reverse`, `zoom=10`, (48.25, 11.65) | Recorded live on 2026-12-15. Town-level answer used for "where I am" names. |
+| `open-meteo-geocoding-lisb.json` | Open-Meteo geocoding `/v1/search?name=Lisb&count=5` | Recorded live on 2026-12-15. Place search results for the Places screen. |

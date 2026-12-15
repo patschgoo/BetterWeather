@@ -29,7 +29,12 @@ object Places {
 
     fun setFavourites(context: Context, places: List<Location>) {
         prefs(context).edit().putString(FAVOURITES, JSONArray(places.map(::write)).toString()).apply()
+        _changes.value++
     }
+
+    private val _changes = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Ticks whenever the favourites change, so open screens can follow your place. */
+    val changes: kotlinx.coroutines.flow.StateFlow<Int> = _changes
 
     /** The set place: the first favourite. */
     fun home(context: Context): Location = favourites(context).first()
@@ -41,6 +46,10 @@ object Places {
     fun setHere(context: Context, here: Here) {
         prefs(context).edit().putString(HERE, write(here.location).put("at", here.at).toString()).apply()
     }
+
+    /** "Not now" on the card that asks for approximate location: don't ask again. */
+    fun askedForLocation(context: Context): Boolean = prefs(context).getBoolean("asked", false)
+    fun setAskedForLocation(context: Context) { prefs(context).edit().putBoolean("asked", true).apply() }
 
     /** Stable key for a favourite, used in widget settings: its rounded coordinates. */
     fun key(location: Location): String = "fav:" + location.cacheKey

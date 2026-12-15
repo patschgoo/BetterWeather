@@ -125,6 +125,7 @@ private fun Content(tab: Tab, landscape: Boolean) {
     when (tab) {
         Tab.COMPARE -> CompareRoute(landscape)
         Tab.MAP -> app.betterweather.map.MapRoute()
+        Tab.PLACES -> app.betterweather.places.PlacesRoute()
         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("${tab.label} comes in a later step", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
