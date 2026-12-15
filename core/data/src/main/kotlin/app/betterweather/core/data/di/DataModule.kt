@@ -33,6 +33,12 @@ object DataModule {
     fun providers(client: HttpClient): List<@JvmSuppressWildcards WeatherProvider> = ProviderRegistry.all(client)
 
     @Provides @Singleton
+    fun radar(client: HttpClient): app.betterweather.core.data.maps.RadarClient = app.betterweather.core.data.maps.RadarClient(client)
+
+    @Provides @Singleton
+    fun forecastGrid(client: HttpClient): app.betterweather.core.data.maps.ForecastGridClient = app.betterweather.core.data.maps.ForecastGridClient(client)
+
+    @Provides @Singleton
     fun repository(
         providers: List<@JvmSuppressWildcards WeatherProvider>,
         cache: ForecastCache,

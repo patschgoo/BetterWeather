@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String) { TODAY("Today"), COMPARE("Compare"), PLACES("Places"), SETTINGS("Settings") }
+private enum class Tab(val label: String) { TODAY("Today"), COMPARE("Compare"), MAP("Map"), PLACES("Places"), SETTINGS("Settings") }
 
 private val CompareIcon: ImageVector = ImageVector.Builder("Compare", 24.dp, 24.dp, 24f, 24f).apply {
     path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
@@ -61,16 +61,24 @@ private val CompareIcon: ImageVector = ImageVector.Builder("Compare", 24.dp, 24.
     }
 }.build()
 
+private val MapIcon: ImageVector = ImageVector.Builder("Map", 24.dp, 24.dp, 24f, 24f).apply {
+    path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+        moveTo(9f, 4f); lineTo(3f, 6f); lineTo(3f, 20f); lineTo(9f, 18f); lineTo(15f, 20f); lineTo(21f, 18f); lineTo(21f, 4f); lineTo(15f, 6f); close()
+        moveTo(9f, 4f); lineTo(9f, 18f); moveTo(15f, 6f); lineTo(15f, 20f)
+    }
+}.build()
+
 private fun Tab.icon(): ImageVector = when (this) {
     Tab.TODAY -> Icons.Filled.Home
     Tab.COMPARE -> CompareIcon
+    Tab.MAP -> MapIcon
     Tab.PLACES -> Icons.Filled.Place
     Tab.SETTINGS -> Icons.Filled.Settings
 }
 
 @Composable
 private fun App() {
-    // Compare is the only finished screen; the others follow their own mockups.
+    // Compare and Map are finished; the others follow their own mockups.
     var tab by rememberSaveable { mutableStateOfTab() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Surface(color = MaterialTheme.colorScheme.surface) {
@@ -101,6 +109,7 @@ private fun mutableStateOfTab() = androidx.compose.runtime.mutableStateOf(Tab.CO
 private fun Content(tab: Tab, landscape: Boolean) {
     when (tab) {
         Tab.COMPARE -> CompareRoute(landscape)
+        Tab.MAP -> app.betterweather.map.MapRoute()
         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("${tab.label} comes in a later step", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
