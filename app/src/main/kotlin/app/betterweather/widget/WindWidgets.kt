@@ -117,6 +117,3 @@ class WindStripWidget : BetterWeatherWidget() {
     }
 }
 
-class WindCircleWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = WindCircleWidget() }
-class WindDialWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = WindDialWidget() }
-class WindStripWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = WindStripWidget() }

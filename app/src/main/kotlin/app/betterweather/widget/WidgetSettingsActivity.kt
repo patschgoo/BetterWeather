@@ -54,7 +54,9 @@ class WidgetSettingsActivity : ComponentActivity() {
         val kind = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider?.className.orEmpty()
         // Radar pictures follow the set place for now; the several-places widget picks a list.
         val multi = kind.endsWith("MultiPlaceWidgetReceiver")
-        val hasPlace = !kind.contains(".Radar")
+        val hasPlace = !kind.contains("Radar")
+        // Sizes where this widget has more than one design: pick the look here.
+        val looks = familyOf(kind)?.looks.orEmpty()
 
         setContent {
             BetterWeatherTheme {
@@ -62,12 +64,14 @@ class WidgetSettingsActivity : ComponentActivity() {
                     var choice by remember { mutableStateOf(WidgetBackground.GLASS) }
                     var place by remember { mutableStateOf<String?>(null) }
                     var places by remember { mutableStateOf<List<String>>(emptyList()) }
+                    var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
                     val scope = rememberCoroutineScope()
                     val context = this@WidgetSettingsActivity
                     androidx.compose.runtime.LaunchedEffect(Unit) {
                         val prefs = getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, glanceId)
                         choice = WidgetBackground.of(prefs[WidgetBackground.PREF])
                         place = WidgetPlace.of(context, prefs[WidgetData.PLACE]).key
+                        chosen = WidgetFamily.chosen(prefs[WidgetFamily.LOOKS])
                         places = WidgetPlace.list(context, prefs[WidgetData.PLACES]).map { it.key }
                             .filter { it != WidgetPlace.GPS || app.betterweather.places.Locator.allowed(context) }
                     }
@@ -85,6 +89,25 @@ class WidgetSettingsActivity : ComponentActivity() {
                             Section("Place")
                             PlaceChoices(place, menu = false) { place = it }
                             Text("You can also tap the place name on the widget to switch.", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        looks.forEach { (slot, designs) ->
+                            Section("Design at $slot")
+                            val current = designs.firstOrNull { it.id in chosen } ?: designs.first()
+                            Column(Modifier.selectableGroup()) {
+                                designs.forEach { d ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable(role = Role.RadioButton) {
+                                            chosen = chosen - designs.map { it.id }.toSet() + d.id
+                                        }.padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        RadioButton(selected = d == current, onClick = null)
+                                        Text(d.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
+                                    }
+                                }
+                            }
+                            Text("Shown when the widget is $slot; resize it to see the other sizes.", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Section("Background")
@@ -111,6 +134,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                                     if (choice.key == app.betterweather.settings.AppSettings.current.widgetBackground) it.remove(WidgetBackground.PREF)
                                     else it[WidgetBackground.PREF] = choice.key
                                     place?.let { p -> it[WidgetData.PLACE] = p }
+                                    if (looks.isNotEmpty()) it[WidgetFamily.LOOKS] = chosen.joinToString(";")
                                     if (multi) it[WidgetData.PLACES] = places.joinToString(";")
                                 }
                                 WidgetRefresh.updateAll(this@WidgetSettingsActivity)

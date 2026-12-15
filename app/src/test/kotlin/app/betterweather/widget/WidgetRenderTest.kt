@@ -50,9 +50,10 @@ class WidgetRenderTest {
     }
 
     @OptIn(ExperimentalGlanceApi::class)
-    private fun shot(name: String, widget: BetterWeatherWidget, w: Int, h: Int, bg: WidgetBackground) {
+    private fun shot(name: String, widget: BetterWeatherWidget, w: Int, h: Int, bg: WidgetBackground, looks: String? = null) {
         val views = runBlocking {
-            widget.compose(context, size = DpSize(w.dp, h.dp), state = mutablePreferencesOf(WidgetBackground.PREF to bg.key))
+            val state = mutablePreferencesOf(WidgetBackground.PREF to bg.key).apply { if (looks != null) this[WidgetFamily.LOOKS] = looks }
+            widget.compose(context, size = DpSize(w.dp, h.dp), state = state)
         }
         val d = context.resources.displayMetrics.density
         val pw = (w * d).roundToInt()
@@ -193,5 +194,29 @@ class WidgetRenderTest {
         setAppWidgetSize(DpSize(170.dp, 180.dp))
         provideComposable { SquareWidget().Content(null, WidgetBackground.CLEAR) }
         onNode(hasText("Loading… tap to open")).assertExists()
+    }
+
+    /* ---------- smart widgets: the design follows the size ---------- */
+
+    @Test fun smartWeatherFollowsItsSize() {
+        shot("smart-weather-1x1", WeatherWidget(), 76, 76, WidgetBackground.GLASS)
+        shot("smart-weather-1x1-ring", WeatherWidget(), 76, 76, WidgetBackground.GLASS, looks = "ring")
+        shot("smart-weather-2x1", WeatherWidget(), 170, 76, WidgetBackground.GLASS)
+        shot("smart-weather-2x2", WeatherWidget(), 170, 180, WidgetBackground.GLASS)
+        shot("smart-weather-3x2-between", WeatherWidget(), 260, 180, WidgetBackground.GLASS)
+        shot("smart-weather-4x1", WeatherWidget(), 350, 76, WidgetBackground.GLASS)
+        shot("smart-weather-4x2", WeatherWidget(), 350, 180, WidgetBackground.GLASS)
+        shot("smart-weather-4x3", WeatherWidget(), 350, 280, WidgetBackground.GLASS)
+    }
+
+    @Test fun smartClockWindAndRadar() {
+        shot("smart-clock-3x1", ClockWidget(), 260, 76, WidgetBackground.GLASS)
+        shot("smart-clock-4x2-rain", ClockWidget(), 350, 180, WidgetBackground.GLASS, looks = "clock_rain")
+        shot("smart-wind-4x2-between", WindWidget(), 350, 180, WidgetBackground.GLASS)
+        RadarPictures.override = radarPictures()
+        try {
+            shot("smart-radar-3x2-between", RadarWidgetSmart(), 260, 180, WidgetBackground.GLASS)
+            shot("smart-radar-4x2-frames", RadarWidgetSmart(), 350, 180, WidgetBackground.GLASS, looks = "radar_frames")
+        } finally { RadarPictures.override = null }
     }
 }
