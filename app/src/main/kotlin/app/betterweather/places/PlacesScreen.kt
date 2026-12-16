@@ -255,8 +255,12 @@ private fun PlaceLine(
                 Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (yourPlace) Icon(Icons.Filled.Home, t("Your place"), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(detail ?: f?.let { "${app.betterweather.widget.rainLine(it)} · ${t("%s/%s agree", it.agreeNow, it.sourceCount)}" } ?: t("Loading…"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Shorter forms when the full line doesn't fit: "Rain 02:00 · 8/9 agree", then "☂ 02:00 · 8/9".
+            val lines = detail?.let { listOf(it) } ?: f?.let { w ->
+                val rain = app.betterweather.widget.rainOptions(w)
+                rain.map { "$it · ${t("%s/%s agree", w.agreeNow, w.sourceCount)}" } + rain.drop(1).map { "$it · ${w.agreeNow}/${w.sourceCount}" }
+            } ?: listOf(t("Loading…"))
+            app.betterweather.ui.FitText(lines, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (f != null) {
             Text(Fmt.temp(f.tempNow), fontSize = 28.sp, fontWeight = FontWeight.Light)

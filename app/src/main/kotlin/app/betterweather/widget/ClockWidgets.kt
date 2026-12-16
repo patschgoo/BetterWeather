@@ -53,10 +53,12 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
         Frame(forced, f.sky, WidgetShape.ROUNDED, padding = 0.dp) {
             Column(GlanceModifier.fillMaxSize()) {
                 Column(GlanceModifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                    val context = LocalContext.current
+                    val inner = LocalSize.current.width - 32.dp
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         PlaceName(f, 15.sp, FontWeight.Normal)
                         Spacer(GlanceModifier.defaultWeight())
-                        AgreeReload(f, 11.sp)
+                        AgreeReload(f, 11.sp, width = inner - placeNameWidth(context, f, 15.sp, FontWeight.Normal) - 6.dp)
                     }
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         T(deg(f.tempNow), 44.sp, thin = true)
@@ -65,7 +67,11 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                         Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_xl) }
                     }
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        T("${WidgetArt.describe(f.conditionNow)}  ${deg(f.highToday)}/${deg(f.lowToday)}  ", 13.sp, muted = true)
+                        // The date on the right is drawn by the launcher; measure today's date to leave room for it.
+                        val date = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", app.betterweather.settings.Fmt.locale).format(java.time.LocalDate.now())
+                        val room = inner - windLabelWidth(context, f, 13.sp) - textWidth(context, date, 14.sp) - 8.dp
+                        val hl = "${deg(f.highToday)}/${deg(f.lowToday)}  "
+                        FitT(listOf("${WidgetArt.describe(f.conditionNow)}  $hl", hl), 13.sp, room, muted = true, minScale = 0.85f)
                         WindLabel(f, 13.sp)
                         Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_date) }
                     }

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.betterweather.compare.CompareRoute
 import app.betterweather.ui.theme.BetterWeatherTheme
 import androidx.lifecycle.lifecycleScope
@@ -151,7 +152,7 @@ internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
     NavigationBar {
         Tab.entries.forEach { t ->
             NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
-                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label)) })
+                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label), minSize = 8.sp) })
         }
     }
 }

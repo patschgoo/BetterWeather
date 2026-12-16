@@ -68,6 +68,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.betterweather.compare.charts.HeatStrip
@@ -302,7 +303,9 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                 cells.forEachIndexed { i, c ->
                     val style = if (header) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium
                     val hl = i == highlight
-                    Text(c, style = style, textAlign = TextAlign.End,
+                    if (header) app.betterweather.ui.FitText(c, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).padding(start = 4.dp), minSize = 8.sp)
+                    else Text(c, style = style, textAlign = TextAlign.End,
                         fontWeight = if (bold || hl) FontWeight.Bold else null,
                         color = when { hl -> amberInk; header -> MaterialTheme.colorScheme.onSurfaceVariant; else -> Color.Unspecified },
                         modifier = Modifier.weight(1f).padding(start = 4.dp)
@@ -310,7 +313,7 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                 }
             }
         }
-        Cells({ Text(t("Source"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        Cells({ app.betterweather.ui.FitText(t("Source"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             listOf(t("High"), t("Low"), t("Rain") + " " + Fmt.rainUnit, t("Wind") + " " + Fmt.windUnit), header = true)
         HorizontalDivider()
         sources.forEach { s ->
@@ -320,15 +323,14 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).background(SourceColors.color(s.sourceId, dark), CircleShape))
                         Spacer(Modifier.width(6.dp))
-                        Text(name(s.sourceId), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (focus) FontWeight.Bold else null)
+                        app.betterweather.ui.FitText(name(s.sourceId), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (focus) FontWeight.Bold else null))
                     }
                 }, listOf(deg(s.highC), deg(s.lowC), mm(s.rainMm), kmh(s.maxWindMs)), bold = focus,
                     highlight = if (s.sourceId in outliers) 2 else -1)
             }
         }
         HorizontalDivider(thickness = 1.5.dp, color = MaterialTheme.colorScheme.onSurface)
-        Cells({ Text(t("Consensus"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) },
+        Cells({ app.betterweather.ui.FitText(t("Consensus"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)) },
             listOf(deg(day.high?.median), deg(day.low?.median), mm(day.rain?.median), kmh(day.maxWind?.median)), bold = true)
         Text(t("Consensus is the median of the sources. Highs, lows and wind are each source's own extremes for the day."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
@@ -356,10 +358,11 @@ private fun ChartCard(title: String, subtitle: String, content: @Composable () -
         shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp))
+            // Title and key share a line while both fit; a long key moves under the title instead of being cut off.
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                app.betterweather.ui.FitText(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 8.dp))
+                app.betterweather.ui.WrapFitText(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Bottom))
             }
             Spacer(Modifier.size(4.dp))
             content()

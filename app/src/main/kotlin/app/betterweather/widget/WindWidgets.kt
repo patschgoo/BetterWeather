@@ -48,7 +48,9 @@ class WindCircleWidget : BetterWeatherWidget() {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
                 SmallArrow(f.windFromNow, 16.dp)
                 T(kmh(f.windNow), 20.sp, thin = true)
-                T(f.gustNow?.let { "${Fmt.windUnit} · " + t("gust %s", kmh(it)) } ?: Fmt.windUnit, 8.sp, muted = true)
+                // Inside a circle the line has about two thirds of the width.
+                val room = LocalSize.current.let { minOf(it.width, it.height) } * 0.72f
+                FitT(listOfNotNull(f.gustNow?.let { "${Fmt.windUnit} · " + t("gust %s", kmh(it)) }, Fmt.windUnit), 8.sp, room, muted = true, minScale = 0.85f)
             }
         }
     }
@@ -58,7 +60,10 @@ class WindCircleWidget : BetterWeatherWidget() {
 class WindDialWidget : BetterWeatherWidget() {
     @Composable override fun Content(f: WidgetForecast?, bg: WidgetBackground) {
         if (f == null) return Empty(bg)
-        val dial = 78.dp
+        val size = LocalSize.current
+        // The dial gives up room before the numbers do, so a small 2 × 2 still shows the speed.
+        val dial = (size.width - 24.dp - 6.dp - 58.dp).coerceIn(44.dp, 78.dp)
+        val room = size.width - 24.dp - 6.dp - dial
         Frame(bg, f.sky, WidgetShape.ROUNDED, padding = 12.dp) {
             Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -71,9 +76,9 @@ class WindDialWidget : BetterWeatherWidget() {
                         contentDescription = t("Compass"), modifier = GlanceModifier.size(dial))
                     Spacer(GlanceModifier.width(6.dp))
                     Column {
-                        T(kmh(f.windNow), 34.sp, thin = true)
-                        T(Fmt.windUnit, 11.sp, muted = true)
-                        f.gustNow?.let { T(t("gusts %s", kmh(it)), 11.sp, muted = true) }
+                        FitT(listOf(kmh(f.windNow)), 34.sp, room, thin = true, minScale = 0.7f)
+                        FitT(listOf(Fmt.windUnit), 11.sp, room, muted = true)
+                        f.gustNow?.let { FitT(listOf(t("gusts %s", kmh(it))), 11.sp, room, muted = true, minScale = 0.8f, twoLines = true) }
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())

@@ -97,6 +97,69 @@ internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Nor
     )
 }
 
+/**
+ * How wide [text] is in a widget, in dp, drawn like [T] draws it. Widgets can't shrink text to fit by themselves,
+ * so the widgets measure their longer lines with this and pick a size (or a shorter text) that fits.
+ */
+internal fun textWidth(context: android.content.Context, text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal,
+                       light: Boolean = false, thin: Boolean = false): Dp {
+    val dm = context.resources.displayMetrics
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, size.value, dm)
+        typeface = when {
+            thin -> android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
+            light -> android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            weight == FontWeight.Bold -> android.graphics.Typeface.DEFAULT_BOLD
+            weight == FontWeight.Medium -> android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            else -> android.graphics.Typeface.DEFAULT
+        }
+    }
+    return (paint.measureText(text) / dm.density).dp
+}
+
+/**
+ * The first of [options] that fits [width], at the largest size from [size] down to [minScale] × [size]; null when
+ * none fits even at the smallest size. Options go from the fullest text to the shortest.
+ */
+internal fun fit(context: android.content.Context, options: List<String>, size: TextUnit, width: Dp, weight: FontWeight = FontWeight.Normal,
+                 light: Boolean = false, thin: Boolean = false, minScale: Float = 0.75f): Pair<String, TextUnit>? {
+    val smallest = size.value * minScale
+    for (o in options) {
+        var s = size.value
+        while (s >= smallest - 0.01f) {
+            // A little slack: the launcher's font can be a touch wider than the one measured here.
+            if (textWidth(context, o, s.sp, weight, light, thin).value * 1.06f + 1f <= width.value) return o to s.sp
+            s -= 0.5f
+        }
+    }
+    return null
+}
+
+/**
+ * One line of text that fits [width] in every language: it shrinks a little, then falls back to a shorter option, so
+ * it is never cut off mid-word. When nothing fits, it shows the last option at the smallest size (ending in "…"),
+ * or nothing with [hideIfNone].
+ */
+@Composable
+internal fun FitT(options: List<String>, size: TextUnit, width: Dp, weight: FontWeight = FontWeight.Normal, muted: Boolean = false,
+                  light: Boolean = false, thin: Boolean = false, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null,
+                  minScale: Float = 0.75f, hideIfNone: Boolean = false, twoLines: Boolean = false) {
+    val context = androidx.glance.LocalContext.current
+    val pick = fit(context, options.filter { it.isNotEmpty() }, size, width, weight, light, thin, minScale)
+    if (pick == null && twoLines) {
+        // Two lines, broken between words: the size at which the longest word fits.
+        val words = options.first().split(' ')
+        val longest = words.maxBy { textWidth(context, it, size, weight, light, thin).value }
+        fit(context, listOf(longest), size, width, weight, light, thin, minScale)?.let { (_, s) ->
+            T(options.first(), s, weight, muted = muted, light = light, thin = thin, maxLines = 2, modifier = modifier, color = color)
+            return
+        }
+    }
+    if (pick == null && hideIfNone) return
+    val (text, s) = pick ?: (options.last() to (size.value * minScale).sp)
+    T(text, s, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
+}
+
 /** The frame every widget shares: background, tap opens the app, padding. */
 @Composable
 internal fun Frame(bg: WidgetBackground, sky: Sky, shape: WidgetShape, padding: Dp = 14.dp, content: @Composable () -> Unit) {
@@ -136,6 +199,22 @@ internal fun rainLine(f: WidgetForecast): String = f.rainStart?.let { t("Rain fr
 
 internal fun agreeLine(f: WidgetForecast): String = t("%s of %s agree", f.agreeNow, f.sourceCount)
 
+/** Rain lines from longest to shortest, for [FitT]: "Rain from 04:00", "Rain 04:00", "☂ 04:00" (or "Dry for 12 hours", "Dry"). */
+internal fun rainOptions(f: WidgetForecast): List<String> = f.rainStart?.let { listOf(rainLine(f), t("Rain %s", clock(it, f)), "☂ " + clock(it, f)) }
+    ?: listOf(rainLine(f), t("Dry"))
+
+/** Agreement from longest to shortest: "8 of 9 agree", "8/9 agree", "8/9". */
+internal fun agreeOptions(f: WidgetForecast): List<String> =
+    listOf(agreeLine(f), t("%s/%s agree", f.agreeNow, f.sourceCount), "${f.agreeNow}/${f.sourceCount}")
+
+/** The line under "Rain from …": "until 12:00 · 8/9 agree", shorter when room is tight; agreement when dry. */
+internal fun rainDetailOptions(f: WidgetForecast): List<String> = when {
+    f.rainStart == null -> agreeOptions(f)
+    f.rainEnd != null -> listOf(t("until %s · %s/%s agree", clock(f.rainEnd, f), f.rainSources, f.sourceCount),
+        "– ${clock(f.rainEnd, f)} · ${f.rainSources}/${f.sourceCount}", "– ${clock(f.rainEnd, f)}")
+    else -> listOf(t("%s/%s agree", f.rainSources, f.sourceCount), "${f.rainSources}/${f.sourceCount}")
+}
+
 /** "18 km/h" with an arrow pointing where the wind blows; nothing when no source has wind. */
 @Composable
 internal fun WindLabel(f: WidgetForecast, size: TextUnit = 12.sp, muted: Boolean = true) {
@@ -165,17 +244,45 @@ internal const val STALE_HOURS = 2
  * it reads "↻ 08:40 · 3 h old" in amber instead, so a widget that could not update is easy to spot.
  */
 @Composable
-internal fun AgreeReload(f: WidgetForecast, size: TextUnit = 11.sp, agree: Boolean = true) {
+internal fun AgreeReload(f: WidgetForecast, size: TextUnit = 11.sp, agree: Boolean = true, width: Dp = Dp.Infinity) {
+    val context = androidx.glance.LocalContext.current
     val old = staleHours(f)
     val reload = GlanceModifier.clickable(androidx.glance.appwidget.action.actionRunCallback<ReloadAction>())
+    val time = "↻ ${clock(f.updatedAt, f)}"
     androidx.glance.layout.Row(verticalAlignment = Alignment.CenterVertically) {
         if (old != null) {
-            T(t("↻ %s · %s h old", clock(f.updatedAt, f), old), size, color = Amber, modifier = reload)
+            // When room is short, the amber time alone still says the widget is behind.
+            FitT(listOf(t("↻ %s · %s h old", clock(f.updatedAt, f), old), time), size, width, color = Amber, modifier = reload, minScale = 0.85f)
         } else {
-            if (agree) T(t("%s/%s agree", f.agreeNow, f.sourceCount) + " · ", size, muted = true)
-            T("↻ ${clock(f.updatedAt, f)}", size, muted = true, modifier = reload)
+            val both = t("%s/%s agree", f.agreeNow, f.sourceCount) + " · "
+            val s = if (agree) fit(context, listOf(both + time), size, width, minScale = 0.85f)?.second else null
+            if (s != null) T(both, s, muted = true)
+            T(time, s ?: size, muted = true, modifier = reload)
         }
     }
+}
+
+/** How wide [AgreeReload] is at [size]. */
+internal fun agreeReloadWidth(context: android.content.Context, f: WidgetForecast, size: TextUnit, agree: Boolean = true): Dp {
+    val old = staleHours(f)
+    val text = if (old != null) t("↻ %s · %s h old", clock(f.updatedAt, f), old)
+        else (if (agree) t("%s/%s agree", f.agreeNow, f.sourceCount) + " · " else "") + "↻ ${clock(f.updatedAt, f)}"
+    return textWidth(context, text, size) + 2.dp
+}
+
+/** How wide [WindLabel] is at [size]; zero when there is no wind. */
+internal fun windLabelWidth(context: android.content.Context, f: WidgetForecast, size: TextUnit): Dp {
+    val kmh = f.windNow ?: return 0.dp
+    return textWidth(context, "${Fmt.windFromKmh(kmh)} ${Fmt.windUnit}", size) + (if (f.windFromNow != null) (size.value * 1.15f + 3f).dp else 0.dp) + 2.dp
+}
+
+/** How wide [PlaceName] is: arrow, name, ▾ and ⚠. */
+internal fun placeNameWidth(context: android.content.Context, f: WidgetForecast, size: TextUnit, weight: FontWeight = FontWeight.Medium): Dp {
+    var w = textWidth(context, f.place, size, weight)
+    if (f.followsYou) w += (size.value * 0.85f + 4f).dp
+    if (f.widgetId != 0) w += textWidth(context, " ▾", (size.value * 0.8f).sp)
+    if (f.warning) w += textWidth(context, " ⚠", size, weight)
+    return w + 2.dp
 }
 
 /**

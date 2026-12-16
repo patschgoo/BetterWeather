@@ -189,7 +189,7 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { actions.onDay(state.location, day.date) }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     app.betterweather.ui.FitText(if (i == 0) t("Today") else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
-                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), minSize = 11.sp)
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp))
                     Image(painterResource(WidgetArt.icon(day.condition, false)), WidgetArt.describe(day.condition), Modifier.size(26.dp))
                     Text(deg(day.lowC), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(34.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)

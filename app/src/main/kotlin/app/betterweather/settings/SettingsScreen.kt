@@ -390,7 +390,7 @@ private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -
         }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(t("Update every"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        app.betterweather.ui.WrapFitText(t("Update every"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 8.dp))
         val steps = listOf(15 to "15 min", 30 to "30 min", 60 to "1 h")
         SingleChoiceSegmentedButtonRow {
             steps.forEachIndexed { i, (m, label) ->
