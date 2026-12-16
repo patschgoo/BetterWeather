@@ -160,7 +160,7 @@ private fun SpanToggle(state: CompareUiState, onSpan: (Span) -> Unit, modifier: 
         listOfNotNull(state.day?.let { Span.DAY to DateTimeFormatter.ofPattern("EEE d", app.betterweather.settings.Fmt.locale).format(it) })
     SingleChoiceSegmentedButtonRow(modifier) {
         options.forEachIndexed { i, (s, label) ->
-            SegmentedButton(selected = state.span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(label, maxLines = 1) }
+            SegmentedButton(selected = state.span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { app.betterweather.ui.FitText(label) }
         }
     }
 }

@@ -395,7 +395,7 @@ private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -
         SingleChoiceSegmentedButtonRow {
             steps.forEachIndexed { i, (m, label) ->
                 SegmentedButton(selected = values.refreshMinutes == m, onClick = { onChange { it.copy(refreshMinutes = m) } },
-                    shape = SegmentedButtonDefaults.itemShape(i, steps.size)) { Text(label, fontSize = 12.sp, maxLines = 1) }
+                    shape = SegmentedButtonDefaults.itemShape(i, steps.size)) { app.betterweather.ui.FitText(label, style = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 12.sp)) }
             }
         }
     }

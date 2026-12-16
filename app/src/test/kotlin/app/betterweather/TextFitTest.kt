@@ -131,7 +131,9 @@ class TextFitTest {
 
     private fun problems(r: TextLayoutResult): List<String> {
         val text = r.layoutInput.text.text
-        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, r.didOverflowWidth)
+        // A line wider than the text's own box is drawn past its edge (or clipped).
+        val wide = (0 until r.lineCount).any { r.getLineRight(it) - r.getLineLeft(it) > r.size.width + 1f }
+        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, wide)
     }
 
     @Test fun everyScreenFitsInEveryLanguage() {
