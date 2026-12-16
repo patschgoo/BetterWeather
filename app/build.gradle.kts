@@ -18,7 +18,22 @@ android {
         versionName = providers.gradleProperty("betterweather.versionName").get()
     }
 
+    // One fixed key for every build, so an update installs over the previous one. CI writes the keystore from
+    // repository secrets; without them (local builds) the usual debug key is used.
+    val keystore = rootProject.file("signing.jks")
+    signingConfigs {
+        if (keystore.exists()) create("shared") {
+            storeFile = keystore
+            storePassword = System.getenv("SIGNING_PASSWORD")
+            keyAlias = "betterweather"
+            keyPassword = System.getenv("SIGNING_PASSWORD")
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfigs.findByName("shared")?.let { signingConfig = it }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -29,7 +44,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

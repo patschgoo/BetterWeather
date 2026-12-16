@@ -20,8 +20,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and screen renders
         run: ./gradlew test --console=plain
+      # The signing key lives in repository secrets; pull requests from forks don't get it and use the debug key.
+      - name: Signing key
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: if [ -n "$SIGNING_KEYSTORE_B64" ]; then echo "$SIGNING_KEYSTORE_B64" | base64 -d > signing.jks; fi
       # The version people see comes from gradle.properties; the run number only orders updates.
       - name: Debug APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./gradlew assembleDebug --console=plain -Pbetterweather.versionCode=${GITHUB_RUN_NUMBER}
       - uses: actions/upload-artifact@v4
         with:
@@ -40,7 +47,9 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest "BetterWeather-${VERSION}.apk" --latest --target "$GITHUB_SHA" \
             --title "BetterWeather ${VERSION}" \
-            --notes "Version ${VERSION}, built from main at ${GITHUB_SHA::7}. Open this page on your phone and tap the .apk to install."
+            --notes "Version ${VERSION}, built from main at ${GITHUB_SHA::7}. Open this page on your phone and tap the .apk to install.
+
+versionCode: ${GITHUB_RUN_NUMBER}"
       - name: Print screenshots (base64) for review without artifact access
         if: always()
         run: for f in app/build/screenshots/*.png; do [ -f "$f" ] && { echo "SHOT $f"; base64 -w0 "$f"; echo; }; done; true
