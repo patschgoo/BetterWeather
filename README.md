@@ -106,7 +106,7 @@ The app opens on Today: what the weather is doing now and whether the sources ag
 
 One screen with every source on the same charts, so you see at a glance whether they tell the same story.
 
-- Nine sources: ECMWF, GFS, ICON, Météo-France, UK Met Office, GEM and JMA through Open-Meteo, plus MET Norway and DWD (through Bright Sky, for places in and near Germany)
+- Nine sources: ECMWF, GFS, ICON, Météo-France, UK Met Office, GEM and JMA through Open-Meteo, plus MET Norway and DWD station forecasts (through Bright Sky, wherever a DWD station with a full forecast is within reach: all of Germany and many cities worldwide)
 - 48 hours hour by hour, or 10 days with highs and lows
 - Charts stacked one under the other: temperature, rain, rain chance and wind
 - Each source has its own colour, with a colour key at the top

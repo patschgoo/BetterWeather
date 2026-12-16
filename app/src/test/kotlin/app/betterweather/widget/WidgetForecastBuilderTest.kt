@@ -29,6 +29,16 @@ class WidgetForecastBuilderTest {
         assertEquals(8, f.agreeNow)
     }
 
+    @Test fun aSourceWithoutRainAmountsIsJudgedOnTemperatureOnly() {
+        // Like a DWD station abroad that has temperatures but no rain: it must not count as "dry, so disagrees".
+        val all = WidgetSample.forecasts()
+        val noRain = all.map { s -> if (s.label == "ECMWF") s.copy(hourly = s.hourly.map { it.copy(precipitationMm = null) }) else s }
+        // Wednesday 22:00, as in WidgetSample.widget(): rain is due within 12 hours.
+        val w = WidgetForecastBuilder.build("Munich", noRain, WidgetSample.start + 28 * 3600L, WidgetSample.zone)
+        assertEquals(9, w.sourceCount)
+        assertEquals(8, w.agreeNow) // still only GEM disagrees; ECMWF is not counted as dry
+    }
+
     @Test fun partsStartWithTheCurrentOne() {
         assertEquals(listOf("Evening", "Night", "Morning", "Noon"), f.parts.map { it.name })
         assertEquals(Condition.RAIN, f.parts[2].condition) // Thursday morning

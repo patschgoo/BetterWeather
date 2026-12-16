@@ -128,8 +128,10 @@ object WidgetForecastBuilder {
         val agree = forecasts.count { f ->
             val p = f.hourly.firstOrNull { it.time == hourStart } ?: return@count false
             val t = p.temperatureC ?: return@count false
-            val wet = f.hourly.any { it.time in hourStart until hourStart + 12 * 3600 && (it.precipitationMm ?: 0.0) >= WET_MM }
-            tempMedian != null && abs(t - tempMedian) <= AGREE_TEMP_C && wet == medianWet
+            val rain = f.hourly.filter { it.time in hourStart until hourStart + 12 * 3600 }.mapNotNull { it.precipitationMm }
+            // A source without rain amounts for these hours is judged on temperature alone, not counted as "dry".
+            val rainAgrees = rain.isEmpty() || rain.any { it >= WET_MM } == medianWet
+            tempMedian != null && abs(t - tempMedian) <= AGREE_TEMP_C && rainAgrees
         }
 
         val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
