@@ -1,6 +1,7 @@
 package app.betterweather.map
 
 import app.betterweather.core.data.maps.ForecastGrid
+import app.betterweather.core.data.maps.GeoBox
 import app.betterweather.core.data.maps.Radar
 import app.betterweather.core.model.Location
 import java.time.ZoneId
@@ -50,4 +51,16 @@ object MapSteps {
     /** The step closest to [time]. */
     fun nearest(steps: List<MapStep>, time: Long): Int =
         steps.indices.minByOrNull { kotlin.math.abs(steps[it].time - time) } ?: 0
+}
+
+/** When the map's weather has to be fetched again for what is on screen. */
+object MapAreas {
+    /** Extra area fetched around the screen, as a share of its size on each side. */
+    const val MARGIN = 0.35
+    /** Zoomed in this far (screen height against the fetched area), fetch again for detail. */
+    const val ZOOM_IN = 0.25
+
+    /** True when [have] (the area fetched) doesn't cover [view], or [view] is so much smaller it would look coarse. */
+    fun stale(have: GeoBox?, view: GeoBox): Boolean =
+        have == null || !have.contains(view) || view.latSpan < have.latSpan * ZOOM_IN
 }

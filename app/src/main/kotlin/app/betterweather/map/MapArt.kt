@@ -52,11 +52,18 @@ object MapArt {
         return Bitmap.createBitmap(px, frame.width, frame.height, Bitmap.Config.ARGB_8888)
     }
 
+    private fun mercY(lat: Double) = kotlin.math.ln(kotlin.math.tan(Math.PI / 4 + Math.toRadians(lat) / 2))
+    private fun latOf(y: Double) = Math.toDegrees(2 * kotlin.math.atan(kotlin.math.exp(y)) - Math.PI / 2)
+
     /** A grid field smoothly scaled up; [alpha] keeps the base map readable underneath. */
     fun field(grid: ForecastGrid, values: DoubleArray, scale: ColorScale, alpha: Int, size: Int = 140, transparentBelow: Double? = null): Bitmap {
         val px = IntArray(size * size)
+        // The map stretches the picture evenly between its corners in its own (Mercator) projection,
+        // so rows are spaced the same way; over a big area plain latitude steps would drift north.
+        val top = mercY(grid.lats.first()); val bottom = mercY(grid.lats.last())
+        val rowLat = DoubleArray(size) { y -> latOf(top + (bottom - top) * y / (size - 1)) }
         for (y in 0 until size) for (x in 0 until size) {
-            val lat = grid.lats.first() + (grid.lats.last() - grid.lats.first()) * y / (size - 1)
+            val lat = rowLat[y]
             val lon = grid.lons.first() + (grid.lons.last() - grid.lons.first()) * x / (size - 1)
             val v = grid.sample(values, lat, lon)
             px[y * size + x] = if (transparentBelow != null && v < transparentBelow) 0

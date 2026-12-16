@@ -3,8 +3,45 @@ package app.betterweather.core.data.maps
 /** A point on the map. */
 data class LatLon(val lat: Double, val lon: Double)
 
+/** A lat/lon rectangle, such as the part of the map on screen. */
+data class GeoBox(val north: Double, val south: Double, val west: Double, val east: Double) {
+    val latSpan get() = north - south
+    val lonSpan get() = east - west
+    val center get() = LatLon((north + south) / 2, (west + east) / 2)
+
+    fun contains(o: GeoBox) = o.north <= north && o.south >= south && o.west >= west && o.east <= east
+    fun intersects(o: GeoBox) = o.south < north && o.north > south && o.west < east && o.east > west
+
+    /** The overlap with [o], or null when they don't touch. */
+    fun clip(o: GeoBox): GeoBox? = if (!intersects(o)) null
+        else GeoBox(minOf(north, o.north), maxOf(south, o.south), maxOf(west, o.west), minOf(east, o.east))
+
+    /** This box made bigger by [f] of its size on every side, kept on the map. */
+    fun grown(f: Double) = GeoBox(
+        (north + latSpan * f).coerceAtMost(MAX_LAT), (south - latSpan * f).coerceAtLeast(-MAX_LAT),
+        (west - lonSpan * f).coerceAtLeast(-180.0), (east + lonSpan * f).coerceAtMost(180.0),
+    )
+
+    /** Half the diagonal in metres: the radius that covers the whole box from its centre. */
+    fun radiusMetres(): Double {
+        val kmLat = latSpan * 111.2
+        val kmLon = lonSpan * 111.2 * kotlin.math.cos(Math.toRadians(center.lat))
+        return kotlin.math.sqrt(kmLat * kmLat + kmLon * kmLon) / 2 * 1000
+    }
+
+    companion object {
+        const val MAX_LAT = 80.0
+        fun around(lat: Double, lon: Double, halfLat: Double, halfLon: Double) = GeoBox(lat + halfLat, lat - halfLat, lon - halfLon, lon + halfLon)
+    }
+}
+
 /** The four corners of a picture laid on the map, as the radar grid is not a lat/lon rectangle. */
-data class GeoQuad(val northWest: LatLon, val northEast: LatLon, val southEast: LatLon, val southWest: LatLon)
+data class GeoQuad(val northWest: LatLon, val northEast: LatLon, val southEast: LatLon, val southWest: LatLon) {
+    /** The smallest lat/lon box around the four corners. */
+    val box get() = listOf(northWest, northEast, southEast, southWest).let { c ->
+        GeoBox(c.maxOf { it.lat }, c.minOf { it.lat }, c.minOf { it.lon }, c.maxOf { it.lon })
+    }
+}
 
 /** One radar picture: [values] row by row from the north-west corner, in 0.01 mm per 5 minutes. */
 class RadarFrame(val time: Long, val width: Int, val height: Int, val values: IntArray) {
@@ -32,6 +69,7 @@ class ForecastGrid(
 ) {
     val rows get() = lats.size
     val cols get() = lons.size
+    val box get() = GeoBox(lats.first(), lats.last(), lons.first(), lons.last())
     val quad get() = GeoQuad(LatLon(lats.first(), lons.first()), LatLon(lats.first(), lons.last()),
         LatLon(lats.last(), lons.last()), LatLon(lats.last(), lons.first()))
 
