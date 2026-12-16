@@ -70,7 +70,7 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
                 meta.put("nowTime", frame.time)
             }
             if (nowSec - meta.optLong("gridAt", 0L) > 3600) {
-                runCatching { entry.gridClient().fetch(loc.latitude, loc.longitude) }.getOrNull()?.let { grid ->
+                runCatching { entry.gridClient().fetch(loc.latitude, loc.longitude, variables = listOf(app.betterweather.core.data.maps.ForecastGridClient.RAIN)) }.getOrNull()?.let { grid ->
                     listOf("later1" to 3, "later2" to 6).forEach { (k, plus) ->
                         val h = grid.hourAt(nowSec + plus * 3600L)
                         val pic = MapArt.field(grid, grid.rainMm[h], MapArt.RAIN, 230, transparentBelow = 0.1)

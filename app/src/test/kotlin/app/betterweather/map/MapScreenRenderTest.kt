@@ -85,6 +85,19 @@ class MapScreenRenderTest {
     @Test fun loadingAndError() = render("map-error", ThemeChoice.DARK_GREY,
         MapUiState(MapSample.munich, MapSample.zone, loading = false, error = "Map data could not be loaded. Check the connection and try again."))
 
+    /** New data for the same hour (after a pan or zoom) must give a new key, or the map keeps the old picture. */
+    @Test fun newDataForTheSameHourRedrawsTheMap() {
+        val s = MapSample.state(MapLayer.RAIN, MapSample.now + 6 * 3600)
+        val before = MapArt.overlay(s)!!
+        val after = MapArt.overlay(s.copy(grid = MapSample.grid()))!!
+        assert(before.key != after.key)
+        val radarBefore = MapArt.overlay(MapSample.state(MapLayer.RAIN))!!
+        val radarAfter = MapArt.overlay(MapSample.state(MapLayer.RAIN).copy(radar = MapSample.radar()))!!
+        assert(radarBefore.key != radarAfter.key)
+        // Dark mode draws rain in its brighter colours.
+        assert(MapArt.overlay(s, dark = true)!!.key != before.key)
+    }
+
     @Test fun chipsSwitchLayers() {
         var picked: MapLayer? = null
         render("map-chips", ThemeChoice.DARK_GREY, MapSample.state(MapLayer.RAIN)) { picked = it }
