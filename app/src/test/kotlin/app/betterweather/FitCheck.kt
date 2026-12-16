@@ -47,7 +47,7 @@ object SpacingCheck {
     data class Box(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float, val scrolls: Boolean = false)
 
     /** Pieces made to sit side by side ("8/9 agree · " + "↻ 18:00") end or start with a space or a separator. */
-    private fun joined(a: String, b: String) = a.isEmpty() || b.isEmpty() || a.last().isWhitespace() || b.first().isWhitespace() ||
+    private fun joined(a: String, b: String) = a.isEmpty() || b.isEmpty() || listOf(a.first(), a.last(), b.first(), b.last()).any { it.isWhitespace() } ||
         a.last() in "·▾:/(" || b.first() in "·▾⚠:/)"
 
     fun check(boxes: List<Box>, width: Float, minGap: Float): List<String> {

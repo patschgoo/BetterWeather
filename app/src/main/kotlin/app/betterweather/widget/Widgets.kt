@@ -261,7 +261,7 @@ class DayPartsWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.defaultWeight().background(ImageProvider(app.betterweather.R.drawable.widget_panel)).padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     // A few dp less than each column, so neighbouring names never touch.
-                    val each = (size.width - left - 36.dp) / f.parts.size.coerceAtLeast(1) - 8.dp
+                    val each = (size.width - left - 36.dp) / f.parts.size.coerceAtLeast(1) - 12.dp
                     val (names, s) = partLabels(f, 11.sp, each, twoLines = true)
                     f.parts.forEachIndexed { i, p -> Part(p, compact = false, names[i], s, modifier = GlanceModifier.defaultWeight()) }
                 }

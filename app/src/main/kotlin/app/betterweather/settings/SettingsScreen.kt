@@ -309,11 +309,16 @@ private val SWATCHES = listOf(
 private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) = androidx.compose.foundation.layout.BoxWithConstraints {
     // Names under the circles: one size for all six, up to two lines each, with room between neighbours.
     val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    // Measured in the selected name's weight, the wider of the two.
-    val labelSize = app.betterweather.ui.rememberFitSize(SWATCHES.map { t(it.label) }, labelStyle.copy(fontWeight = FontWeight.Medium),
-        (maxWidth - 12.dp) / SWATCHES.size - 8.dp, maxLines = 2)
+    // Measured in the selected name's weight, the wider of the two. When the names can't fit six in a row
+    // (long words such as "Dunkelgrau" on a small phone), the circles go into two rows of three.
+    val names = SWATCHES.map { t(it.label) }
+    val bold = labelStyle.copy(fontWeight = FontWeight.Medium)
+    val six = app.betterweather.ui.rememberFitSizeOrNull(names, bold, (maxWidth - 12.dp) / SWATCHES.size - 8.dp, maxLines = 2)
+    val perRow = if (six != null) SWATCHES.size else 3
+    val labelSize = six ?: app.betterweather.ui.rememberFitSize(names, bold, (maxWidth - 12.dp) / 3 - 8.dp, maxLines = 2)
+    Column { SWATCHES.chunked(perRow).forEach { row ->
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        SWATCHES.forEach { s ->
+        row.forEach { s ->
             val selected = s.choice == current
             Column(
                 Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onPick(s.choice) }
@@ -339,6 +344,7 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) = 
             }
         }
     }
+    } }
 }
 
 /** Look: the launcher icon, three to pick from. */

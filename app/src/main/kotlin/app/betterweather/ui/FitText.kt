@@ -25,24 +25,30 @@ val MIN_TEXT: TextUnit = 10.sp
  */
 @Composable
 fun rememberFitSize(texts: List<String>, style: TextStyle, width: androidx.compose.ui.unit.Dp, maxLines: Int = 1,
-                    minSize: TextUnit = MIN_TEXT): TextUnit {
+                    minSize: TextUnit = MIN_TEXT): TextUnit = rememberFitSizeOrNull(texts, style, width, maxLines, minSize) ?: minSize
+
+/** Like [rememberFitSize], but null when the texts don't fit even at [minSize], so the caller can change the layout. */
+@Composable
+fun rememberFitSizeOrNull(texts: List<String>, style: TextStyle, width: androidx.compose.ui.unit.Dp, maxLines: Int = 1,
+                          minSize: TextUnit = MIN_TEXT): TextUnit? {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val max = if (style.fontSize.isSpecified) style.fontSize.value else 14f
     val px = with(density) { width.roundToPx() }.coerceAtLeast(1)
     return androidx.compose.runtime.remember(texts, style, px, maxLines, minSize, density) {
         var size = max
-        while (size > minSize.value) {
+        var found: TextUnit? = null
+        while (size >= minSize.value - 0.01f) {
             val s = style.copy(fontSize = size.sp)
             val fits = texts.all { text ->
                 val r = measurer.measure(text, s, maxLines = maxLines, softWrap = maxLines > 1,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = px))
                 !r.hasVisualOverflow && r.size.width <= px && !brokenMidWord(text, r)
             }
-            if (fits) break
+            if (fits) { found = size.sp; break }
             size -= 0.5f
         }
-        size.coerceAtLeast(minSize.value).sp
+        found
     }
 }
 
