@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -29,17 +31,17 @@ object WidgetArt {
     }
 
     fun describe(c: Condition): String = when (c) {
-        Condition.CLEAR -> "Clear"
-        Condition.PARTLY_CLOUDY -> "Partly cloudy"
-        Condition.CLOUDY -> "Cloudy"
-        Condition.FOG -> "Fog"
-        Condition.DRIZZLE -> "Drizzle"
-        Condition.RAIN -> "Rain"
-        Condition.HEAVY_RAIN -> "Heavy rain"
-        Condition.SLEET -> "Sleet"
-        Condition.SNOW -> "Snow"
-        Condition.SHOWERS -> "Showers"
-        Condition.THUNDERSTORM -> "Thunderstorm"
+        Condition.CLEAR -> t("Clear")
+        Condition.PARTLY_CLOUDY -> t("Partly cloudy")
+        Condition.CLOUDY -> t("Cloudy")
+        Condition.FOG -> t("Fog")
+        Condition.DRIZZLE -> t("Drizzle")
+        Condition.RAIN -> t("Rain")
+        Condition.HEAVY_RAIN -> t("Heavy rain")
+        Condition.SLEET -> t("Sleet")
+        Condition.SNOW -> t("Snow")
+        Condition.SHOWERS -> t("Showers")
+        Condition.THUNDERSTORM -> t("Thunderstorm")
     }
 
     /** Colour for a temperature, blue (cold) through teal and green to orange (warm). */

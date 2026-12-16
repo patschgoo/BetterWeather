@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import app.betterweather.settings.Fmt
 
 import androidx.annotation.DrawableRes
@@ -119,7 +121,7 @@ internal fun Empty(bg: WidgetBackground, shape: WidgetShape = WidgetShape.ROUNDE
     Frame(bg, Sky.NIGHT, shape) {
         Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
             T("BetterWeather", 13.sp, FontWeight.Medium)
-            T("Loading… tap to open", 11.sp, muted = true)
+            T(t("Loading… tap to open"), 11.sp, muted = true)
         }
     }
 }
@@ -130,9 +132,9 @@ internal fun clock(t: Long, f: WidgetForecast): String =
     Fmt.time(t, f.zone)
 
 /** "Rain from 04:00" / "Dry for 12 hours". */
-internal fun rainLine(f: WidgetForecast): String = f.rainStart?.let { "Rain from ${clock(it, f)}" } ?: "Dry for 12 hours"
+internal fun rainLine(f: WidgetForecast): String = f.rainStart?.let { t("Rain from %s", clock(it, f)) } ?: t("Dry for 12 hours")
 
-internal fun agreeLine(f: WidgetForecast): String = "${f.agreeNow} of ${f.sourceCount} agree"
+internal fun agreeLine(f: WidgetForecast): String = t("%s of %s agree", f.agreeNow, f.sourceCount)
 
 /** "18 km/h" with an arrow pointing where the wind blows; nothing when no source has wind. */
 @Composable
@@ -141,7 +143,7 @@ internal fun WindLabel(f: WidgetForecast, size: TextUnit = 12.sp, muted: Boolean
     val d = androidx.glance.LocalContext.current.resources.displayMetrics.density
     androidx.glance.layout.Row(verticalAlignment = Alignment.CenterVertically) {
         f.windFromNow?.let { from ->
-            Image(ImageProvider(WidgetArt.arrow(from, (size.value * 1.15f * d).roundToInt())), contentDescription = "Wind from ${compass(from)}")
+            Image(ImageProvider(WidgetArt.arrow(from, (size.value * 1.15f * d).roundToInt())), contentDescription = t("Wind from %s", compass(from)))
             androidx.glance.layout.Spacer(GlanceModifier.size(3.dp))
         }
         T("${Fmt.windFromKmh(kmh)} ${Fmt.windUnit}", size, muted = muted)
@@ -150,7 +152,7 @@ internal fun WindLabel(f: WidgetForecast, size: TextUnit = 12.sp, muted: Boolean
 
 /** Sixteen-point compass name for a direction the wind comes from. */
 internal fun compass(deg: Double): String =
-    listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")[((deg / 22.5).roundToInt()) % 16]
+    t(listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")[((deg / 22.5).roundToInt()) % 16])
 
 /** Hours since the forecast was loaded, when that is [STALE_HOURS] or more; else null. */
 internal fun staleHours(f: WidgetForecast, now: Long = System.currentTimeMillis() / 1000): Int? =
@@ -168,9 +170,9 @@ internal fun AgreeReload(f: WidgetForecast, size: TextUnit = 11.sp, agree: Boole
     val reload = GlanceModifier.clickable(androidx.glance.appwidget.action.actionRunCallback<ReloadAction>())
     androidx.glance.layout.Row(verticalAlignment = Alignment.CenterVertically) {
         if (old != null) {
-            T("↻ ${clock(f.updatedAt, f)} · $old h old", size, color = Amber, modifier = reload)
+            T(t("↻ %s · %s h old", clock(f.updatedAt, f), old), size, color = Amber, modifier = reload)
         } else {
-            if (agree) T("${f.agreeNow}/${f.sourceCount} agree · ", size, muted = true)
+            if (agree) T(t("%s/%s agree", f.agreeNow, f.sourceCount) + " · ", size, muted = true)
             T("↻ ${clock(f.updatedAt, f)}", size, muted = true, modifier = reload)
         }
     }
@@ -186,7 +188,7 @@ internal fun PlaceName(f: WidgetForecast, size: TextUnit, weight: FontWeight = F
     val tap = if (f.widgetId != 0) GlanceModifier.clickable(actionStartActivity(WidgetPlaceActivity.intent(context, f.widgetId))) else GlanceModifier
     androidx.glance.layout.Row(tap, verticalAlignment = Alignment.CenterVertically) {
         if (f.followsYou) {
-            Image(ImageProvider(R.drawable.ic_here), contentDescription = "Where you are", modifier = GlanceModifier.size((size.value * 0.85f).dp))
+            Image(ImageProvider(R.drawable.ic_here), contentDescription = t("Where you are"), modifier = GlanceModifier.size((size.value * 0.85f).dp))
             androidx.glance.layout.Spacer(GlanceModifier.size(4.dp))
         }
         T(f.place, size, weight, muted = muted)

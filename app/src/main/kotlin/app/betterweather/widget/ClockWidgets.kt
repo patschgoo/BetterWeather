@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
 import androidx.compose.runtime.Composable
@@ -77,7 +79,7 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                                 T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale), 12.sp, muted = true)
                                 Spacer(GlanceModifier.width(4.dp))
                                 Image(ImageProvider(WidgetArt.dot(d.agree, density)),
-                                    contentDescription = if (d.agree) "Sources agree" else "Sources disagree")
+                                    contentDescription = if (d.agree) t("Sources agree") else t("Sources disagree"))
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Image(ImageProvider(WidgetArt.icon(d.condition, false)), contentDescription = WidgetArt.describe(d.condition),
@@ -122,11 +124,11 @@ class ClockRainWidget : BetterWeatherWidget() {
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 Image(ImageProvider(WidgetArt.rainBars((inner.value * density).roundToInt(), (graphH.value * density).roundToInt(), f.hours.take(12), density)),
-                    contentDescription = rainLine(f) + ", next 12 hours", modifier = GlanceModifier.size(inner, graphH))
+                    contentDescription = rainLine(f) + ", " + t("next 12 hours"), modifier = GlanceModifier.size(inner, graphH))
                 Row(GlanceModifier.fillMaxWidth()) {
                     listOf(0, 4, 8, 11).forEachIndexed { k, i ->
                         if (k > 0) Spacer(GlanceModifier.defaultWeight())
-                        T(if (i == 0) "Now" else clock(f.hours[i].time, f), 10.sp, muted = true)
+                        T(if (i == 0) t("Now") else clock(f.hours[i].time, f), 10.sp, muted = true)
                     }
                 }
             }
@@ -151,7 +153,7 @@ class SlimClockWidget : BetterWeatherWidget() {
                         Spacer(GlanceModifier.width(4.dp))
                         Icon(f, 34.dp)
                     }
-                    PlaceName(f, 12.sp, FontWeight.Normal, muted = true, suffix = " · " + (f.rainStart?.let { "rain ${clock(it, f)}" } ?: "dry"))
+                    PlaceName(f, 12.sp, FontWeight.Normal, muted = true, suffix = " · " + (f.rainStart?.let { t("rain %s", clock(it, f)) } ?: t("dry")))
                 }
             }
         }
@@ -173,7 +175,7 @@ class ClockLineWidget : BetterWeatherWidget() {
                 Spacer(GlanceModifier.width(4.dp))
                 Column {
                     T(deg(f.tempNow), 24.sp, thin = true)
-                    T(f.rainStart?.let { "rain ${clock(it, f)}" } ?: "dry", 11.sp, muted = true)
+                    T(f.rainStart?.let { t("rain %s", clock(it, f)) } ?: t("dry"), 11.sp, muted = true)
                 }
             }
         }

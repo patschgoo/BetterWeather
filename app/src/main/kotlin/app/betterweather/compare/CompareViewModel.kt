@@ -1,5 +1,7 @@
 package app.betterweather.compare
 
+import app.betterweather.settings.t
+
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -150,7 +152,7 @@ class CompareViewModel @Inject constructor(
                     days = days,
                     flags = flags,
                     failedSources = bundle.failures.map { f -> f.providerId },
-                    error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
+                    error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: t("No forecast available") else null,
                 )
             }
         }

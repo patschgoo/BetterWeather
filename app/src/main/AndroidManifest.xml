@@ -62,7 +62,7 @@
         <activity
             android:name=".widget.WidgetSettingsActivity"
             android:exported="true"
-            android:label="Widget settings">
+            android:label="@string/label_widget_settings">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -70,7 +70,7 @@
         <receiver
             android:name=".widget.WeatherWidgetReceiver"
             android:exported="true"
-            android:label="Weather">
+            android:label="@string/label_weather">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -81,7 +81,7 @@
         <receiver
             android:name=".widget.ClockWidgetReceiver"
             android:exported="true"
-            android:label="Clock">
+            android:label="@string/label_clock">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -92,7 +92,7 @@
         <receiver
             android:name=".widget.RadarSmartReceiver"
             android:exported="true"
-            android:label="Rain radar">
+            android:label="@string/label_radar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -103,7 +103,7 @@
         <receiver
             android:name=".widget.WindWidgetReceiver"
             android:exported="true"
-            android:label="Wind">
+            android:label="@string/label_wind">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -116,12 +116,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:label="Widget place"
+            android:label="@string/label_widget_place"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver
             android:name=".widget.MultiPlaceWidgetReceiver"
             android:exported="true"
-            android:label="Places">
+            android:label="@string/label_places">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

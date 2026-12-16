@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Größe ändern: Kreis, Pille, Quadrat, Regenleiste, Tag auf einen Blick, dann der ganze Überblick</string>
+    <string name="widget_clock_description">Größe ändern: Uhrzeile, Uhrleiste, dann Uhr und Woche (Glas, transparent oder Regen wählen)</string>
+    <string name="widget_radar_description">Regenradar, alle 15 Minuten neu; breiter zeigt Zeitpunkte oder drei Bilder</string>
+    <string name="widget_wind_description">Größe ändern: Windkreis, Kompass, dann Windleiste</string>
+    <string name="widget_places_description">Dein Standort und deine Orte nebeneinander (4 × 1)</string>
+    <string name="label_widget_settings">Widget-Einstellungen</string>
+    <string name="label_weather">Wetter</string>
+    <string name="label_clock">Uhr</string>
+    <string name="label_radar">Regenradar</string>
+    <string name="label_wind">Wind</string>
+    <string name="label_widget_place">Widget-Ort</string>
+    <string name="label_places">Orte</string>
+</resources>

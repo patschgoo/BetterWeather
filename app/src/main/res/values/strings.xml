@@ -6,4 +6,11 @@
     <string name="widget_radar_description">Rain radar, refreshed every 15 minutes; wider adds timing or three pictures</string>
     <string name="widget_wind_description">Resize it: wind circle, compass, then wind strip</string>
     <string name="widget_places_description">Where you are and your places side by side (4 × 1)</string>
+    <string name="label_widget_settings">Widget settings</string>
+    <string name="label_weather">Weather</string>
+    <string name="label_clock">Clock</string>
+    <string name="label_radar">Rain radar</string>
+    <string name="label_wind">Wind</string>
+    <string name="label_widget_place">Widget place</string>
+    <string name="label_places">Places</string>
 </resources>

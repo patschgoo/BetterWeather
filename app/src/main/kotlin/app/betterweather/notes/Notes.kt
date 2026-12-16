@@ -1,5 +1,7 @@
 package app.betterweather.notes
 
+import app.betterweather.settings.t
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -127,10 +129,10 @@ object Notes {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(listOf(
-            NotificationChannel(CH_NOW, "Temperature in the status bar", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Silent, always there"; setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC },
-            NotificationChannel(CH_RAIN, "Rain heads-up", NotificationManager.IMPORTANCE_HIGH).apply { description = "About an hour before rain" },
-            NotificationChannel(CH_NOTES, "Daily notes", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Morning and evening notes" },
+            NotificationChannel(CH_NOW, t("Temperature in the status bar"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = t("Silent, always there"); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC },
+            NotificationChannel(CH_RAIN, t("Rain heads-up"), NotificationManager.IMPORTANCE_HIGH).apply { description = t("About an hour before rain") },
+            NotificationChannel(CH_NOTES, t("Daily notes"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = t("Morning and evening notes") },
         ))
     }
 

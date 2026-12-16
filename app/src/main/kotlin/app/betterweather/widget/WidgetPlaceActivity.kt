@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -90,7 +92,7 @@ class WidgetPlaceActivity : ComponentActivity() {
                         shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp,
                     ) {
                         Column(Modifier.padding(vertical = 12.dp)) {
-                            Text("Show in this widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                            Text(t("Show in this widget"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                             PlaceChoices(current, menu = true) { save(it) }
                         }
                     }
@@ -142,20 +144,20 @@ fun PlaceChoices(selected: String?, menu: Boolean, onPick: (String) -> Unit) {
     }
     Column {
         PlaceRow(
-            title = "Where I am" + (here?.let { " · ${it.location.name}" } ?: ""),
+            title = t("Where I am") + (here?.let { " · ${it.location.name}" } ?: ""),
             detail = when {
-                finding -> "Finding you…"
-                denied -> "Location is off for BetterWeather. Turn on approximate location in the app's settings."
+                finding -> t("Finding you…")
+                denied -> t("Location is off for BetterWeather. Turn on approximate location in the app's settings.")
                 menu -> null
-                else -> "Uses your rough location (about 1 km), updated when you open the app or this menu."
+                else -> t("Uses your rough location (about 1 km), updated when you open the app or this menu.")
             },
             icon = { Icon(painterResource(R.drawable.ic_here), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) },
             selected = selected == WidgetPlace.GPS, menu = menu,
         ) { finding = true; denied = false; findMe() }
         favourites.forEachIndexed { i, place ->
             PlaceRow(
-                title = place.name + if (i == 0 && menu) " (your place)" else "",
-                detail = if (i == 0 && !menu) "Your set place" else null,
+                title = place.name + if (i == 0 && menu) " " + t("(your place)") else "",
+                detail = if (i == 0 && !menu) t("Your set place") else null,
                 icon = { if (i == 0) Icon(Icons.Filled.Home, null, Modifier.size(18.dp)) else Spacer(Modifier.size(18.dp)) },
                 selected = selected == Places.key(place), menu = menu,
             ) { onPick(Places.key(place)) }
@@ -200,15 +202,15 @@ fun PlaceTicks(selected: List<String>, max: Int, onChange: (List<String>) -> Uni
     }
     val findMe = rememberFindMe { ok -> here = Places.here(context); if (ok) toggle(WidgetPlace.GPS, true) else denied = true }
     Column {
-        TickRow("Where I am", if (denied) "Location is off for BetterWeather." else "Always first" + (here?.let { " · ${it.location.name}" } ?: ""),
+        TickRow(t("Where I am"), if (denied) t("Location is off for BetterWeather.") else t("Always first") + (here?.let { " · ${it.location.name}" } ?: ""),
             WidgetPlace.GPS in selected, enabled = true) { on -> if (on) { denied = false; findMe() } else toggle(WidgetPlace.GPS, false) }
         favourites.forEachIndexed { i, place ->
             val key = Places.key(place)
             val on = key in selected
-            TickRow(place.name, if (i == 0) "Your set place" else null, on, enabled = on || selected.size < max) { toggle(key, it) }
+            TickRow(place.name, if (i == 0) t("Your set place") else null, on, enabled = on || selected.size < max) { toggle(key, it) }
         }
         if (favourites.size < 3) Text(
-            "Add more places on the Places screen (coming next).",
+            t("Add more places on the Places screen."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
         )
     }

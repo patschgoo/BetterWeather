@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -57,7 +59,7 @@ private val shade = Color(0x9E0E121E)
 @Composable
 private fun Picture(bitmap: android.graphics.Bitmap?, description: String, modifier: GlanceModifier) {
     if (bitmap == null) {
-        Box(modifier.background(dark), contentAlignment = Alignment.Center) { T("Radar loading…", 11.sp, muted = true) }
+        Box(modifier.background(dark), contentAlignment = Alignment.Center) { T(t("Radar loading…"), 11.sp, muted = true) }
     } else {
         Image(ImageProvider(bitmap), contentDescription = description, contentScale = ContentScale.Crop, modifier = modifier)
     }
@@ -74,7 +76,7 @@ class RadarSmallWidget : RadarWidget() {
         if (f == null) return Empty(bg)
         Frame(bg, f.sky, WidgetShape.ROUNDED, padding = if (bg == WidgetBackground.CLEAR) 0.dp else 6.dp) {
             Box(GlanceModifier.fillMaxSize()) {
-                Picture(p?.now, "Rain radar around ${f.place}", GlanceModifier.fillMaxSize().cornerRadius(20.dp))
+                Picture(p?.now, t("Rain radar around %s", f.place), GlanceModifier.fillMaxSize().cornerRadius(20.dp))
                 Column(GlanceModifier.fillMaxSize().padding(8.dp)) {
                     Label("${f.place} · ${p?.nowTime?.let { clock(it, f) } ?: "–"}")
                     Spacer(GlanceModifier.defaultWeight())
@@ -96,8 +98,8 @@ class RadarWideWidget : RadarWidget() {
         Frame(bg, f.sky, WidgetShape.ROUNDED, padding = 0.dp) {
             Row(GlanceModifier.fillMaxSize()) {
                 Box(GlanceModifier.width(picW).fillMaxHeight().padding(if (bg == WidgetBackground.CLEAR) 0.dp else 6.dp)) {
-                    Picture(p?.now, "Rain radar around ${f.place}", GlanceModifier.fillMaxSize().cornerRadius(20.dp))
-                    Box(GlanceModifier.padding(8.dp)) { Label("Radar · ${p?.nowTime?.let { clock(it, f) } ?: "–"}") }
+                    Picture(p?.now, t("Rain radar around %s", f.place), GlanceModifier.fillMaxSize().cornerRadius(20.dp))
+                    Box(GlanceModifier.padding(8.dp)) { Label(t("Radar") + " · ${p?.nowTime?.let { clock(it, f) } ?: "–"}") }
                 }
                 Column(GlanceModifier.defaultWeight().fillMaxHeight().padding(start = 10.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -106,12 +108,12 @@ class RadarWideWidget : RadarWidget() {
                         AgreeReload(f, 10.sp, agree = false)
                     }
                     T(rainLine(f), 16.sp, light = true, modifier = GlanceModifier.padding(top = 6.dp))
-                    T(f.rainEnd?.let { "until ${clock(it, f)} · ${f.rainSources}/${f.sourceCount} agree" } ?: "${f.agreeNow}/${f.sourceCount} agree", 11.sp, muted = true)
+                    T(f.rainEnd?.let { t("until %s · %s/%s agree", clock(it, f), f.rainSources, f.sourceCount) } ?: t("%s/%s agree", f.agreeNow, f.sourceCount), 11.sp, muted = true)
                     Spacer(GlanceModifier.defaultWeight())
                     Image(ImageProvider(WidgetArt.rainBars((right.value * d).roundToInt(), (40 * d).roundToInt(), f.hours.take(12), d)),
-                        contentDescription = "Rain in the next 12 hours", modifier = GlanceModifier.size(right, 40.dp))
+                        contentDescription = t("Rain in the next 12 hours"), modifier = GlanceModifier.size(right, 40.dp))
                     Row(GlanceModifier.fillMaxWidth()) {
-                        T("now", 9.sp, muted = true)
+                        T(t("now"), 9.sp, muted = true)
                         Spacer(GlanceModifier.defaultWeight())
                         T("+12 h", 9.sp, muted = true)
                     }
@@ -128,7 +130,7 @@ class RadarFramesWidget : RadarWidget() {
         Frame(bg, f.sky, WidgetShape.ROUNDED, padding = 12.dp) {
             Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    T("${f.place} · rain", 14.sp, FontWeight.Medium)
+                    T(f.place + " · " + t("rain"), 14.sp, FontWeight.Medium)
                     Spacer(GlanceModifier.defaultWeight())
                     T(rainLine(f), 11.sp, muted = true)
                 }
@@ -139,8 +141,8 @@ class RadarFramesWidget : RadarWidget() {
                         if (i > 0) Spacer(GlanceModifier.width(6.dp))
                         val fr = frames.getOrNull(i)
                         Box(GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.BottomStart) {
-                            Picture(fr?.second, "Rain " + if (i == 0) "now" else "at ${fr?.first?.let { clock(it, f) }}", GlanceModifier.fillMaxSize().cornerRadius(14.dp))
-                            Box(GlanceModifier.padding(6.dp)) { Label(if (i == 0) "Now" else fr?.first?.let { clock(it, f) } ?: "–") }
+                            Picture(fr?.second, if (i == 0) t("Rain now") else t("Rain at %s", fr?.first?.let { clock(it, f) }), GlanceModifier.fillMaxSize().cornerRadius(14.dp))
+                            Box(GlanceModifier.padding(6.dp)) { Label(if (i == 0) t("Now") else fr?.first?.let { clock(it, f) } ?: "–") }
                         }
                     }
                 }

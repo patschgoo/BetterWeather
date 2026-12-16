@@ -46,7 +46,19 @@ data class ConsensusDay(
 enum class DisagreementKind { RAIN, TEMPERATURE, WIND }
 
 /** A plain-language warning that sources disagree, e.g. "Models disagree on rain Thursday". */
-data class Disagreement(val date: LocalDate, val kind: DisagreementKind, val message: String)
+/**
+ * One clear disagreement. [message] is English; apps that translate build their own text from the other fields:
+ * [daysAhead] (0 today, 1 tomorrow, more: say the weekday), [aboutHigh] (temperature: the high, not the low)
+ * and [rangeC] (temperature: the rounded spread band in °C).
+ */
+data class Disagreement(
+    val date: LocalDate,
+    val kind: DisagreementKind,
+    val message: String,
+    val daysAhead: Long = 0,
+    val aboutHigh: Boolean = false,
+    val rangeC: Pair<Int, Int>? = null,
+)
 
 /**
  * Combines forecasts from several sources. Pure functions without Android code, so the
@@ -142,25 +154,28 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
     fun disagreements(days: List<ConsensusDay>, today: LocalDate, locale: Locale = Locale.ENGLISH): List<Disagreement> =
         days.flatMap { day ->
             val name = dayName(day.date, today, locale)
+            val ahead = java.time.temporal.ChronoUnit.DAYS.between(today, day.date)
             buildList {
                 val chances = day.sources.mapNotNull { it.maxRainChancePct }
                 val totals = day.sources.mapNotNull { it.rainMm }
                 val chanceSplit = chances.size >= 2 && chances.max() >= config.rainChanceHigh && chances.min() <= config.rainChanceLow
                 val amountSplit = totals.size >= 2 && totals.max() >= config.rainWetMm && totals.min() <= config.rainDryMm
-                if (chanceSplit || amountSplit) add(Disagreement(day.date, DisagreementKind.RAIN, "Models disagree on rain $name"))
+                if (chanceSplit || amountSplit) add(Disagreement(day.date, DisagreementKind.RAIN, "Models disagree on rain $name", ahead))
 
                 val high = day.high
                 val low = day.low
                 if (high != null && high.count >= 2 && high.spread > config.temperatureSpreadC) {
                     add(Disagreement(day.date, DisagreementKind.TEMPERATURE,
-                        "Models disagree on the high $name (${high.bandLow.roundToInt()}° to ${high.bandHigh.roundToInt()}°)"))
+                        "Models disagree on the high $name (${high.bandLow.roundToInt()}° to ${high.bandHigh.roundToInt()}°)",
+                        ahead, aboutHigh = true, rangeC = high.bandLow.roundToInt() to high.bandHigh.roundToInt()))
                 } else if (low != null && low.count >= 2 && low.spread > config.temperatureSpreadC) {
                     add(Disagreement(day.date, DisagreementKind.TEMPERATURE,
-                        "Models disagree on the low $name (${low.bandLow.roundToInt()}° to ${low.bandHigh.roundToInt()}°)"))
+                        "Models disagree on the low $name (${low.bandLow.roundToInt()}° to ${low.bandHigh.roundToInt()}°)",
+                        ahead, rangeC = low.bandLow.roundToInt() to low.bandHigh.roundToInt()))
                 }
                 val wind = day.maxWind
                 if (wind != null && wind.count >= 2 && wind.spread > config.windSpreadMs) {
-                    add(Disagreement(day.date, DisagreementKind.WIND, "Models disagree on wind $name"))
+                    add(Disagreement(day.date, DisagreementKind.WIND, "Models disagree on wind $name", ahead))
                 }
             }
         }

@@ -1,5 +1,7 @@
 package app.betterweather.compare
 
+import app.betterweather.settings.t
+
 import app.betterweather.settings.Fmt
 
 import androidx.compose.foundation.background
@@ -108,7 +110,7 @@ fun CompareScreen(
         Header(state, landscape, onRefresh, onSpan, onBack)
         when {
             data == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            data == null -> ErrorState(state.error ?: "No forecast available", onRefresh)
+            data == null -> ErrorState(state.error ?: t("No forecast available"), onRefresh)
             else -> Charts(state, data, landscape, onSpan, onSelect, onDayAt, onOpenDay)
         }
     }
@@ -123,7 +125,7 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
         Modifier.fillMaxWidth().padding(start = if (landscape) 8.dp else 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.fromPlaces) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+        if (state.fromPlaces) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back")) }
         Column(Modifier.weight(1f)) {
             Text(state.location.name, style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -131,11 +133,11 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (landscape) SpanToggle(state, onSpan, Modifier.width(if (state.day != null) 340.dp else 260.dp).padding(end = 8.dp))
-        IconButton(onClick = onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh") }
+        IconButton(onClick = onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, contentDescription = t("Refresh")) }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = t("More options")) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Data sources and credits") }, onClick = { menu = false; credits = true })
+                DropdownMenuItem(text = { Text(t("Data sources and credits")) }, onClick = { menu = false; credits = true })
             }
         }
     }
@@ -143,18 +145,18 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
 }
 
 private fun subtitle(state: CompareUiState): String {
-    if (state.loading && state.updatedAt == null) return "Loading forecasts…"
+    if (state.loading && state.updatedAt == null) return t("Loading forecasts…")
     val time = state.updatedAt?.let {
         Fmt.time(it, state.zone)
     }
-    val failed = if (state.failedSources.isNotEmpty()) " · ${state.failedSources.size} unavailable" else ""
-    return listOfNotNull(time?.let { "Updated $it" }, "${state.sourceCount} sources$failed").joinToString(" · ")
+    val failed = if (state.failedSources.isNotEmpty()) " · " + t("%s unavailable", state.failedSources.size) else ""
+    return listOfNotNull(time?.let { t("Updated %s", it) }, t("%s sources", state.sourceCount) + failed).joinToString(" · ")
 }
 
 @Composable
 private fun SpanToggle(state: CompareUiState, onSpan: (Span) -> Unit, modifier: Modifier = Modifier) {
     // A day opened from Places gets its own segment, e.g. "Fri 18".
-    val options = listOf(Span.HOURS_48 to "48 hours", Span.DAYS_10 to "10 days") +
+    val options = listOf(Span.HOURS_48 to t("48 hours"), Span.DAYS_10 to t("10 days")) +
         listOfNotNull(state.day?.let { Span.DAY to DateTimeFormatter.ofPattern("EEE d", app.betterweather.settings.Fmt.locale).format(it) })
     SingleChoiceSegmentedButtonRow(modifier) {
         options.forEachIndexed { i, (s, label) ->
@@ -177,7 +179,7 @@ private fun Charts(
     val hp = if (landscape) 8.dp else 16.dp
     val tempFmt = { v: Double -> Fmt.temp(v) }
     var allRain by remember { mutableStateOf(false) }
-    val consensusNote = { chart: ChartData -> if (chart.sourceCount >= 5) "bold: median · shaded: middle 80%" else "bold: median · shaded: range" }
+    val consensusNote = { chart: ChartData -> if (chart.sourceCount >= 5) t("bold: median · shaded: middle 80%") else t("bold: median · shaded: range") }
 
     LazyColumn(contentPadding = PaddingValues(start = hp, end = hp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (!landscape) item { SpanToggle(state, onSpan, Modifier.fillMaxWidth().padding(vertical = 4.dp)) }
@@ -186,52 +188,52 @@ private fun Charts(
             item { FlagBanner(flag, state.flags.drop(1), state.days.firstOrNull { it.date == flag.date }, name) { onOpenDay(flag.date) } }
         }
         item {
-            ChartCard("Temperature", if (daily) "Lows dashed · bold: median · shaded: spread" else "${if (Fmt.temp(0.0) == "0°") "°C" else "°F"} · ${consensusNote(data.temperature)}") {
+            ChartCard(t("Temperature"), if (daily) t("Lows dashed · bold: median · shaded: spread") else "${if (Fmt.temp(0.0) == "0°") "°C" else "°F"} · ${consensusNote(data.temperature)}") {
                 LineChart(data.temperature, axis, color, state.selected, onSelect,
                     format = tempFmt, sourceName = name, height = if (landscape) 200.dp else 170.dp,
                     secondary = data.temperatureLow, showConsensus = true, onDay = onDayAt,
-                    description = "Temperature for ${data.sources.size} sources with median and range", modifier = Modifier)
+                    description = t("Temperature for %s sources with median and range", data.sources.size), modifier = Modifier)
             }
         }
         item {
-            ChartCard("Rain", when {
-                allRain -> if (daily) "Total per day: median, then each source" else "Per hour: median, then each source"
-                daily -> "Median total per day"
-                else -> "Median amount per hour"
+            ChartCard(t("Rain"), when {
+                allRain -> if (daily) t("Total per day: median, then each source") else t("Per hour: median, then each source")
+                daily -> t("Median total per day")
+                else -> t("Median amount per hour")
             }) {
                 HeatStrip(data.rain, axis, name, state.selected, onSelect,
                     scale = if (daily) RainScale.DAILY else RainScale.HOURLY,
-                    unit = if (daily) "mm/day" else "mm/h",
-                    description = if (allRain) "Rain amount, median and per source" else "Median rain amount",
+                    unit = if (daily) t("mm/day") else "mm/h",
+                    description = if (allRain) t("Rain amount, median and per source") else t("Median rain amount"),
                     showMedian = true, showSources = allRain, onDay = onDayAt)
                 TextButton(onClick = { allRain = !allRain }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                    Text(if (allRain) "Hide sources" else "Show all ${data.rain.sourceCount} sources")
+                    Text(if (allRain) t("Hide sources") else t("Show all %s sources", data.rain.sourceCount))
                     Icon(if (allRain) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
             }
         }
         if (!data.rainChance.isEmpty) item {
             val without = data.rainChance.series.filter { s -> s.values.all { it == null } }.map { name(it.sourceId) }
-            ChartCard("Rain chance", if (without.isEmpty()) "%" else "% · ${without.joinToString(" and ")} ${if (without.size == 1) "gives" else "give"} none") {
+            ChartCard(t("Rain chance"), if (without.isEmpty()) "%" else "% · " + t(if (without.size == 1) "%s gives none" else "%s give none", without.joinToString(t(" and ")))) {
                 LineChart(data.rainChance, axis, color, state.selected, onSelect,
                     format = { "${it.roundToInt()}%" }, sourceName = name, height = 130.dp,
                     fixedRange = YRange(0.0, 100.0, 50.0), showConsensus = true, onDay = onDayAt,
-                    description = "Rain chance per source with median and range")
+                    description = t("Rain chance per source with median and range"))
             }
         }
         item {
-            ChartCard("Wind", if (daily) "Strongest per day, ${Fmt.windUnit}" else Fmt.windUnit) {
+            ChartCard(t("Wind"), if (daily) t("Strongest per day, %s", Fmt.windUnit) else Fmt.windUnit) {
                 LineChart(data.wind, axis, color, state.selected, onSelect,
                     format = { "${Fmt.windValue(it)}" }, sourceName = name, height = 130.dp,
-                    showConsensus = true, onDay = onDayAt, description = "Wind speed per source with median and range")
+                    showConsensus = true, onDay = onDayAt, description = t("Wind speed per source with median and range"))
             }
         }
         item {
-            ChartCard("Cloud cover", if (daily) "Average per day, %" else "%") {
+            ChartCard(t("Cloud cover"), if (daily) t("Average per day, %s", "%") else "%") {
                 LineChart(data.cloud, axis, color, state.selected, onSelect,
                     format = { "${it.roundToInt()}%" }, sourceName = name, height = 130.dp,
                     fixedRange = YRange(0.0, 100.0, 50.0), showConsensus = true, onDay = onDayAt,
-                    description = "Cloud cover per source with median and range")
+                    description = t("Cloud cover per source with median and range"))
             }
         }
     }
@@ -247,14 +249,14 @@ internal fun FlagBanner(flag: Disagreement, more: List<Disagreement>, day: Conse
     val detail = day?.let { FlagText.detail(flag, it, name) }.orEmpty()
     Surface(
         color = bg, contentColor = ink, shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open the day's source table", onClick = onOpen),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = t("Open the day's source table"), onClick = onOpen),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-            Text(flag.message, style = MaterialTheme.typography.titleSmall)
-            Text(listOf(detail, "Tap for the day's table.").filter { it.isNotEmpty() }.joinToString(" "),
+            Text(FlagText.title(flag), style = MaterialTheme.typography.titleSmall)
+            Text(listOf(detail, t("Tap for the day's table.")).filter { it.isNotEmpty() }.joinToString(" "),
                 style = MaterialTheme.typography.bodySmall)
-            if (more.isNotEmpty()) Text("Also: " + more.take(2).joinToString("; ") { it.message.replace("Models disagree on ", "") } +
-                if (more.size > 2) " and ${more.size - 2} more" else "",
+            if (more.isNotEmpty()) Text(t("Also: %s", more.take(2).joinToString("; ") { FlagText.short(it) }) +
+                if (more.size > 2) t(" and %s more", more.size - 2) else "",
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -286,7 +288,7 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
 
     Column(modifier) {
         Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", app.betterweather.settings.Fmt.locale)), style = MaterialTheme.typography.headlineSmall)
-        Text("Tap another day to switch", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("Tap another day to switch"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
             items(state.days, key = { it.date.toString() }) { d ->
                 FilterChip(selected = d.date == date, onClick = { onOpenDay(d.date) },
@@ -308,12 +310,12 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                 }
             }
         }
-        Cells({ Text("Source", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            listOf("High", "Low", "Rain ${Fmt.rainUnit}", "Wind ${Fmt.windUnit}"), header = true)
+        Cells({ Text(t("Source"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            listOf(t("High"), t("Low"), t("Rain") + " " + Fmt.rainUnit, t("Wind") + " " + Fmt.windUnit), header = true)
         HorizontalDivider()
         sources.forEach { s ->
             val focus = state.selected == s.sourceId
-            Box(Modifier.clickable(role = Role.Button, onClickLabel = "Highlight ${name(s.sourceId)} in the charts") { onSelect(s.sourceId) }) {
+            Box(Modifier.clickable(role = Role.Button, onClickLabel = t("Highlight %s in the charts", name(s.sourceId))) { onSelect(s.sourceId) }) {
                 Cells({
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).background(SourceColors.color(s.sourceId, dark), CircleShape))
@@ -326,9 +328,9 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
             }
         }
         HorizontalDivider(thickness = 1.5.dp, color = MaterialTheme.colorScheme.onSurface)
-        Cells({ Text("Consensus", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) },
+        Cells({ Text(t("Consensus"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) },
             listOf(deg(day.high?.median), deg(day.low?.median), mm(day.rain?.median), kmh(day.maxWind?.median)), bold = true)
-        Text("Consensus is the median of the sources. Highs, lows and wind are each source's own extremes for the day.",
+        Text(t("Consensus is the median of the sources. Highs, lows and wind are each source's own extremes for the day."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -368,9 +370,9 @@ private fun ChartCard(title: String, subtitle: String, content: @Composable () -
 @Composable
 private fun ErrorState(message: String, onRetry: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Couldn't load the forecast", style = MaterialTheme.typography.titleMedium)
+        Text(t("Couldn't load the forecast"), style = MaterialTheme.typography.titleMedium)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-        Button(onClick = onRetry) { Text("Try again") }
+        Button(onClick = onRetry) { Text(t("Try again")) }
     }
 }
 
@@ -378,14 +380,14 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
 private fun CreditsDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-        title = { Text("Data sources") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close")) } },
+        title = { Text(t("Data sources")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA.")
-                Text("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0.")
-                Text("Bright Sky: data from Deutscher Wetterdienst (DWD) via brightsky.dev, for places in and near Germany.")
-                Text("BetterWeather shows no ads, uses no trackers and keeps your settings on this phone.")
+                Text(t("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA."))
+                Text(t("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0."))
+                Text(t("Bright Sky: data from Deutscher Wetterdienst (DWD) via brightsky.dev, for places in and near Germany."))
+                Text(t("BetterWeather shows no ads, uses no trackers and keeps your settings on this phone."))
             }
         },
     )

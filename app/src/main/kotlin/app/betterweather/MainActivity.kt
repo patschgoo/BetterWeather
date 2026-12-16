@@ -131,7 +131,7 @@ private fun App() {
             Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                     Tab.entries.forEach { t ->
-                        NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
+                        NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(app.betterweather.settings.t(t.label)) })
                     }
                 }
                 androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = true, compare, map, links) }
@@ -140,7 +140,7 @@ private fun App() {
             Scaffold(bottomBar = {
                 NavigationBar {
                     Tab.entries.forEach { t ->
-                        NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
+                        NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(app.betterweather.settings.t(t.label)) })
                     }
                 }
             }) { padding -> Box(Modifier.padding(padding)) { androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = false, compare, map, links) } } }

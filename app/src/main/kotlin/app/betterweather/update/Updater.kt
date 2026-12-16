@@ -1,5 +1,7 @@
 package app.betterweather.update
 
+import app.betterweather.settings.t
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -154,8 +156,8 @@ object Updater {
     private fun notifyReady(context: Context, release: Release, file: File) {
         if (!app.betterweather.notes.Notes.allowed(context)) return
         if (Build.VERSION.SDK_INT >= 26) context.getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(
-            android.app.NotificationChannel(CHANNEL, "App updates", android.app.NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "When a new version has downloaded" })
+            android.app.NotificationChannel(CHANNEL, t("App updates"), android.app.NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = t("When a new version has downloaded") })
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -163,10 +165,10 @@ object Updater {
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         val n = androidx.core.app.NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(app.betterweather.R.drawable.ic_notify)
-            .setContentTitle("Update ready")
-            .setContentText("Version ${release.versionName} from ${releaseDay(release)} has downloaded. Tap to install.")
+            .setContentTitle(t("Update ready"))
+            .setContentText(t("Version %s from %s has downloaded. Tap to install.", release.versionName, releaseDay(release)))
             .setContentIntent(tap).setAutoCancel(true)
-            .addAction(0, "Install", tap)
+            .addAction(0, t("Install"), tap)
             .build()
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).notify(NOTE_ID, n) }
     }

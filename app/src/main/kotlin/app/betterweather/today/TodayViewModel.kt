@@ -1,5 +1,7 @@
 package app.betterweather.today
 
+import app.betterweather.settings.t
+
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -76,7 +78,7 @@ class TodayViewModel @Inject constructor(
                     warnings = warnings,
                     data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, zone, where = s.location),
                     labels = f.associate { x -> x.sourceId to x.label },
-                    error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
+                    error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: t("No forecast available") else null,
                 )
             }
         }
