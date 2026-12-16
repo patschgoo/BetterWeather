@@ -382,6 +382,9 @@ private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -
             }
         }
     }
+    Text("Drag a widget's edges to resize it: it switches to the design made for that size. Long-press it, then the pencil, to pick its place and, where a size has several, its look.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp))
 }
 
 /* ---------- Notifications page: a switch each, with a preview ---------- */

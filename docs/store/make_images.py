@@ -91,21 +91,45 @@ def shadowed(base, item, xy, blur=18):
 
 
 def logo(size):
-    tile = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(tile).rounded_rectangle([0, 0, size - 1, size - 1], size // 4, fill=(30, 34, 48, 255), outline=(62, 68, 92, 255), width=2)
-    # A sun behind a cloud, drawn at 4x and scaled down for smooth edges.
+    """The app icon (forecast lines on night blue), drawn at 4x and scaled down for smooth edges."""
     k = 4
-    art = Image.new("RGBA", (size * k, size * k), (0, 0, 0, 0))
+    n = size * k
+    art = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    grad = Image.new("RGBA", (n, n))
+    gd = ImageDraw.Draw(grad)
+    for y in range(n):
+        t = y / (n - 1)
+        gd.line([(0, y), (n, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip((42, 55, 98), (13, 18, 32))) + (255,))
+    mask = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, n - 1, n - 1], n // 4, fill=255)
+    art.paste(grad, (0, 0), mask)
     d = ImageDraw.Draw(art)
-    u = size * k / 100
-    d.ellipse([22 * u, 18 * u, 60 * u, 56 * u], fill=(255, 200, 90, 255))
-    cloud = (236, 240, 250, 255)
-    d.ellipse([34 * u, 38 * u, 66 * u, 70 * u], fill=cloud)
-    d.ellipse([52 * u, 46 * u, 78 * u, 72 * u], fill=cloud)
-    d.ellipse([22 * u, 52 * u, 44 * u, 74 * u], fill=cloud)
-    d.rounded_rectangle([30 * u, 56 * u, 74 * u, 74 * u], 9 * u, fill=cloud)
-    tile.alpha_composite(art.resize((size, size), Image.LANCZOS))
-    return tile
+    # The icon's 108-unit canvas, showing its middle 80 units.
+    off, u = 14, n / 80
+
+    def curve(p0, p1, p2, p3):
+        pts = []
+        for i in range(41):
+            t = i / 40
+            x = (1 - t) ** 3 * p0[0] + 3 * (1 - t) ** 2 * t * p1[0] + 3 * (1 - t) * t * t * p2[0] + t ** 3 * p3[0]
+            y = (1 - t) ** 3 * p0[1] + 3 * (1 - t) ** 2 * t * p1[1] + 3 * (1 - t) * t * t * p2[1] + t ** 3 * p3[1]
+            pts.append(((x - off) * u, (y - off) * u))
+        return pts
+
+    def stroke(pts, width, color):
+        w = int(width * u)
+        d.line(pts, fill=color, width=w, joint="curve")
+        for x, y in (pts[0], pts[-1]):
+            d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=color)
+
+    lines = [((25, 48), (40, 17.6), (55, 97.6), (83, 44.4), (110, 168, 255)), ((25, 55), (40, 28.8), (55, 87.8), (83, 47.2), (255, 138, 92)),
+             ((25, 62), (40, 40), (55, 78), (83, 50), (63, 209, 155)), ((25, 69), (40, 51.2), (55, 68.2), (83, 52.8), (240, 138, 208)),
+             ((25, 76), (40, 62.4), (55, 58.4), (83, 55.6), (255, 197, 61))]
+    for a0, a1, a2, a3, c in lines:
+        stroke(curve(a0, a1, a2, a3), 2.6, c + (205,))
+    stroke(curve((25, 62), (40, 40), (55, 78), (83, 50)), 6, (255, 255, 255, 255))
+    d.ellipse([(63 - off) * u, (29 - off) * u, (77 - off) * u, (43 - off) * u], fill=(255, 196, 77, 255))
+    return art.resize((size, size), Image.LANCZOS)
 
 
 def feature_graphic():
@@ -207,12 +231,11 @@ def topics():
 def widgets():
     lf = font("regular", 26)
     rows = [
-        [("Clock and week · 4 × 2", "widget-clock-big-glass.png"), ("Forecast overview · 4 × 3", "widget-overview-4x3-sky.png")],
-        [("Day at a glance · 4 × 2", "widget-dayparts-4x2-sky.png"), ("Clock and rain · 4 × 2", "widget-clock-rain.png")],
-        [("Weather pill · 4 × 1", "widget-pill-4x1-sky.png"), ("Rain strip · 4 × 1", "widget-rain-strip-glass.png")],
-        [("Rain radar · 4 × 2", "widget-radar-wide-glass.png"), ("Radar · 2 × 2", "widget-radar-small-glass.png"), ("Wind dial · 2 × 2", "widget-wind-dial.png")],
-        [("Your places · 4 × 1", "widget-places-strip-glass.png"), ("Wind · 4 × 1", "widget-wind-strip.png")],
-        [("Clock bar · 4 × 1", "widget-clock-slim-4x1.png"), ("Square · 2 × 2", "widget-square-sky.png"), ("Ring · 1 × 1", "widget-ring-sky.png"), ("Circle · 1 × 1", "widget-circle-clear.png")],
+        [("Weather · 1 × 1", "smart-weather-1x1.png"), ("2 × 1", "smart-weather-2x1.png"), ("2 × 2", "smart-weather-2x2.png"), ("4 × 1", "smart-weather-4x1.png")],
+        [("Weather · 4 × 2", "smart-weather-4x2.png"), ("Weather · 4 × 3", "smart-weather-4x3.png")],
+        [("Clock · 3 × 1", "smart-clock-3x1.png"), ("Clock · 4 × 2 (clock and rain look)", "smart-clock-4x2-rain.png")],
+        [("Rain radar · 4 × 2 (three pictures look)", "smart-radar-4x2-frames.png"), ("Wind · 2 × 2", "widget-wind-dial.png")],
+        [("Places · 4 × 1", "widget-places-strip-glass.png"), ("Ring look · 1 × 1", "smart-weather-1x1-ring.png")],
     ]
     pad, gap, lg = 48, 36, 40
     # Lay out row by row.
