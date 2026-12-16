@@ -176,7 +176,8 @@ class TextFitTest {
         val over = (0 until r.lineCount).maxOfOrNull {
             minOf(r.getLineRight(it) - r.getLineLeft(it), r.multiParagraph.getLineWidth(it)) - r.size.width
         } ?: 0f
-        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, over > 1f)
+        // Lines hidden below maxLines without "…" are cut off too.
+        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) || r.didOverflowHeight }, over > 1f)
             .map { if (it.startsWith("does not fit")) "$it (${over.toInt()} px over ${r.size.width} px)" else it }
     }
 

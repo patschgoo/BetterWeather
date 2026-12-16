@@ -353,6 +353,10 @@ private fun AppIcons(current: String, onPick: (String) -> Unit) {
     Text(t("App icon"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 8.dp))
     val night = Brush.linearGradient(listOf(Color(0xFF2A3762), Color(0xFF0D1220)))
+    // The three names share one size and may take two lines ("Sonne & / Wolke"), centred under their icons.
+    val nameStyle = MaterialTheme.typography.labelMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val nameSize = app.betterweather.ui.rememberFitSize(AppIcon.CHOICES.map { "✓ " + t(it.label) }, nameStyle,
+        (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp - 32.dp - 20.dp) / AppIcon.CHOICES.size - 4.dp, maxLines = 2)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AppIcon.CHOICES.forEach { c ->
             val selected = c.key == current
@@ -363,7 +367,7 @@ private fun AppIcons(current: String, onPick: (String) -> Unit) {
                     // Adaptive-icon foreground is 108 units with the visible circle in the middle 72: draw it 1.5x larger, centred.
                     Image(painterResource(c.foreground), null, Modifier.requiredSize(78.dp).align(Alignment.Center))
                 }
-                Text((if (selected) "✓ " else "") + t(c.label), style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                Text((if (selected) "✓ " else "") + t(c.label), style = nameStyle.copy(fontSize = nameSize), maxLines = 2,
                     modifier = Modifier.padding(top = 4.dp),
                     color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
