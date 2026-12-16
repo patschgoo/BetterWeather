@@ -220,7 +220,7 @@ internal val UK_TEXTS: Map<String, String> = hashMapOf(
     "Save %s" to "Зберегти %s",
     "Saved" to "Збережено",
     "Search for a place" to "Пошук місця",
-    "Settings" to "Налаштування",
+    "Settings" to "Параметри",
     "Show all %s sources" to "Показати всі джерела (%s)",
     "Show in this widget" to "Показувати в цьому віджеті",
     "Showers" to "Зливи",

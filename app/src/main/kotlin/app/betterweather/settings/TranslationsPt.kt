@@ -220,7 +220,7 @@ internal val PT_TEXTS: Map<String, String> = hashMapOf(
     "Save %s" to "Salvar %s",
     "Saved" to "Salvo",
     "Search for a place" to "Procurar um local",
-    "Settings" to "Configurações",
+    "Settings" to "Ajustes",
     "Show all %s sources" to "Mostrar as %s fontes",
     "Show in this widget" to "Mostrar neste widget",
     "Showers" to "Pancadas de chuva",

@@ -152,7 +152,7 @@ internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints {
         val labels = Tab.entries.map { app.betterweather.settings.t(it.label) }
         val style = MaterialTheme.typography.labelMedium
-        // Down to 9 sp only on a small phone with large text; on a usual phone the labels stay at 11 sp or more.
+        // Below 11 sp only on a small phone with large text; on a usual phone the labels stay at 11 sp or more.
         val size = app.betterweather.ui.rememberFitSize(labels, style, maxWidth / Tab.entries.size - 8.dp, minSize = TAB_MIN)
         NavigationBar {
             Tab.entries.forEachIndexed { i, t ->
@@ -163,8 +163,8 @@ internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
     }
 }
 
-/** The smallest tab label: a little under the app's usual minimum, as five words must share one row. */
-internal val TAB_MIN = 9.sp
+/** The smallest tab label, reached only with large text on a small phone: 8.5 sp at text size 115 % reads like 10 sp. */
+internal val TAB_MIN = 8.5.sp
 
 /** The tab bar on the side, in landscape; labels share one size the same way. */
 @Composable
