@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,10 +99,10 @@ class RingWidget : BetterWeatherWidget() {
         Frame(bg, f.sky, WidgetShape.CIRCLE, padding = 0.dp) {
             Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Image(ImageProvider(WidgetArt.ring((d.value * px).roundToInt(), f.agreeNow, f.sourceCount, px)),
-                    contentDescription = "${f.agreeNow} of ${f.sourceCount} sources agree", modifier = GlanceModifier.size(d))
+                    contentDescription = t("%s of %s sources agree", f.agreeNow, f.sourceCount), modifier = GlanceModifier.size(d))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     T(deg(f.tempNow), 21.sp, light = true)
-                    T("${f.agreeNow}/${f.sourceCount} agree", 9.sp, muted = true)
+                    T(t("%s/%s agree", f.agreeNow, f.sourceCount), 9.sp, muted = true)
                 }
             }
         }
@@ -118,14 +120,14 @@ class PillWidget : BetterWeatherWidget() {
                 Spacer(GlanceModifier.width(6.dp))
                 Column {
                     T(deg(f.tempNow), 24.sp, light = true)
-                    T(if (size.width < 200.dp) f.rainStart?.let { "Rain ${clock(it, f)}" } ?: "Dry" else rainLine(f), 11.sp, muted = true)
+                    T(if (size.width < 200.dp) f.rainStart?.let { t("Rain %s", clock(it, f)) } ?: t("Dry") else rainLine(f), 11.sp, muted = true)
                     T(agreeLine(f), 11.sp, muted = true)
                 }
                 if (size.width >= 220.dp) {
                     Spacer(GlanceModifier.defaultWeight())
                     val w = minOf(size.width - 170.dp, 160.dp)
                     Image(ImageProvider(WidgetArt.rainBars((w.value * px).roundToInt(), (30 * px).roundToInt(), f.hours.take(12), px)),
-                        contentDescription = "Rain in the next 12 hours", modifier = GlanceModifier.size(w, 30.dp))
+                        contentDescription = t("Rain in the next 12 hours"), modifier = GlanceModifier.size(w, 30.dp))
                 }
             }
         }
@@ -152,15 +154,15 @@ class SquareWidget : BetterWeatherWidget() {
                     Icon(f, 46.dp)
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    T("H ${deg(f.highToday)} L ${deg(f.lowToday)}", 11.sp, muted = true)
+                    T(t("H %s L %s", deg(f.highToday), deg(f.lowToday)), 11.sp, muted = true)
                     Spacer(GlanceModifier.defaultWeight())
                     WindLabel(f, 11.sp)
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 Image(ImageProvider(WidgetArt.curve((inner.value * px).roundToInt(), (40 * px).roundToInt(), f.hours.take(13), px)),
-                    contentDescription = "Temperature and rain, next 12 hours", modifier = GlanceModifier.size(inner, 40.dp))
+                    contentDescription = t("Temperature and rain, next 12 hours"), modifier = GlanceModifier.size(inner, 40.dp))
                 Row(GlanceModifier.fillMaxWidth()) {
-                    T("Now", 10.sp, muted = true)
+                    T(t("Now"), 10.sp, muted = true)
                     Spacer(GlanceModifier.defaultWeight())
                     T(clock(f.hours[12].time, f), 10.sp, muted = true)
                 }
@@ -183,14 +185,14 @@ class RainStripWidget : BetterWeatherWidget() {
                 Spacer(GlanceModifier.width(10.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     T(rainLine(f), 13.sp, FontWeight.Medium)
-                    T(f.rainStart?.let { s -> f.rainEnd?.let { "until ${clock(it, f)} · ${f.rainSources}/${f.sourceCount} agree" } ?: "${f.rainSources}/${f.sourceCount} agree" }
+                    T(f.rainStart?.let { s -> f.rainEnd?.let { t("until %s · %s/%s agree", clock(it, f), f.rainSources, f.sourceCount) } ?: t("%s/%s agree", f.rainSources, f.sourceCount) }
                         ?: agreeLine(f), 11.sp, muted = true)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Image(ImageProvider(WidgetArt.rainBars((barsW.value * px).roundToInt(), (28 * px).roundToInt(), f.hours.take(12), px)),
-                        contentDescription = "Rain in the next 12 hours", modifier = GlanceModifier.size(barsW, 28.dp))
+                        contentDescription = t("Rain in the next 12 hours"), modifier = GlanceModifier.size(barsW, 28.dp))
                     Row(GlanceModifier.width(barsW)) {
-                        T("now", 9.sp, muted = true)
+                        T(t("now"), 9.sp, muted = true)
                         Spacer(GlanceModifier.defaultWeight())
                         T("+12 h", 9.sp, muted = true)
                     }
@@ -236,7 +238,7 @@ class DayPartsWidget : BetterWeatherWidget() {
 
     @Composable private fun Part(p: DayPart, compact: Boolean, modifier: GlanceModifier) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            T(p.name, if (compact) 10.sp else 11.sp, muted = true)
+            T(t(p.name), if (compact) 10.sp else 11.sp, muted = true)
             Image(ImageProvider(WidgetArt.icon(p.condition, p.night)), contentDescription = WidgetArt.describe(p.condition),
                 modifier = GlanceModifier.size(if (compact) 22.dp else 30.dp))
             T(deg(p.tempC), if (compact) 14.sp else 17.sp, light = true)
@@ -269,23 +271,23 @@ class OverviewWidget : BetterWeatherWidget() {
                 }
                 Spacer(GlanceModifier.height(6.dp))
                 Image(ImageProvider(WidgetArt.curve((inner.value * px).roundToInt(), (chartH.value * px).roundToInt(), f.hours.take(19), px)),
-                    contentDescription = "Temperature and rain, next 18 hours, median of ${f.sourceCount} sources", modifier = GlanceModifier.size(inner, chartH))
+                    contentDescription = t("Temperature and rain, next 18 hours, median of %s sources", f.sourceCount), modifier = GlanceModifier.size(inner, chartH))
                 Row(GlanceModifier.fillMaxWidth()) {
                     listOf(0, 6, 12, 18).forEachIndexed { k, i ->
                         if (k > 0) Spacer(GlanceModifier.defaultWeight())
-                        T(if (i == 0) "Now" else clock(f.hours[i].time, f), 10.sp, muted = true)
+                        T(if (i == 0) t("Now") else clock(f.hours[i].time, f), 10.sp, muted = true)
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 Row(GlanceModifier.fillMaxWidth()) {
                     f.days.forEach { d ->
                         Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), 11.sp, muted = true)
+                            T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale), 11.sp, muted = true)
                             Image(ImageProvider(WidgetArt.icon(d.condition, false)), contentDescription = WidgetArt.describe(d.condition), modifier = GlanceModifier.size(24.dp))
                             T(deg(d.highC), 14.sp, light = true)
                             T(deg(d.lowC), 11.sp, muted = true)
                             Image(ImageProvider(WidgetArt.dot(d.agree, px)),
-                                contentDescription = if (d.agree) "Sources agree" else "Sources disagree",
+                                contentDescription = if (d.agree) t("Sources agree") else t("Sources disagree"),
                                 modifier = GlanceModifier.padding(top = 2.dp))
                         }
                     }

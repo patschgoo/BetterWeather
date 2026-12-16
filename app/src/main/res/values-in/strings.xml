@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Ubah ukuran: lingkaran, pil, kotak, pita hujan, hari sekilas, lalu ringkasan lengkap</string>
+    <string name="widget_clock_description">Ubah ukuran: baris jam, bilah jam, lalu jam dan minggu (kaca, transparan, atau hujan)</string>
+    <string name="widget_radar_description">Radar hujan, dimuat ulang setiap 15 menit; lebih lebar menambahkan waktu atau tiga gambar</string>
+    <string name="widget_wind_description">Ubah ukuran: lingkaran angin, kompas, lalu pita angin</string>
+    <string name="widget_places_description">Lokasi Anda dan tempat Anda berdampingan (4 × 1)</string>
+    <string name="label_widget_place">Tempat widget</string>
+    <string name="label_widget_settings">Setelan widget</string>
+    <string name="label_weather">Cuaca</string>
+    <string name="label_clock">Jam</string>
+    <string name="label_radar">Radar hujan</string>
+    <string name="label_wind">Angin</string>
+    <string name="label_places">Tempat</string>
+</resources>

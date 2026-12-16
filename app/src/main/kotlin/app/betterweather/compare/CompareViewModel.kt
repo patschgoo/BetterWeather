@@ -1,5 +1,7 @@
 package app.betterweather.compare
 
+import app.betterweather.settings.t
+
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,6 +21,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import app.betterweather.core.model.placeZone
 import javax.inject.Inject
 
 /** What Compare shows: the next 48 hours, 10 days, or one day hour by hour (opened from Places). */
@@ -131,15 +134,17 @@ class CompareViewModel @Inject constructor(
             // Widgets read the same cache, so they show what the app just loaded.
             if (forecasts.isNotEmpty() && !s.fromPlaces) launch { widgets.update() }
             val now = System.currentTimeMillis() / 1000
-            val today = LocalDate.now(s.zone)
-            val days = consensus.daily(forecasts, s.zone).filter { !it.date.isBefore(today) }.take(10)
+            val zone = bundle.forecasts.placeZone()
+            val today = LocalDate.now(zone)
+            val days = consensus.daily(forecasts, zone).filter { !it.date.isBefore(today) }.take(10)
             val flags = consensus.disagreements(days, today)
             _state.update {
                 it.copy(
                     loading = false,
+                    zone = zone,
                     hourly = forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.hourly(f, now) },
-                    daily = forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.daily(f, it.zone, LocalDate.now(it.zone)) },
-                    dayData = it.day?.let { d -> forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.day(f, it.zone, d) } },
+                    daily = forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.daily(f, zone, today) },
+                    dayData = it.day?.let { d -> forecasts.takeIf { f -> f.isNotEmpty() }?.let { f -> CompareBuilder.day(f, zone, d) } },
                     updatedAt = bundle.results.mapNotNull { r ->
                         (r as? app.betterweather.core.data.ProviderResult.Success)?.fetchedAt
                     }.maxOrNull() ?: it.updatedAt,
@@ -147,7 +152,7 @@ class CompareViewModel @Inject constructor(
                     days = days,
                     flags = flags,
                     failedSources = bundle.failures.map { f -> f.providerId },
-                    error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
+                    error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: t("No forecast available") else null,
                 )
             }
         }

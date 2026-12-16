@@ -1,9 +1,13 @@
 package app.betterweather.today
 
+import app.betterweather.settings.t
+
 import app.betterweather.settings.Fmt
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,19 +86,19 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions, banner: @Composable 
             Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions.onPlaces).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(state.location.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Filled.KeyboardArrowDown, "Choose a place", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.KeyboardArrowDown, t("Choose a place"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box(Modifier.weight(1f))
             d?.let { Text(Fmt.time(it.now.updatedAt, state.zone),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, "Refresh") }
+            IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, t("Refresh")) }
         }
         banner()
         when {
             d == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             d == null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(state.error ?: "No forecast available", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = actions.onRefresh, modifier = Modifier.padding(top = 12.dp)) { Text("Try again") }
+                Text(state.error ?: t("No forecast available"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = actions.onRefresh, modifier = Modifier.padding(top = 12.dp)) { Text(t("Try again")) }
             }
             else -> Content(state, d, actions)
         }
@@ -105,6 +109,7 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions, banner: @Composable 
 private fun Content(state: TodayUiState, d: TodayData, actions: TodayActions) {
     val name = { id: String -> SourceColors.shortName(id, state.labels[id] ?: id) }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        state.warnings.firstOrNull()?.let { w -> item { WarningCard(w, state.warnings.size - 1, state.zone) } }
         item { SkyCard(d) }
         d.flags.firstOrNull()?.let { flag ->
             item { FlagBanner(flag, d.flags.drop(1), d.consensusDays.firstOrNull { it.date == flag.date }, name) { actions.onFlag(flag.date) } }
@@ -135,8 +140,8 @@ private fun SkyCard(d: TodayData) {
             }
             Image(painterResource(WidgetArt.icon(f.conditionNow, f.nightNow)), null, Modifier.size(96.dp))
         }
-        val rain = f.rainStart?.let { "rain from " + Fmt.time(it, f.zone) } ?: "dry for 12 hours"
-        Text("${f.agreeNow} of ${f.sourceCount} sources agree · $rain", style = MaterialTheme.typography.bodyMedium, color = muted,
+        val rain = f.rainStart?.let { t("rain from %s", Fmt.time(it, f.zone)) } ?: t("dry for 12 hours")
+        Text(t("%s of %s sources agree", f.agreeNow, f.sourceCount) + " · " + rain, style = MaterialTheme.typography.bodyMedium, color = muted,
             modifier = Modifier.padding(top = 10.dp))
     }
 }
@@ -145,11 +150,14 @@ private fun SkyCard(d: TodayData) {
 @Composable
 private fun Hours(d: TodayData, state: TodayUiState) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        // Hours, with sunrise and sunset as tiles of their own between them.
+        val entries: List<Any> = (d.hours + d.sunEvents).sortedBy { if (it is HourTile) it.time else (it as app.betterweather.core.model.Sun.Event).time }
         LazyRow(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
-            items(d.hours, key = { it.time }) { h ->
+            items(entries, key = { if (it is HourTile) "h${it.time}" else "s${(it as app.betterweather.core.model.Sun.Event).time}" }) { e ->
+                if (e is app.betterweather.core.model.Sun.Event) { SunTile(e, state); return@items }
+                val h = e as HourTile
                 Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val t = Instant.ofEpochSecond(h.time).atZone(state.zone)
-                    Text(if (h == d.hours.first()) "Now" else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
+                    Text(if (h == d.hours.first()) t("Now") else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Image(painterResource(WidgetArt.icon(h.condition, h.night)), WidgetArt.describe(h.condition), Modifier.size(28.dp))
                     Text(deg(h.tempC), style = MaterialTheme.typography.bodyLarge)
@@ -171,15 +179,15 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("10 days", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Dot(true); Text(" agree  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Dot(false); Text(" differ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("10 days"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Dot(true); Text(" " + t("agree") + "  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Dot(false); Text(" " + t("differ"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             d.days.forEachIndexed { i, day ->
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { actions.onDay(state.location, day.date) }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (i == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                    Text(if (i == 0) t("Today") else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(52.dp))
                     Image(painterResource(WidgetArt.icon(day.condition, false)), WidgetArt.describe(day.condition), Modifier.size(26.dp))
                     Text(deg(day.lowC), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -199,6 +207,35 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 }
             }
         }
+    }
+}
+
+/**
+ * An official warning above the weather: what, when, from whom. Tap to read DWD's description. Orange whatever the
+ * level, so it is never mistaken for the app's own disagreement note.
+ */
+@Composable
+private fun WarningCard(w: app.betterweather.core.data.warnings.Warning, more: Int, zone: java.time.ZoneId) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable(w.id) { androidx.compose.runtime.mutableStateOf(false) }
+    val german = Fmt.locale.language == "de"
+    val day = { t: Long -> Instant.ofEpochSecond(t).atZone(zone).dayOfWeek.getDisplayName(TextStyle.SHORT, Fmt.locale) }
+    val span = "${day(w.onset)} ${Fmt.time(w.onset, zone)}" + (w.expires?.let { " – ${day(it)} ${Fmt.time(it, zone)}" } ?: "")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF5C2E0A))
+        .border(1.dp, Color(0xFFE8730C), RoundedCornerShape(16.dp)).clickable { open = !open }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text("⚠ " + w.event(german) + if (more > 0) "  +$more" else "", style = MaterialTheme.typography.titleSmall, color = Color(0xFFFFB784))
+        Text(span, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFFDCC2))
+        if (open) Text(w.description(german), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFFDCC2), modifier = Modifier.padding(top = 6.dp))
+        Text("Deutscher Wetterdienst", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE0B598), modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** A sunrise or sunset between the hour tiles: its time, the sun or moon, and the word. */
+@Composable
+private fun SunTile(e: app.betterweather.core.model.Sun.Event, state: TodayUiState) {
+    Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(Fmt.time(e.time, state.zone), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Image(painterResource(WidgetArt.icon(app.betterweather.core.model.Condition.CLEAR, !e.sunrise)), null, Modifier.size(28.dp))
+        Text(if (e.sunrise) t("Sunrise") else t("Sunset"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

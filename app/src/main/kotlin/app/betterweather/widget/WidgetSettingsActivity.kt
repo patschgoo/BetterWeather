@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -79,20 +81,20 @@ class WidgetSettingsActivity : ComponentActivity() {
                         Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Widget settings", style = MaterialTheme.typography.headlineSmall)
+                        Text(t("Widget settings"), style = MaterialTheme.typography.headlineSmall)
                         if (multi) {
-                            Section("Places in this widget")
-                            Text("Where you are comes first, then your places, up to three in all.", style = MaterialTheme.typography.bodyMedium,
+                            Section(t("Places in this widget"))
+                            Text(t("Where you are comes first, then your places, up to three in all."), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             PlaceTicks(places, max = MultiPlaceWidget.MAX) { places = it }
                         } else if (hasPlace) {
-                            Section("Place")
+                            Section(t("Place"))
                             PlaceChoices(place, menu = false) { place = it }
-                            Text("You can also tap the place name on the widget to switch.", style = MaterialTheme.typography.bodySmall,
+                            Text(t("You can also tap the place name on the widget to switch."), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         looks.forEach { (slot, designs) ->
-                            Section("Design at $slot")
+                            Section(t("Design at %s", slot))
                             val current = designs.firstOrNull { it.id in chosen } ?: designs.first()
                             Column(Modifier.selectableGroup()) {
                                 designs.forEach { d ->
@@ -103,14 +105,14 @@ class WidgetSettingsActivity : ComponentActivity() {
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         RadioButton(selected = d == current, onClick = null)
-                                        Text(d.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
+                                        Text(t(d.label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
                                     }
                                 }
                             }
-                            Text("Shown when the widget is $slot; resize it to see the other sizes.", style = MaterialTheme.typography.bodySmall,
+                            Text(t("Shown when the widget is %s; resize it to see the other sizes.", slot), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Section("Background")
+                        Section(t("Background"))
                         Column(Modifier.selectableGroup()) {
                             WidgetBackground.entries.forEach { bg ->
                                 Row(
@@ -119,13 +121,13 @@ class WidgetSettingsActivity : ComponentActivity() {
                                 ) {
                                     RadioButton(selected = choice == bg, onClick = null)
                                     Column(Modifier.padding(start = 12.dp)) {
-                                        Text(bg.label + if (bg.key == app.betterweather.settings.AppSettings.current.widgetBackground) " (default)" else "", style = MaterialTheme.typography.titleMedium)
-                                        Text(bg.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(t(bg.label) + if (bg.key == app.betterweather.settings.AppSettings.current.widgetBackground) " " + t("(default)") else "", style = MaterialTheme.typography.titleMedium)
+                                        Text(t(bg.detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
                         }
-                        Text("In dark mode glass turns dark; transparent and sky stay as they are.", style = MaterialTheme.typography.bodySmall,
+                        Text(t("In dark mode glass turns dark; transparent and sky stay as they are."), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = {
                             scope.launch {
@@ -140,7 +142,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                                 WidgetRefresh.updateAll(this@WidgetSettingsActivity)
                                 finish()
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(t("Done")) }
                     }
                 }
             }

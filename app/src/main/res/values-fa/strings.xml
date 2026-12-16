@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">اندازه را تغییر دهید: دایره، کپسول، مربع، نوار باران، روز در یک نگاه، سپس مرور کامل</string>
+    <string name="widget_clock_description">اندازه را تغییر دهید: خط ساعت، نوار ساعت، سپس ساعت و هفته (شیشه‌ای، شفاف یا باران)</string>
+    <string name="widget_radar_description">رادار باران، هر ۱۵ دقیقه تازه می‌شود؛ پهن‌تر، زمان‌ها یا سه تصویر را اضافه می‌کند</string>
+    <string name="widget_wind_description">اندازه را تغییر دهید: دایرهٔ باد، قطب‌نما، سپس نوار باد</string>
+    <string name="widget_places_description">جایی که هستید و مکان‌های شما کنار هم (۴ × ۱)</string>
+    <string name="label_widget_place">مکان ابزارک</string>
+    <string name="label_widget_settings">تنظیمات ابزارک</string>
+    <string name="label_weather">هواشناسی</string>
+    <string name="label_clock">ساعت</string>
+    <string name="label_radar">رادار باران</string>
+    <string name="label_wind">باد</string>
+    <string name="label_places">مکان‌ها</string>
+</resources>

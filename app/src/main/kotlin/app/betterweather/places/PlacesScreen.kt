@@ -1,5 +1,7 @@
 package app.betterweather.places
 
+import app.betterweather.settings.t
+
 import app.betterweather.settings.Fmt
 
 import android.Manifest
@@ -113,9 +115,9 @@ fun PlacesScreen(state: PlacesUiState, actions: PlacesActions, initiallyOpen: St
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initiallyOpen) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (state.editing) "Edit places" else "Places", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            if (state.editing) TextButton(onClick = { actions.onEdit(false) }) { Text("Done") }
-            else if (state.query.isEmpty()) TextButton(onClick = { actions.onEdit(true) }) { Text("Edit") }
+            Text(if (state.editing) t("Edit places") else t("Places"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            if (state.editing) TextButton(onClick = { actions.onEdit(false) }) { Text(t("Done")) }
+            else if (state.query.isEmpty()) TextButton(onClick = { actions.onEdit(true) }) { Text(t("Edit")) }
         }
         when {
             state.editing -> EditList(state, actions)
@@ -132,9 +134,9 @@ fun PlacesScreen(state: PlacesUiState, actions: PlacesActions, initiallyOpen: St
 private fun SearchBar(query: String, onQuery: (String) -> Unit) {
     TextField(
         value = query, onValueChange = onQuery, singleLine = true,
-        placeholder = { Text("Search for a place") },
+        placeholder = { Text(t("Search for a place")) },
         leadingIcon = { Icon(Icons.Filled.Search, null) },
-        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, "Clear") } },
+        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, t("Clear search")) } },
         shape = RoundedCornerShape(28.dp),
         colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -148,7 +150,7 @@ private fun Results(state: PlacesUiState, actions: PlacesActions) {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
         }
         if (!state.searching && state.results.isEmpty() && state.query.trim().length >= 2) item {
-            Text("No places found", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
+            Text(t("No places found"), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
         }
         items(state.results, key = { it.location.cacheKey + it.detail }) { r ->
             val saved = state.saved(r.location)
@@ -160,8 +162,8 @@ private fun Results(state: PlacesUiState, actions: PlacesActions) {
                     if (r.detail.isNotEmpty()) Text(r.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (saved) Text("Saved", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                else IconButton(onClick = { actions.onAdd(r) }) { Icon(Icons.Filled.Add, "Save ${r.location.name}", tint = MaterialTheme.colorScheme.primary) }
+                if (saved) Text(t("Saved"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                else IconButton(onClick = { actions.onAdd(r) }) { Icon(Icons.Filled.Add, t("Save %s", r.location.name), tint = MaterialTheme.colorScheme.primary) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         }
@@ -188,7 +190,7 @@ private fun PlaceList(state: PlacesUiState, actions: PlacesActions, open: String
         if (state.locationAllowed) item {
             val here = state.here
             if (here != null) Entry(here, followsYou = true, yourPlace = false)
-            else PlaceLine("Where I am", null, followsYou = true, yourPlace = false, detail = "Finding you…")
+            else PlaceLine(t("Where I am"), null, followsYou = true, yourPlace = false, detail = t("Finding you…"))
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         } else if (!state.askedForLocation) item { AllowCard(actions) }
         items(state.favourites.size, key = { state.favourites[it].location.cacheKey }) { i ->
@@ -209,7 +211,7 @@ private fun OpenDays(p: PlaceRow, actions: PlacesActions) {
                 Modifier.clip(RoundedCornerShape(12.dp)).clickable { actions.onOpenDay(p.location, d.date) }.padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                Text(d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Image(painterResource(WidgetArt.icon(d.condition, false)), WidgetArt.describe(d.condition), Modifier.size(26.dp))
                 Text(Fmt.temp(d.highC), style = MaterialTheme.typography.bodyMedium)
@@ -218,11 +220,11 @@ private fun OpenDays(p: PlaceRow, actions: PlacesActions) {
         }
     }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Tap a day for Compare", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(t("Tap a day for Compare"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         TextButton(onClick = { actions.onOpenMap(p.location) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
             Icon(MapIcon, null, Modifier.size(16.dp))
             Spacer(Modifier.size(6.dp))
-            Text("Map ›", style = MaterialTheme.typography.labelLarge)
+            Text(t("Map") + " ›", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -249,11 +251,11 @@ private fun PlaceLine(
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (followsYou) Icon(painterResource(R.drawable.ic_here), "Where you are", Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
+                if (followsYou) Icon(painterResource(R.drawable.ic_here), t("Where you are"), Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (yourPlace) Icon(Icons.Filled.Home, "Your place", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (yourPlace) Icon(Icons.Filled.Home, t("Your place"), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(detail ?: f?.let { "${app.betterweather.widget.rainLine(it)} · ${it.agreeNow}/${it.sourceCount} agree" } ?: "Loading…",
+            Text(detail ?: f?.let { "${app.betterweather.widget.rainLine(it)} · ${t("%s/%s agree", it.agreeNow, it.sourceCount)}" } ?: t("Loading…"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (f != null) {
@@ -270,13 +272,13 @@ private fun AllowCard(actions: PlacesActions) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(painterResource(R.drawable.ic_here), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text("Weather where you are", style = MaterialTheme.typography.titleMedium)
+                Text(t("Weather where you are"), style = MaterialTheme.typography.titleMedium)
             }
-            Text("Allow approximate location (about 1 km) to see it here and in widgets. It stays on your phone; only rounded coordinates go to the weather services.",
+            Text(t("Allow approximate location (about 1 km) to see it here and in widgets. It stays on your phone; only rounded coordinates go to the weather services."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onAllow) { Text("Allow") }
-                TextButton(onClick = actions.onNotNow) { Text("Not now") }
+                Button(onClick = actions.onAllow) { Text(t("Allow")) }
+                TextButton(onClick = actions.onNotNow) { Text(t("Not now")) }
             }
         }
     }
@@ -302,19 +304,19 @@ private fun EditList(state: PlacesUiState, actions: PlacesActions) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = { actions.onRemove(p.location) }, enabled = state.favourites.size > 1) {
-                    Icon(Icons.Filled.Delete, "Remove ${p.location.name}",
+                    Icon(Icons.Filled.Delete, t("Remove %s", p.location.name),
                         tint = if (state.favourites.size > 1) Color(0xFFE5484D) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(p.location.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
-                    Text(if (i == 0) "Your place" else "Tap ★ to make it your place", style = MaterialTheme.typography.bodySmall,
+                    Text(if (i == 0) t("Your place") else t("Tap ★ to make it your place"), style = MaterialTheme.typography.bodySmall,
                         color = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { actions.onMakeYourPlace(p.location) }) {
-                    Icon(Icons.Filled.Star, if (i == 0) "Your place" else "Make ${p.location.name} your place",
+                    Icon(Icons.Filled.Star, if (i == 0) t("Your place") else t("Make %s your place", p.location.name),
                         tint = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
                 }
-                Icon(Icons.Filled.Menu, "Drag to reorder", tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(Icons.Filled.Menu, t("Drag to reorder"), tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(48.dp).padding(12.dp).pointerInput(key) {
                         detectDragGestures(
                             onDragStart = { dragged = key; offset = 0f },
@@ -334,7 +336,7 @@ private fun EditList(state: PlacesUiState, actions: PlacesActions) {
                     })
             }
         }
-        Text("The first place is your place: the app and new widgets show it. Drag ≡ to change the order, which widget menus and the places strip follow.",
+        Text(t("The first place is your place: the app and new widgets show it. Drag ≡ to change the order, which widget menus and the places strip follow."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
         Spacer(Modifier.height(16.dp))
     }

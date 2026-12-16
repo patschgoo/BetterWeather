@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">サイズを変更：サークル、ピル、スクエア、雨のストリップ、1日をひと目で、そして予報の概要</string>
+    <string name="widget_clock_description">サイズを変更：時計ライン、時計バー、そして時計と週間（ガラス、透明、雨）</string>
+    <string name="widget_radar_description">雨雲レーダー、15分ごとに更新。幅を広げると時刻や3枚の画像が加わります</string>
+    <string name="widget_wind_description">サイズを変更：風サークル、コンパス、そして風のストリップ</string>
+    <string name="widget_places_description">現在地とあなたの場所を並べて表示（4 × 1）</string>
+    <string name="label_widget_place">ウィジェットの場所</string>
+    <string name="label_widget_settings">ウィジェットの設定</string>
+    <string name="label_weather">天気</string>
+    <string name="label_clock">時計</string>
+    <string name="label_radar">雨雲レーダー</string>
+    <string name="label_wind">風</string>
+    <string name="label_places">場所</string>
+</resources>

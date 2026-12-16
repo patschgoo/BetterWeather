@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">שנה גודל: עיגול, גלולה, ריבוע, פס גשם, היום במבט, ואז הסקירה המלאה</string>
+    <string name="widget_clock_description">שנה גודל: שורת שעון, פס שעון, ואז שעון ושבוע (זכוכית, שקוף או גשם)</string>
+    <string name="widget_radar_description">מכ״ם גשם, מתעדכן כל 15 דקות; רחב יותר מוסיף שעות או שלוש תמונות</string>
+    <string name="widget_wind_description">שנה גודל: עיגול רוח, מצפן, ואז פס רוח</string>
+    <string name="widget_places_description">איפה שאתה והמקומות שלך זה לצד זה (4 × 1)</string>
+    <string name="label_widget_place">מקום הווידג׳ט</string>
+    <string name="label_widget_settings">הגדרות הווידג׳ט</string>
+    <string name="label_weather">מזג אוויר</string>
+    <string name="label_clock">שעון</string>
+    <string name="label_radar">מכ״ם גשם</string>
+    <string name="label_wind">רוח</string>
+    <string name="label_places">מקומות</string>
+</resources>

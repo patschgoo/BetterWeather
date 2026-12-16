@@ -1,5 +1,7 @@
 package app.betterweather.map
 
+import app.betterweather.settings.t
+
 import app.betterweather.settings.Fmt
 
 import androidx.compose.foundation.Canvas
@@ -91,7 +93,7 @@ fun MapScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MapLayer.entries.forEach { l ->
-                    FilterChip(selected = state.layer == l, onClick = { onLayer(l) }, label = { Text(l.label) },
+                    FilterChip(selected = state.layer == l, onClick = { onLayer(l) }, label = { Text(t(l.label)) },
                         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh))
                 }
             }
@@ -99,7 +101,7 @@ fun MapScreen(
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
                     Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(msg, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onRetry) { Text("Retry") }
+                        TextButton(onClick = onRetry) { Text(t("Try again")) }
                     }
                 }
             }
@@ -120,16 +122,16 @@ internal fun stepTitle(state: MapUiState, time: Long): String {
     val clock = Fmt.time(z)
     val today = Instant.ofEpochSecond(state.now).atZone(state.zone).toLocalDate()
     return when {
-        abs(time - state.now) < 150 -> "Now, $clock"
+        abs(time - state.now) < 150 -> t("Now, %s", clock)
         z.toLocalDate() == today -> clock
-        else -> z.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + clock
+        else -> z.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale) + " " + clock
     }
 }
 
 internal fun stepSubtitle(state: MapUiState, step: MapStep): String = when {
-    step.isRadar && step.time <= state.now + 150 -> "Rain radar (DWD), measured"
-    step.isRadar -> "Rain radar (DWD), next hour"
-    else -> "Forecast · median of ${state.grid?.modelCount ?: 0} models"
+    step.isRadar && step.time <= state.now + 150 -> t("Rain radar (DWD), measured")
+    step.isRadar -> t("Rain radar (DWD), next hour")
+    else -> t("Forecast · median of %s models", state.grid?.modelCount ?: 0)
 }
 
 @Composable
@@ -141,12 +143,12 @@ private fun TimeSheet(state: MapUiState, onSeek: (Int) -> Unit, onPlay: () -> Un
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledIconButton(onClick = onPlay, enabled = steps.size > 1, modifier = Modifier.size(44.dp)) {
-                    Icon(if (state.playing) PauseIcon else Icons.Filled.PlayArrow, if (state.playing) "Pause" else "Play")
+                    Icon(if (state.playing) PauseIcon else Icons.Filled.PlayArrow, if (state.playing) t("Pause") else t("Play"))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(step?.let { stepTitle(state, it.time) } ?: "Map", style = MaterialTheme.typography.titleMedium)
-                    Text(step?.let { stepSubtitle(state, it) } ?: if (state.loading) "Loading the map…" else "No map data",
+                    Text(step?.let { stepTitle(state, it.time) } ?: t("Map"), style = MaterialTheme.typography.titleMedium)
+                    Text(step?.let { stepSubtitle(state, it) } ?: if (state.loading) t("Loading the map…") else t("No map data"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -167,8 +169,8 @@ private fun TimeSheet(state: MapUiState, onSeek: (Int) -> Unit, onPlay: () -> Un
                 }
             }
             Legend(state.layer, Modifier.padding(top = 8.dp))
-            Text(if (state.layer == MapLayer.RAIN) "Radar: DWD via Bright Sky · Forecast: Open-Meteo · Map: OpenFreeMap, © OpenStreetMap"
-                else "Forecast: Open-Meteo · Map: OpenFreeMap, © OpenStreetMap",
+            Text(if (state.layer == MapLayer.RAIN) t("Radar: DWD via Bright Sky · Forecast: Open-Meteo · Map: OpenFreeMap, © OpenStreetMap")
+                else t("Forecast: Open-Meteo · Map: OpenFreeMap, © OpenStreetMap"),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
     }
@@ -180,7 +182,7 @@ private fun RadarForecastBar(steps: List<MapStep>) {
     val radar = steps.count { it.isRadar }
     val color = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(4.dp).padding(horizontal = 10.dp).semantics {
-        contentDescription = if (radar > 0) "Radar first, then forecast" else "Forecast"
+        contentDescription = if (radar > 0) t("Radar first, then forecast") else t("Forecast")
     }) {
         val split = size.width * radar / (steps.size - 1).coerceAtLeast(1)
         if (radar > 0) drawLine(color, Offset(0f, size.height / 2), Offset(split.coerceAtMost(size.width), size.height / 2), strokeWidth = size.height)
@@ -192,9 +194,9 @@ private fun RadarForecastBar(steps: List<MapStep>) {
 @Composable
 private fun Legend(layer: MapLayer, modifier: Modifier) {
     val (scale, from, to) = when (layer) {
-        MapLayer.RAIN -> Triple(MapArt.RAIN, "light", "heavy")
+        MapLayer.RAIN -> Triple(MapArt.RAIN, t("light"), t("heavy"))
         MapLayer.TEMPERATURE -> Triple(MapArt.TEMPERATURE, Fmt.temp(-12.0), Fmt.temp(34.0))
-        MapLayer.WIND -> Triple(MapArt.WIND, "calm", Fmt.wind(MapArt.WIND.stops.last().first))
+        MapLayer.WIND -> Triple(MapArt.WIND, t("calm"), Fmt.wind(MapArt.WIND.stops.last().first))
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(from, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Wijzig het formaat: cirkel, pil, vierkant, regenstrook, de dag in één oogopslag, daarna het volledige overzicht</string>
+    <string name="widget_clock_description">Wijzig het formaat: klokregel, klokbalk, daarna klok en week (kies glas, transparant of regen)</string>
+    <string name="widget_radar_description">Regenradar, elke 15 minuten vernieuwd; breder voegt tijden of drie beelden toe</string>
+    <string name="widget_wind_description">Wijzig het formaat: windcirkel, kompas, daarna windstrook</string>
+    <string name="widget_places_description">Waar je bent en je plaatsen naast elkaar (4 × 1)</string>
+    <string name="label_widget_place">Widgetplaats</string>
+    <string name="label_widget_settings">Widgetinstellingen</string>
+    <string name="label_weather">Weer</string>
+    <string name="label_clock">Klok</string>
+    <string name="label_radar">Regenradar</string>
+    <string name="label_wind">Wind</string>
+    <string name="label_places">Plaatsen</string>
+</resources>

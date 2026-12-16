@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Méretezd át: kör, kapszula, négyzet, esősáv, a nap egy pillantással, majd a teljes áttekintés</string>
+    <string name="widget_clock_description">Méretezd át: órasor, órasáv, majd óra és hét (üveg, átlátszó vagy eső)</string>
+    <string name="widget_radar_description">Csapadékradar, 15 percenként frissül; szélesebben időpontokat vagy három képet is mutat</string>
+    <string name="widget_wind_description">Méretezd át: szélkör, iránytű, majd szélsáv</string>
+    <string name="widget_places_description">Ahol vagy és a helyeid egymás mellett (4 × 1)</string>
+    <string name="label_widget_place">Widget helye</string>
+    <string name="label_widget_settings">Widget beállításai</string>
+    <string name="label_weather">Időjárás</string>
+    <string name="label_clock">Óra</string>
+    <string name="label_radar">Csapadékradar</string>
+    <string name="label_wind">Szél</string>
+    <string name="label_places">Helyek</string>
+</resources>

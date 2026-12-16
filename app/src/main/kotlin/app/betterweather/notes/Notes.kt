@@ -1,5 +1,7 @@
 package app.betterweather.notes
 
+import app.betterweather.settings.t
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,7 +33,9 @@ import app.betterweather.places.Places
 import app.betterweather.settings.AppSettings
 import app.betterweather.widget.WidgetEntryPoint
 import dagger.hilt.android.EntryPointAccessors
+import app.betterweather.core.model.placeZone
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -45,6 +49,8 @@ object Notes {
     private const val ID_RAIN = 2
     private const val ID_EVENING = 3
     private const val ID_MORNING = 4
+    private const val ALARM_MORNING = 10
+    private const val ALARM_EVENING = 11
 
     fun allowed(context: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -52,6 +58,7 @@ object Notes {
     /** Starts or stops the checks to match the switches, and checks once right away. */
     fun sync(context: Context) {
         val wm = WorkManager.getInstance(context)
+        armAlarms(context)
         if (AppSettings.current.notes.onCount == 0) {
             wm.cancelUniqueWork(WORK)
             NotificationManagerCompat.from(context).cancel(ID_STATUS)
@@ -64,15 +71,43 @@ object Notes {
         wm.enqueueUniqueWork("$WORK-now", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<NotesWorker>().setConstraints(net).build())
     }
 
+    /**
+     * The 15-minute check can be held back for an hour or more while the phone sleeps at night, which would skip the
+     * morning or evening note. So each of them also gets an alarm at its set time that runs the check. Alarms are lost
+     * on restart; every check sets them again.
+     */
+    fun armAlarms(context: Context) {
+        val settings = AppSettings.current.notes
+        val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
+        listOf(Triple(ALARM_MORNING, settings.morning, settings.morningAt), Triple(ALARM_EVENING, settings.eveningDisagree, settings.eveningAt))
+            .forEach { (code, on, at) ->
+                val pi = PendingIntent.getBroadcast(context, code, Intent(context, NotesAlarm::class.java),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                if (!on) { am.cancel(pi); return@forEach }
+                runCatching { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, nextAlarm(System.currentTimeMillis(), at, ZoneId.systemDefault()), pi) }
+            }
+    }
+
+    /** The next time (epoch ms) a minute after [at] (minutes after midnight), so the check sees it inside the note's window. */
+    fun nextAlarm(nowMs: Long, at: Int, zone: ZoneId): Long {
+        val now = java.time.Instant.ofEpochMilli(nowMs).atZone(zone)
+        var t = now.toLocalDate().atTime(at / 60, at % 60).plusMinutes(1).atZone(zone)
+        if (!t.isAfter(now)) t = now.toLocalDate().plusDays(1).atTime(at / 60, at % 60).plusMinutes(1).atZone(zone)
+        return t.toInstant().toEpochMilli()
+    }
+
     suspend fun check(context: Context) {
+        armAlarms(context)
         val settings = AppSettings.current.notes
         if (settings.onCount == 0 || !allowed(context)) return
         val place = Places.home(context)
         val repo = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java).forecastRepository()
-        val forecasts = AppSettings.keep(repo.load(place).forecasts)
+        val all = repo.load(place).forecasts
+        val forecasts = AppSettings.keep(all)
         val prefs = context.getSharedPreferences("notes", Context.MODE_PRIVATE)
         val memory = NoteMemory(prefs.getString("rain", null), prefs.getString("evening", null), prefs.getString("morning", null))
-        val notes = NoteRules.decide(place.name, forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault(), settings, memory)
+        val notes = NoteRules.decide(place.name, forecasts, System.currentTimeMillis() / 1000, all.placeZone(), settings, memory,
+            java.time.ZoneId.systemDefault())
         channels(context)
         val edit = prefs.edit()
         notes.forEach { n ->
@@ -94,10 +129,10 @@ object Notes {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(listOf(
-            NotificationChannel(CH_NOW, "Temperature in the status bar", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Silent, always there"; setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC },
-            NotificationChannel(CH_RAIN, "Rain heads-up", NotificationManager.IMPORTANCE_HIGH).apply { description = "About an hour before rain" },
-            NotificationChannel(CH_NOTES, "Daily notes", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Morning and evening notes" },
+            NotificationChannel(CH_NOW, t("Temperature in the status bar"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = t("Silent, always there"); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC },
+            NotificationChannel(CH_RAIN, t("Rain heads-up"), NotificationManager.IMPORTANCE_HIGH).apply { description = t("About an hour before rain") },
+            NotificationChannel(CH_NOTES, t("Daily notes"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = t("Morning and evening notes") },
         ))
     }
 
@@ -134,5 +169,22 @@ class NotesWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         runCatching { Notes.check(applicationContext) }
         return Result.success()
+    }
+}
+
+/** The morning or evening alarm: runs the check right away, without waiting for the next 15-minute check. */
+class NotesAlarm : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext
+        val pending = goAsync()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            try {
+                // While the phone sleeps there may be no network; the check then uses the last forecast it has.
+                kotlinx.coroutines.withTimeoutOrNull(25_000) { runCatching { Notes.check(app) } }
+            } finally {
+                runCatching { Notes.armAlarms(app) }
+                pending.finish()
+            }
+        }
     }
 }

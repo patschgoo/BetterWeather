@@ -26,13 +26,16 @@ data class TodayData(
     val flags: List<Disagreement>,
     /** Each day's consensus and per-source summary, for the note's detail line. */
     val consensusDays: List<ConsensusDay>,
+    /** Sunrises and sunsets within the hour tiles, shown as tiles of their own. */
+    val sunEvents: List<app.betterweather.core.model.Sun.Event> = emptyList(),
 )
 
 /** Builds [TodayData] from all sources. Pure, unit tested. */
 object TodayBuilder {
-    fun build(place: String, forecasts: List<SourceForecast>, now: Long, zone: ZoneId, hours: Int = 24, days: Int = 10): TodayData {
+    fun build(place: String, forecasts: List<SourceForecast>, now: Long, zone: ZoneId, hours: Int = 24, days: Int = 10,
+              where: app.betterweather.core.model.Location? = null): TodayData {
         val consensus = Consensus()
-        val summary = WidgetForecastBuilder.build(place, forecasts, now, zone, consensus = consensus)
+        val summary = WidgetForecastBuilder.build(place, forecasts, now, zone, consensus = consensus, where = where)
         val hourStart = now - Math.floorMod(now, 3600L)
         val byTime = forecasts.map { f -> f.hourly.associateBy { it.time } }
         fun at(t: Long) = byTime.mapNotNull { it[t] }
@@ -42,7 +45,7 @@ object TodayBuilder {
             val pts = at(t)
             val wet = (Stats.of(pts.mapNotNull { it.precipitationMm })?.median ?: 0.0) >= 0.1
             HourTile(t, Stats.of(pts.mapNotNull { it.temperatureC })?.median, WidgetForecastBuilder.conditionAt(pts, wet),
-                WidgetForecastBuilder.isNight(t, zone), Stats.of(pts.mapNotNull { it.precipitationProbabilityPct })?.median)
+                WidgetForecastBuilder.isNight(t, zone, where), Stats.of(pts.mapNotNull { it.precipitationProbabilityPct })?.median)
         }.filter { it.tempC != null }
 
         val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
@@ -54,6 +57,7 @@ object TodayBuilder {
             DayRow(d.date, d.high?.median, d.low?.median,
                 WidgetForecastBuilder.conditionAt(at(noon - Math.floorMod(noon, 3600L)), (d.rain?.median ?: 0.0) >= 1.0), d.date !in flagged)
         }
-        return TodayData(summary, tiles, rows, flags, daily)
+        val sun = where?.let { w -> tiles.lastOrNull()?.let { app.betterweather.core.model.Sun.events(now, it.time + 3600, w.latitude, w.longitude) } }.orEmpty()
+        return TodayData(summary, tiles, rows, flags, daily, sun)
     }
 }

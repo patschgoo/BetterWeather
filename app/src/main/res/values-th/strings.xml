@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">ปรับขนาด: วงกลม แคปซูล สี่เหลี่ยม แถบฝน ภาพรวมของวัน แล้วภาพรวมพยากรณ์เต็ม</string>
+    <string name="widget_clock_description">ปรับขนาด: บรรทัดนาฬิกา แถบนาฬิกา แล้วนาฬิกาและสัปดาห์ (กระจก โปร่งใส หรือฝน)</string>
+    <string name="widget_radar_description">เรดาร์ฝน รีเฟรชทุก 15 นาที แบบกว้างจะเพิ่มเวลาหรือภาพสามภาพ</string>
+    <string name="widget_wind_description">ปรับขนาด: วงกลมลม เข็มทิศ แล้วแถบลม</string>
+    <string name="widget_places_description">ที่ที่คุณอยู่และสถานที่ของคุณเรียงกัน (4 × 1)</string>
+    <string name="label_widget_place">สถานที่ของวิดเจ็ต</string>
+    <string name="label_widget_settings">การตั้งค่าวิดเจ็ต</string>
+    <string name="label_weather">สภาพอากาศ</string>
+    <string name="label_clock">นาฬิกา</string>
+    <string name="label_radar">เรดาร์ฝน</string>
+    <string name="label_wind">ลม</string>
+    <string name="label_places">สถานที่</string>
+</resources>

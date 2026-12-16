@@ -1,5 +1,7 @@
 package app.betterweather.update
 
+import app.betterweather.settings.t
+
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -62,24 +64,23 @@ object UpdateJobs {
     fun cancel(release: Release) { job?.cancel(); Updater.cancel(release) }
 }
 
-private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
-fun releaseDay(r: Release): String = r.published.atZone(ZoneId.systemDefault()).format(dayMonth)
+fun releaseDay(r: Release): String = r.published.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM", app.betterweather.settings.Fmt.locale))
 
 /** Settings → App updates: the Check / Update button, what was found, and the daily-check switch. */
 @Composable
 fun AppUpdatesRows(state: UpdateState, lastCheck: Long, dailyOn: Boolean, onCheck: () -> Unit, onUpdate: (Release) -> Unit, onDaily: (Boolean) -> Unit) {
-    val checked = if (lastCheck > 0) " · checked " + DateUtils.getRelativeTimeSpanString(lastCheck, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) else ""
+    val checked = if (lastCheck > 0) " · " + t("checked") + " " + DateUtils.getRelativeTimeSpanString(lastCheck, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) else ""
     val (sub, button) = when (state) {
-        is UpdateState.Checking -> "Looking for a new version…" to null
-        is UpdateState.Available -> "A new version from ${releaseDay(state.release)} is ready" to "Update"
-        is UpdateState.Downloading -> "Downloading…" to null
-        is UpdateState.UpToDate -> "You have the newest version (${BuildConfig.VERSION_NAME})$checked" to "Check"
-        is UpdateState.Failed -> state.message to (if (state.release != null) "Update" else "Check")
-        UpdateState.Idle -> "Version ${BuildConfig.VERSION_NAME}$checked" to "Check"
+        is UpdateState.Checking -> t("Looking for a new version…") to null
+        is UpdateState.Available -> t("A new version from %s is ready", releaseDay(state.release)) to t("Update")
+        is UpdateState.Downloading -> t("Downloading…") to null
+        is UpdateState.UpToDate -> t("You have the newest version (%s)", BuildConfig.VERSION_NAME) + checked to t("Check")
+        is UpdateState.Failed -> t(state.message) to (if (state.release != null) t("Update") else t("Check"))
+        UpdateState.Idle -> t("Version %s", BuildConfig.VERSION_NAME) + checked to t("Check")
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Check for updates", style = MaterialTheme.typography.bodyLarge)
+            Text(t("Check for updates"), style = MaterialTheme.typography.bodyLarge)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (button != null) {
@@ -92,12 +93,12 @@ fun AppUpdatesRows(state: UpdateState, lastCheck: Long, dailyOn: Boolean, onChec
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Look for new versions", style = MaterialTheme.typography.bodyLarge)
-            Text("Once a day when you open the app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t("Look for new versions"), style = MaterialTheme.typography.bodyLarge)
+            Text(t("Once a day when you open the app"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         androidx.compose.material3.Switch(checked = dailyOn, onCheckedChange = onDaily)
     }
-    Text("A check asks GitHub for the newest release; GitHub sees your IP address, like when you open its website. Nothing else is sent.",
+    Text(t("A check asks GitHub for the newest release; GitHub sees your IP address, like when you open its website. Nothing else is sent."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp))
 }
@@ -122,11 +123,11 @@ fun UpdateBannerCard(r: Release, onUpdate: () -> Unit, onClose: () -> Unit) {
                 Text("↓", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text("New version ready", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text("From ${releaseDay(r)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(t("New version ready"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(t("From %s", releaseDay(r)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
-            Button(onClick = onUpdate) { Text("Update") }
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Hide for a week") }
+            Button(onClick = onUpdate) { Text(t("Update")) }
+            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, t("Hide for a week")) }
         }
     }
 }
@@ -145,14 +146,14 @@ fun UpdateSheet() {
 @Composable
 fun DownloadContent(s: UpdateState.Downloading, onCancel: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("New version from ${releaseDay(s.release)}", style = MaterialTheme.typography.titleLarge)
-        val mb = { b: Long -> String.format(Locale.getDefault(), "%.1f", b / 1_048_576.0) }
-        Text(if (s.total > 0) "Downloading · ${mb(s.done)} of ${mb(s.total)} MB" else "Downloading…",
+        Text(t("New version from %s", releaseDay(s.release)), style = MaterialTheme.typography.titleLarge)
+        val mb = { b: Long -> String.format(app.betterweather.settings.Fmt.locale, "%.1f", b / 1_048_576.0) }
+        Text(if (s.total > 0) t("Downloading · %s of %s MB", mb(s.done), mb(s.total)) else t("Downloading…"),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (s.total > 0) LinearProgressIndicator(progress = { (s.done.toFloat() / s.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp))
         else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp))
-        Text("Android then asks you to confirm the install. The first time, it asks you to allow BetterWeather to install apps.",
+        Text(t("Android then asks you to confirm the install. The first time, it asks you to allow BetterWeather to install apps."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { OutlinedButton(onClick = onCancel) { Text("Cancel") } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { OutlinedButton(onClick = onCancel) { Text(t("Cancel")) } }
     }
 }

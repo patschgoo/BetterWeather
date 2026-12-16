@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import app.betterweather.settings.Fmt
 
 import androidx.compose.runtime.Composable
@@ -34,7 +36,7 @@ private fun WidgetForecast.windSteps() = listOf(3, 6, 9, 12).mapNotNull { hours.
 @Composable
 private fun SmallArrow(fromDeg: Double?, size: androidx.compose.ui.unit.Dp) {
     if (fromDeg == null) return
-    Image(ImageProvider(WidgetArt.arrow(fromDeg, (size.value * density).roundToInt())), contentDescription = "From ${compass(fromDeg)}",
+    Image(ImageProvider(WidgetArt.arrow(fromDeg, (size.value * density).roundToInt())), contentDescription = t("From %s", compass(fromDeg)),
         modifier = GlanceModifier.size(size))
 }
 
@@ -46,7 +48,7 @@ class WindCircleWidget : BetterWeatherWidget() {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
                 SmallArrow(f.windFromNow, 16.dp)
                 T(kmh(f.windNow), 20.sp, thin = true)
-                T(f.gustNow?.let { "${Fmt.windUnit} · gust ${kmh(it)}" } ?: Fmt.windUnit, 8.sp, muted = true)
+                T(f.gustNow?.let { "${Fmt.windUnit} · " + t("gust %s", kmh(it)) } ?: Fmt.windUnit, 8.sp, muted = true)
             }
         }
     }
@@ -60,18 +62,18 @@ class WindDialWidget : BetterWeatherWidget() {
         Frame(bg, f.sky, WidgetShape.ROUNDED, padding = 12.dp) {
             Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    T("Wind", 13.sp, FontWeight.Medium)
+                    T(t("Wind"), 13.sp, FontWeight.Medium)
                     Spacer(GlanceModifier.defaultWeight())
-                    f.windFromNow?.let { T("from ${compass(it)}", 11.sp, muted = true) }
+                    f.windFromNow?.let { T(t("from %s", compass(it)), 11.sp, muted = true) }
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(ImageProvider(WidgetArt.windDial((dial.value * density).roundToInt(), f.windFromNow, density)),
-                        contentDescription = "Compass", modifier = GlanceModifier.size(dial))
+                        contentDescription = t("Compass"), modifier = GlanceModifier.size(dial))
                     Spacer(GlanceModifier.width(6.dp))
                     Column {
                         T(kmh(f.windNow), 34.sp, thin = true)
                         T(Fmt.windUnit, 11.sp, muted = true)
-                        f.gustNow?.let { T("gusts ${kmh(it)}", 11.sp, muted = true) }
+                        f.gustNow?.let { T(t("gusts %s", kmh(it)), 11.sp, muted = true) }
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())
@@ -102,7 +104,7 @@ class WindStripWidget : BetterWeatherWidget() {
                         T(kmh(f.windNow), 28.sp, thin = true)
                         T(" ${Fmt.windUnit}", 12.sp, muted = true)
                     }
-                    T(listOfNotNull(f.gustNow?.let { "gusts ${kmh(it)}" }, f.windFromNow?.let { "from ${compass(it)}" }).joinToString(" · "), 11.sp, muted = true)
+                    T(listOfNotNull(f.gustNow?.let { t("gusts %s", kmh(it)) }, f.windFromNow?.let { t("from %s", compass(it)) }).joinToString(" · "), 11.sp, muted = true)
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 f.windSteps().forEach { h ->

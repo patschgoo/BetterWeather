@@ -1,5 +1,7 @@
 package app.betterweather.map
 
+import app.betterweather.settings.t
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.betterweather.core.data.maps.ForecastGridClient
@@ -109,7 +111,7 @@ class MapViewModel @Inject constructor(
             )
             next.copy(
                 index = MapSteps.nearest(next.steps, shownTime),
-                error = if (next.radar == null && next.grid == null) "Map data could not be loaded. Check the connection and try again." else null,
+                error = if (next.radar == null && next.grid == null) t("Map data could not be loaded. Check the connection and try again.") else null,
             )
         }
     }

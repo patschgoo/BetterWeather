@@ -59,4 +59,22 @@ class NoteRulesTest {
         assertEquals(NoteKind.MORNING, n.kind)
         assertTrue(n.title, n.title.isNotEmpty())
     }
+
+    @Test fun alarmComesJustAfterTheSetTime() {
+        val berlin = java.time.ZoneId.of("Europe/Berlin")
+        fun ms(d: Int, h: Int, m: Int) = java.time.ZonedDateTime.of(2026, 12, d, h, m, 0, 0, berlin).toInstant().toEpochMilli()
+        assertEquals(ms(16, 7, 1), Notes.nextAlarm(ms(16, 6, 0), 7 * 60, berlin))
+        assertEquals(ms(17, 7, 1), Notes.nextAlarm(ms(16, 7, 1), 7 * 60, berlin))
+        assertEquals(ms(16, 20, 1), Notes.nextAlarm(ms(16, 7, 30), 20 * 60, berlin))
+    }
+
+    @Test fun noteTimesFollowThePhoneNotThePlace() {
+        // 07:10 on the phone (Berlin) is 06:10 in Lisbon: the morning note still comes at the phone's 07:00.
+        val phone = zone
+        val lisbon = java.time.ZoneId.of("Europe/Lisbon")
+        val morning = java.time.Instant.ofEpochSecond(at(13, 10)).atZone(phone)
+        assertEquals(7, morning.hour)
+        val notes = NoteRules.decide("Munich", forecasts, at(13, 10), lisbon, NoteSettings(morning = true), NoteMemory(), phone)
+        assertTrue(notes.any { it.kind == NoteKind.MORNING })
+    }
 }

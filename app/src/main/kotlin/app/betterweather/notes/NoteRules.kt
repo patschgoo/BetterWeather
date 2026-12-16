@@ -1,5 +1,7 @@
 package app.betterweather.notes
 
+import app.betterweather.settings.t
+
 import app.betterweather.compare.FlagText
 import app.betterweather.core.consensus.Consensus
 import app.betterweather.core.consensus.DisagreementKind
@@ -33,12 +35,14 @@ object NoteRules {
     const val STRONG_WIND_MS = 50 / 3.6
     const val RAIN_DAY_MM = 1.0
 
-    fun decide(place: String, forecasts: List<SourceForecast>, now: Long, zone: ZoneId, settings: NoteSettings, memory: NoteMemory): List<Note> {
+    /** [zone] is the place's time zone; [phoneZone] the phone's, which the set note times are in. */
+    fun decide(place: String, forecasts: List<SourceForecast>, now: Long, zone: ZoneId, settings: NoteSettings, memory: NoteMemory,
+               phoneZone: ZoneId = zone): List<Note> {
         if (forecasts.isEmpty() || settings.onCount == 0) return emptyList()
         val f = WidgetForecastBuilder.build(place, forecasts, now, zone)
         val local = Instant.ofEpochSecond(now).atZone(zone)
         val today = local.toLocalDate()
-        val minute = local.hour * 60 + local.minute
+        val minute = Instant.ofEpochSecond(now).atZone(phoneZone).let { it.hour * 60 + it.minute }
         val consensus = Consensus()
         val days by lazy { consensus.daily(forecasts, zone) }
         val flags by lazy { consensus.disagreements(days.filter { !it.date.isBefore(today) }, today) }
@@ -47,7 +51,7 @@ object NoteRules {
         val notes = mutableListOf<Note>()
 
         if (settings.statusBar) notes += Note(NoteKind.STATUS, "${Fmt.temp(f.tempNow)} $place",
-            "${WidgetArt.describe(f.conditionNow)} · ${Fmt.temp(f.highToday)} / ${Fmt.temp(f.lowToday)} · ${f.agreeNow}/${f.sourceCount} agree",
+            "${WidgetArt.describe(f.conditionNow)} · ${Fmt.temp(f.highToday)} / ${Fmt.temp(f.lowToday)} · ${t("%s/%s agree", f.agreeNow, f.sourceCount)}",
             "status", f.tempNow)
 
         val start = f.rainStart
@@ -56,8 +60,8 @@ object NoteRules {
             if (memory.rainKey != key) {
                 val end = f.rainEnd ?: (start + 3600)
                 val amount = f.hours.filter { it.time in start until end }.sumOf { it.rainMedian }
-                notes += Note(NoteKind.RAIN_SOON, "Rain from ${Fmt.time(start, zone)}",
-                    "${f.rainSources} of ${f.sourceCount} sources agree · about ${Fmt.rain(amount)}", key)
+                notes += Note(NoteKind.RAIN_SOON, t("Rain from %s", Fmt.time(start, zone)),
+                    t("%s of %s sources agree", f.rainSources, f.sourceCount) + " · " + t("about %s", Fmt.rain(amount)), key)
             }
         }
 
@@ -66,7 +70,7 @@ object NoteRules {
             val flag = flags.firstOrNull { it.date == tomorrow && it.kind == DisagreementKind.RAIN }
             val day = days.firstOrNull { it.date == tomorrow }
             // The key is today's date either way, so the evening is checked once.
-            notes += if (flag != null && day != null) Note(NoteKind.EVENING, "Sources disagree about tomorrow's rain",
+            notes += if (flag != null && day != null) Note(NoteKind.EVENING, t("Sources disagree about tomorrow's rain"),
                 FlagText.detail(flag, day, name), "evening:$today")
             else Note(NoteKind.EVENING, "", "", "evening:$today")
         }
@@ -85,15 +89,15 @@ object NoteRules {
         if (day == null) return null
         val reasons = buildList {
             val low = day.low?.median
-            if (low != null && low <= 0.0) add("Frost (low ${Fmt.temp(low)})")
+            if (low != null && low <= 0.0) add(t("frost (low %s)", Fmt.temp(low)))
             val rain = day.rain?.median
-            if (rain != null && rain >= RAIN_DAY_MM) add(f.rainStart?.let { "Rain from ${Fmt.time(it, zone)}" } ?: "Rain, about ${Fmt.rain(rain)}")
+            if (rain != null && rain >= RAIN_DAY_MM) add(f.rainStart?.let { t("rain from %s", Fmt.time(it, zone)) } ?: t("rain, about %s", Fmt.rain(rain)))
             val wind = day.maxWind?.median
-            if (wind != null && wind >= STRONG_WIND_MS) add("Strong wind up to ${Fmt.wind(wind)}")
-            if (disagree) add("Sources disagree about today")
+            if (wind != null && wind >= STRONG_WIND_MS) add(t("strong wind up to %s", Fmt.wind(wind)))
+            if (disagree) add(t("sources disagree about today"))
         }
         if (reasons.isEmpty()) return null
-        val title = reasons.joinToString(", ").let { it.first() + it.substring(1).replace("Rain", "rain").replace("Strong", "strong").replace("Sources", "sources") }
-        return Note(NoteKind.MORNING, title, "High ${Fmt.temp(day.high?.median)} · low ${Fmt.temp(day.low?.median)} · ${f.agreeNow}/${f.sourceCount} agree", "morning:$today")
+        val title = reasons.joinToString(", ").replaceFirstChar { it.uppercase(Fmt.locale) }
+        return Note(NoteKind.MORNING, title, t("High %s · low %s", Fmt.temp(day.high?.median), Fmt.temp(day.low?.median)) + " · " + t("%s/%s agree", f.agreeNow, f.sourceCount), "morning:$today")
     }
 }

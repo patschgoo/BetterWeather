@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Αλλάξτε το μέγεθος: κύκλος, χάπι, τετράγωνο, λωρίδα βροχής, η μέρα με μια ματιά, μετά η πλήρης επισκόπηση</string>
+    <string name="widget_clock_description">Αλλάξτε το μέγεθος: γραμμή ρολογιού, μπάρα ρολογιού, μετά ρολόι και εβδομάδα (γυαλί, διάφανο ή βροχή)</string>
+    <string name="widget_radar_description">Ραντάρ βροχής, ανανεώνεται κάθε 15 λεπτά· πιο φαρδύ προσθέτει ώρες ή τρεις εικόνες</string>
+    <string name="widget_wind_description">Αλλάξτε το μέγεθος: κύκλος ανέμου, πυξίδα, μετά λωρίδα ανέμου</string>
+    <string name="widget_places_description">Η θέση σας και τα μέρη σας δίπλα-δίπλα (4 × 1)</string>
+    <string name="label_widget_place">Μέρος widget</string>
+    <string name="label_widget_settings">Ρυθμίσεις widget</string>
+    <string name="label_weather">Καιρός</string>
+    <string name="label_clock">Ρολόι</string>
+    <string name="label_radar">Ραντάρ βροχής</string>
+    <string name="label_wind">Άνεμος</string>
+    <string name="label_places">Μέρη</string>
+</resources>

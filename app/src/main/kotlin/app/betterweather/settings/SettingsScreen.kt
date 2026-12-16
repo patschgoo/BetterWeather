@@ -109,14 +109,14 @@ fun SettingsRoute() {
         val after = AppSettings.current
         if (after.refreshMinutes != before.refreshMinutes) WidgetRefresh.reschedule(context)
         if (after.appIcon != before.appIcon) AppIcon.apply(context, after.appIcon)
-        if (after.notes != before.notes || (after.notes.onCount > 0 && (after.temperature != before.temperature || after.sourcesOff != before.sourcesOff))) {
+        if (after.notes != before.notes || (after.notes.onCount > 0 && (after.temperature != before.temperature || after.sourcesOff != before.sourcesOff || after.language != before.language))) {
             app.betterweather.notes.Notes.sync(context)
             if (after.notes.onCount > before.notes.onCount && !app.betterweather.notes.Notes.allowed(context) && android.os.Build.VERSION.SDK_INT >= 33) {
                 askNotes.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        val widgetsShow = listOf(after.temperature, after.wind, after.rain, after.clock24, after.sourcesOff, after.widgetBackground)
-        if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground)) {
+        val widgetsShow = listOf(after.temperature, after.wind, after.rain, after.clock24, after.sourcesOff, after.widgetBackground, after.language)
+        if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground, before.language)) {
             scope.launch { runCatching { WidgetRefresh.updateAll(context.applicationContext) } }
         }
     }, onOpenLink = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
@@ -157,7 +157,7 @@ fun SettingsScreen(
 @Composable
 private fun Group(title: String?, content: @Composable () -> Unit) {
     Column {
-        if (title != null) Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, letterSpacing = 0.8.sp,
+        if (title != null) Text(t(title).uppercase(Fmt.locale), style = MaterialTheme.typography.labelMedium, letterSpacing = 0.8.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
         else Spacer(Modifier.height(14.dp))
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
@@ -174,8 +174,8 @@ private fun Row2(title: String, sub: String? = null, onClick: (() -> Unit)? = nu
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(title), style = MaterialTheme.typography.bodyLarge)
+            if (sub != null) Text(t(sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         trailing()
     }
@@ -191,8 +191,8 @@ private fun Value(text: String) = Text(text, style = MaterialTheme.typography.bo
 private fun Title(text: String, onBack: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = if (onBack == null) 20.dp else 4.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-        Text(text, style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge)
+        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back")) }
+        Text(t(text), style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -217,15 +217,18 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
                 Group("Look") {
                     ThemeCircles(values.theme) { t -> onChange { it.copy(theme = t) } }
                     AppIcons(values.appIcon) { k -> onChange { it.copy(appIcon = k) } }
+                    Row2("Language", onClick = { dialog = "language" }) {
+                        Value(if (values.language == "en") Lang.EN.label else t("Phone language (%s)", I18n.phone().label))
+                    }
                 }
             }
             item { Group("Widgets") { WidgetDefaults(values, onChange) } }
             item {
                 Group("Notifications") {
                     val n = values.notes
-                    val names = listOfNotNull("status bar".takeIf { n.statusBar }, "rain heads-up".takeIf { n.rainSoon },
-                        "evening note".takeIf { n.eveningDisagree }, "morning note".takeIf { n.morning })
-                    Row2("${n.onCount} of 4 on", if (names.isEmpty()) "All off" else names.joinToString(", ").replaceFirstChar { it.uppercase() },
+                    val names = listOfNotNull(t("status bar").takeIf { n.statusBar }, t("rain heads-up").takeIf { n.rainSoon },
+                        t("evening note").takeIf { n.eveningDisagree }, t("morning note").takeIf { n.morning })
+                    Row2(t("%s of 4 on", n.onCount), if (names.isEmpty()) t("All off") else names.joinToString(", ").replaceFirstChar { it.uppercase(Fmt.locale) },
                         onClick = { onPage(SettingsPage.NOTIFICATIONS) }) { Chevron() }
                 }
             }
@@ -234,20 +237,20 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
                     Row2("Temperature", onClick = { dialog = "temperature" }) { Value(if (values.temperature == TemperatureUnit.CELSIUS) "°C" else "°F") }
                     Row2("Wind", onClick = { dialog = "wind" }) { Value(Fmt.windUnit) }
                     Row2("Rain", onClick = { dialog = "rain" }) { Value(Fmt.rainUnit) }
-                    Row2("Time", onClick = { dialog = "time" }) { Value(if (values.clock24) "24-hour" else "12-hour") }
+                    Row2("Time", onClick = { dialog = "time" }) { Value(if (values.clock24) t("24-hour") else t("12-hour")) }
                 }
             }
             item {
                 Group("Sources") {
                     val on = SOURCES.count { it.first !in values.sourcesOff }
-                    Row2("$on of ${SOURCES.size} sources on", "The consensus uses the sources that are on",
+                    Row2(t("%s of %s sources on", on, SOURCES.size), "The consensus uses the sources that are on",
                         onClick = { onPage(SettingsPage.SOURCES) }) { Chevron() }
                 }
             }
             item { Group("App updates") { updates() } }
             item {
                 Group(null) {
-                    Row2("About and privacy", "No ads, no trackers · version $version", onClick = { onPage(SettingsPage.ABOUT) }) { Chevron() }
+                    Row2("About and privacy", t("No ads, no trackers · version %s", version), onClick = { onPage(SettingsPage.ABOUT) }) { Chevron() }
                 }
             }
         }
@@ -260,6 +263,8 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
             { dialog = null }) { u -> onChange { it.copy(wind = u) } }
         "rain" -> Choice("Rain", listOf("Millimetres (mm)" to PrecipitationUnit.MILLIMETRES, "Inches (in)" to PrecipitationUnit.INCHES), values.rain,
             { dialog = null }) { u -> onChange { it.copy(rain = u) } }
+        "language" -> Choice("Language", listOf(t("Phone language (%s)", I18n.phone().label) to "phone", Lang.EN.label to "en"), values.language,
+            { dialog = null }) { l -> onChange { it.copy(language = l) } }
         "time" -> Choice("Time", listOf("24-hour (14:30)" to true, "12-hour (2:30 PM)" to false), values.clock24,
             { dialog = null }) { u -> onChange { it.copy(clock24 = u) } }
     }
@@ -269,8 +274,8 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
 private fun <T> Choice(title: String, options: List<Pair<String, T>>, current: T, onDismiss: () -> Unit, onPick: (T) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        title = { Text(title) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+        title = { Text(t(title)) },
         text = {
             Column {
                 options.forEach { (label, value) ->
@@ -278,7 +283,7 @@ private fun <T> Choice(title: String, options: List<Pair<String, T>>, current: T
                         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = value == current, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                        Text(t(label), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -305,7 +310,7 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
             val selected = s.choice == current
             Column(
                 Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onPick(s.choice) }
-                    .semantics { contentDescription = "${s.label} look" },
+                    .semantics { contentDescription = t("%s look", t(s.label)) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val ring = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
@@ -321,7 +326,7 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(s.label, fontSize = 11.sp, maxLines = 1, fontWeight = if (selected) FontWeight.Medium else null,
+                Text(t(s.label), fontSize = 11.sp, maxLines = 1, fontWeight = if (selected) FontWeight.Medium else null,
                     color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -331,33 +336,33 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
 /** Look: the launcher icon, three to pick from. */
 @Composable
 private fun AppIcons(current: String, onPick: (String) -> Unit) {
-    Text("App icon", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Text(t("App icon"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 8.dp))
     val night = Brush.linearGradient(listOf(Color(0xFF2A3762), Color(0xFF0D1220)))
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AppIcon.CHOICES.forEach { c ->
             val selected = c.key == current
             Column(Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onPick(c.key) }
-                .semantics { contentDescription = "${c.label} app icon" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                .semantics { contentDescription = t("%s app icon", t(c.label)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(night)
                     .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)) {
                     // Adaptive-icon foreground is 108 units with the visible circle in the middle 72: draw it 1.5x larger, centred.
                     Image(painterResource(c.foreground), null, Modifier.requiredSize(78.dp).align(Alignment.Center))
                 }
-                Text((if (selected) "✓ " else "") + c.label, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                Text((if (selected) "✓ " else "") + t(c.label), style = MaterialTheme.typography.labelMedium, maxLines = 1,
                     modifier = Modifier.padding(top = 4.dp),
                     color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    Text("Some phones close the app for a moment when the icon changes.", style = MaterialTheme.typography.bodySmall,
+    Text(t("Some phones close the app for a moment when the icon changes."), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
 }
 
 /** Widgets: small previews of the three backgrounds, and how often widgets update. */
 @Composable
 private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
-    Text("Background for widgets (each can still pick its own)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Text(t("Background for widgets (each can still pick its own)"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 8.dp))
     val checker = Brush.linearGradient(listOf(Color(0xFF4A5260), Color(0xFF2E343D), Color(0xFF4A5260), Color(0xFF2E343D)), Offset.Zero, Offset(60f, 60f),
         tileMode = androidx.compose.ui.graphics.TileMode.Repeated)
@@ -379,13 +384,13 @@ private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -
                         Image(painterResource(WidgetArt.icon(Condition.PARTLY_CLOUDY, false)), null, Modifier.size(24.dp))
                     }
                 }
-                Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp),
+                Text((if (selected) "✓ " else "") + t(label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp),
                     color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Update every", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(t("Update every"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         val steps = listOf(15 to "15 min", 30 to "30 min", 60 to "1 h")
         SingleChoiceSegmentedButtonRow {
             steps.forEachIndexed { i, (m, label) ->
@@ -394,7 +399,7 @@ private fun WidgetDefaults(values: SettingsValues, onChange: ((SettingsValues) -
             }
         }
     }
-    Text("Drag a widget's edges to resize it: it switches to the design made for that size. Long-press it, then the pencil, to pick its place and, where a size has several, its look.",
+    Text(t("Drag a widget's edges to resize it: it switches to the design made for that size. Long-press it, then the pencil, to pick its place and, where a size has several, its look."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp))
 }
@@ -411,28 +416,28 @@ private fun NotificationsPage(values: SettingsValues, onChange: ((SettingsValues
     }
     Group(null) {
         NoteRow("Temperature in the status bar", "Silent, always there, also on the lock screen", n.statusBar, null, null,
-            "${Fmt.temp(2.0)} Munich", "Partly cloudy · ${Fmt.temp(5.0)} / ${Fmt.temp(1.0)} · 9/9 agree") { v -> setNotes { it.copy(statusBar = v) } }
+            "${Fmt.temp(2.0)} ${t("Munich")}", "${t("Partly cloudy")} · ${Fmt.temp(5.0)} / ${Fmt.temp(1.0)} · ${t("%s/%s agree", 9, 9)}") { v -> setNotes { it.copy(statusBar = v) } }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         NoteRow("Rain heads-up", "About an hour before rain, when most sources agree", n.rainSoon, null, null,
-            "Rain from ${Fmt.clock(4 * 60 + 15)}", "8 of 9 sources agree · about ${Fmt.rain(2.0)}") { v -> setNotes { it.copy(rainSoon = v) } }
+            t("Rain from %s", Fmt.clock(4 * 60 + 15)), t("%s of %s sources agree", 8, 9) + " · " + t("about %s", Fmt.rain(2.0))) { v -> setNotes { it.copy(rainSoon = v) } }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         NoteRow("Evening note when sources disagree", "About tomorrow's rain", n.eveningDisagree, Fmt.clock(n.eveningAt),
             { pickTime(n.eveningAt) { t -> setNotes { it.copy(eveningAt = t) } } },
-            "Sources disagree about tomorrow", "Rain ${Fmt.rainValue(2.0)}–${Fmt.rain(9.0)} depending on the model") { v -> setNotes { it.copy(eveningDisagree = v) } }
+            t("Sources disagree about tomorrow"), t("Rain %s depending on the model", "${Fmt.rainValue(2.0)}–${Fmt.rain(9.0)}")) { v -> setNotes { it.copy(eveningDisagree = v) } }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         NoteRow("Morning note on days that need it", "Rain, frost, strong wind or a big disagreement", n.morning, Fmt.clock(n.morningAt),
             { pickTime(n.morningAt) { t -> setNotes { it.copy(morningAt = t) } } },
-            "Frost tonight, rain from ${Fmt.clock(10 * 60)}", "${Fmt.temp(-3.0)} at ${Fmt.clock(6 * 60)} · 8/9 agree") { v -> setNotes { it.copy(morning = v) } }
+            t("Frost tonight, rain from %s", Fmt.clock(10 * 60)), t("%s at %s", Fmt.temp(-3.0), Fmt.clock(6 * 60)) + " · " + t("%s/%s agree", 8, 9)) { v -> setNotes { it.copy(morning = v) } }
     }
     if (n.onCount > 0 && !app.betterweather.notes.Notes.allowed(context)) {
-        Text("Notifications are blocked for BetterWeather. Tap here to allow them in the phone's settings.",
+        Text(t("Notifications are blocked for BetterWeather. Tap here to allow them in the phone's settings."),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.clickable(role = Role.Button) {
                 runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }.padding(12.dp))
     }
-    Text("All start off. Tap a time to change it.", style = MaterialTheme.typography.bodySmall,
+    Text(t("All start off. Tap a time to change it."), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
 }
 
@@ -444,15 +449,15 @@ private fun NoteRow(
     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(t(title), style = MaterialTheme.typography.bodyLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+                    Text(t(line), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
                     if (time != null && onTime != null) Text(" · $time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Change the time", onClick = onTime))
+                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = t("Change the time"), onClick = onTime))
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Switch(checked = on, onCheckedChange = onSwitch, modifier = Modifier.semantics { contentDescription = title })
+            Switch(checked = on, onCheckedChange = onSwitch, modifier = Modifier.semantics { contentDescription = t(title) })
         }
         if (on) Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -473,7 +478,7 @@ private fun NoteRow(
 private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
     val dark = LocalDarkTheme.current
     val onCount = SOURCES.count { it.first !in values.sourcesOff }
-    Text("The consensus (the median and how many agree) uses the sources that are on. At least one stays on.",
+    Text(t("The consensus (the median and how many agree) uses the sources that are on. At least one stays on."),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
     Group(null) {
         SOURCES.forEach { (id, name) ->
@@ -483,7 +488,7 @@ private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> S
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge)
-                    if (id == "bright-sky") Text("Only for places in and near Germany", style = MaterialTheme.typography.bodySmall,
+                    if (id == "bright-sky") Text(t("Only for places in and near Germany"), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = on, enabled = !on || onCount > 1, modifier = Modifier.semantics { contentDescription = name },
@@ -498,15 +503,15 @@ private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> S
 @Composable
 private fun AboutPage(version: String, onOpenLink: (String) -> Unit) {
     Group(null) {
-        Text("No ads, no trackers, no account. Your places and settings stay on this phone; only rounded coordinates (about 1 km) go to the weather services.",
+        Text(t("No ads, no trackers, no account. Your places and settings stay on this phone; only rounded coordinates (about 1 km) go to the weather services."),
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
     }
     Group("Data sources and licences") {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA.", style = MaterialTheme.typography.bodySmall)
-            Text("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0.", style = MaterialTheme.typography.bodySmall)
-            Text("Bright Sky: data and rain radar from Deutscher Wetterdienst (DWD) via brightsky.dev.", style = MaterialTheme.typography.bodySmall)
-            Text("Maps: OpenFreeMap, © OpenStreetMap contributors. Place search: Open-Meteo geocoding (GeoNames).", style = MaterialTheme.typography.bodySmall)
+            Text(t("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA."), style = MaterialTheme.typography.bodySmall)
+            Text(t("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0."), style = MaterialTheme.typography.bodySmall)
+            Text(t("Bright Sky: data and rain radar from Deutscher Wetterdienst (DWD) via brightsky.dev."), style = MaterialTheme.typography.bodySmall)
+            Text(t("Maps: OpenFreeMap, © OpenStreetMap contributors. Place search: Open-Meteo geocoding (GeoNames)."), style = MaterialTheme.typography.bodySmall)
         }
     }
     Group(null) {

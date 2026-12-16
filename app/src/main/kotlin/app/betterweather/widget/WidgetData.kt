@@ -15,7 +15,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import java.time.ZoneId
+import app.betterweather.core.model.placeZone
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -24,6 +24,7 @@ interface WidgetEntryPoint {
     fun radarClient(): app.betterweather.core.data.maps.RadarClient
     fun gridClient(): app.betterweather.core.data.maps.ForecastGridClient
     fun reverseGeocoder(): app.betterweather.core.data.maps.ReverseGeocoder
+    fun warningClient(): app.betterweather.core.data.warnings.WarningClient
 }
 
 /** Where the widgets get their forecast. Uses the shared 30-minute cache, so many widgets cost one download. */
@@ -40,12 +41,14 @@ object WidgetData {
         overrideByPlace?.let { m -> return m[p.location.name]?.let { it.copy(followsYou = it.followsYou || p.followsYou) } }
         override?.let { return it.copy(followsYou = it.followsYou || p.followsYou) }
         return runCatching {
-            val repo = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java).forecastRepository()
-            val bundle = repo.load(p.location, forceRefresh = forceRefresh)
+            val entry = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
+            val bundle = entry.forecastRepository().load(p.location, forceRefresh = forceRefresh)
+            val warned = runCatching { entry.warningClient().warnings(p.location.latitude, p.location.longitude, p.location.countryCode).isNotEmpty() }
+                .getOrDefault(false)
             val forecasts = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (forecasts.isEmpty()) null
-            else WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
-                .copy(followsYou = p.followsYou)
+            else WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, bundle.forecasts.placeZone(), where = p.location)
+                .copy(followsYou = p.followsYou, warning = warned)
         }.getOrNull()
     }
 

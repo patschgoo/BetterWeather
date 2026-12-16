@@ -56,9 +56,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by app.betterweather.settings.AppSettings.state.collectAsState()
-            BetterWeatherTheme(settings.theme) {
-                App()
-                app.betterweather.update.UpdateSheet()
+            // Right-to-left for Arabic, Hebrew and Persian, left-to-right when English is picked on such a phone.
+            val direction = if (app.betterweather.settings.I18n.lang.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) {
+                BetterWeatherTheme(settings.theme) {
+                    App()
+                    app.betterweather.update.UpdateSheet()
+                }
             }
         }
     }
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (app.betterweather.settings.AppSettings.current.notes.onCount > 0) app.betterweather.notes.Notes.sync(this)
+        runCatching { WidgetRefresh.reschedule(this) }
         lifecycleScope.launch { app.betterweather.update.Updater.checkDaily(this@MainActivity) }
         lifecycleScope.launch {
             val before = Places.here(this@MainActivity)
@@ -130,7 +135,7 @@ private fun App() {
             Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                     Tab.entries.forEach { t ->
-                        NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
+                        NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(app.betterweather.settings.t(t.label)) })
                     }
                 }
                 androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = true, compare, map, links) }
@@ -139,7 +144,7 @@ private fun App() {
             Scaffold(bottomBar = {
                 NavigationBar {
                     Tab.entries.forEach { t ->
-                        NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(t.label) })
+                        NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(app.betterweather.settings.t(t.label)) })
                     }
                 }
             }) { padding -> Box(Modifier.padding(padding)) { androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = false, compare, map, links) } } }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Đổi kích thước: vòng tròn, viên, ô vuông, dải mưa, cả ngày trong nháy mắt, rồi tổng quan đầy đủ</string>
+    <string name="widget_clock_description">Đổi kích thước: dòng đồng hồ, thanh đồng hồ, rồi đồng hồ và tuần (kính, trong suốt hoặc mưa)</string>
+    <string name="widget_radar_description">Radar mưa, làm mới mỗi 15 phút; rộng hơn sẽ thêm thời gian hoặc ba hình</string>
+    <string name="widget_wind_description">Đổi kích thước: vòng tròn gió, la bàn, rồi dải gió</string>
+    <string name="widget_places_description">Nơi bạn đang ở và các địa điểm của bạn cạnh nhau (4 × 1)</string>
+    <string name="label_widget_place">Địa điểm của tiện ích</string>
+    <string name="label_widget_settings">Cài đặt tiện ích</string>
+    <string name="label_weather">Thời tiết</string>
+    <string name="label_clock">Đồng hồ</string>
+    <string name="label_radar">Radar mưa</string>
+    <string name="label_wind">Gió</string>
+    <string name="label_places">Địa điểm</string>
+</resources>

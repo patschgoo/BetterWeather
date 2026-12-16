@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Ridimensionalo: cerchio, pillola, quadrato, striscia pioggia, la giornata in breve, poi la panoramica completa</string>
+    <string name="widget_clock_description">Ridimensionalo: riga orologio, barra orologio, poi orologio e settimana (vetro, trasparente o pioggia)</string>
+    <string name="widget_radar_description">Radar pioggia, aggiornato ogni 15 minuti; più largo aggiunge orari o tre immagini</string>
+    <string name="widget_wind_description">Ridimensionalo: cerchio vento, bussola, poi striscia vento</string>
+    <string name="widget_places_description">La tua posizione e i tuoi luoghi affiancati (4 × 1)</string>
+    <string name="label_widget_place">Luogo del widget</string>
+    <string name="label_widget_settings">Impostazioni widget</string>
+    <string name="label_weather">Meteo</string>
+    <string name="label_clock">Orologio</string>
+    <string name="label_radar">Radar pioggia</string>
+    <string name="label_wind">Vento</string>
+    <string name="label_places">Luoghi</string>
+</resources>

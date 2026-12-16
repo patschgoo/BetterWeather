@@ -1,5 +1,7 @@
 package app.betterweather.compare.charts
 
+import app.betterweather.settings.t
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -111,7 +113,7 @@ fun HeatStrip(
             y0 += rh
         }
         if (showMedian) {
-            row("Median", data.consensus.map { it?.median }, bold = true, strong = true)
+            row(t("Median"), data.consensus.map { it?.median }, bold = true, strong = true)
             if (showSources) {
                 y0 += medianGap.toPx()
                 drawLine(scheme.outlineVariant, Offset(labelW, y0 - medianGap.toPx() / 2), Offset(size.width, y0 - medianGap.toPx() / 2), 1f)

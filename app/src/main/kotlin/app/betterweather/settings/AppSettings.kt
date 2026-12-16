@@ -45,6 +45,8 @@ data class SettingsValues(
     /** Look for a new version once a day when the app opens. */
     val updateCheck: Boolean = true,
     val notes: NoteSettings = NoteSettings(),
+    /** "phone": the phone's language (German, French or English); "en": always English. */
+    val language: String = "phone",
 )
 
 object AppSettings {
@@ -78,7 +80,9 @@ object AppSettings {
             appIcon = p.getString("app_icon", "lines") ?: "lines",
             updateCheck = p.getBoolean("update_check", true),
             notes = notes,
+            language = p.getString("language", "phone") ?: "phone",
         )
+        I18n.follow(current.language)
     }
 
     /** Saves a change and tells open screens. Only values that differ from before are written. */
@@ -87,6 +91,7 @@ object AppSettings {
         val after = change(before)
         if (after == before) return
         _state.value = after
+        I18n.follow(after.language)
         val e = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
         if (after.theme != before.theme) e.putString("theme", after.theme.name)
         if (after.temperature != before.temperature) e.putString("temperature", after.temperature.name)
@@ -98,6 +103,7 @@ object AppSettings {
         if (after.refreshMinutes != before.refreshMinutes) e.putInt("refresh_minutes", after.refreshMinutes)
         if (after.appIcon != before.appIcon) e.putString("app_icon", after.appIcon)
         if (after.updateCheck != before.updateCheck) e.putBoolean("update_check", after.updateCheck)
+        if (after.language != before.language) e.putString("language", after.language)
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)
@@ -105,7 +111,7 @@ object AppSettings {
     }
 
     /** For tests: start from given values without touching storage. */
-    fun setForTest(values: SettingsValues) { _state.value = values }
+    fun setForTest(values: SettingsValues) { _state.value = values; I18n.follow(values.language) }
 
     /** The forecasts the consensus should use: those from sources that are on. */
     fun keep(forecasts: List<SourceForecast>): List<SourceForecast> {
@@ -118,6 +124,12 @@ object AppSettings {
 /** Shows numbers and times in the person's units. Maths stays in °C, m/s and mm. */
 object Fmt {
     private val s get() = AppSettings.current
+
+    /** Language and region for dates, weekdays and numbers: the phone's, or English when the app shows English. */
+    val locale: Locale get() = I18n.now.let { l ->
+        val phone = Locale.getDefault()
+        if (Lang.of(phone) == l) phone else Locale.forLanguageTag(l.tag)
+    }
 
     fun tempValue(celsius: Double): Double = Units.temperature(celsius, s.temperature)
     fun temp(celsius: Double?): String = celsius?.let { "${tempValue(it).roundToInt()}°" } ?: "–"
@@ -136,17 +148,17 @@ object Fmt {
     val rainUnit: String get() = if (s.rain == PrecipitationUnit.INCHES) "in" else "mm"
     /** Rain amount without the unit: one decimal in mm, two in inches. */
     fun rainValue(mm: Double): String =
-        if (s.rain == PrecipitationUnit.INCHES) "%.2f".format(Locale.getDefault(), Units.precipitation(mm, s.rain))
-        else "%.1f".format(Locale.getDefault(), mm)
+        if (s.rain == PrecipitationUnit.INCHES) "%.2f".format(locale, Units.precipitation(mm, s.rain))
+        else "%.1f".format(locale, mm)
     fun rain(mm: Double?): String = mm?.let { "${rainValue(it)} $rainUnit" } ?: "–"
 
     fun time(epochSeconds: Long, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", Locale.getDefault()).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
+        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", locale).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
     fun time(t: java.time.temporal.TemporalAccessor): String =
-        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", Locale.getDefault()).format(t)
+        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", locale).format(t)
     /** Just the hour, for hour tiles and chart axes: "14" or "2 PM". */
     fun hour(epochSeconds: Long, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern(if (s.clock24) "HH" else "h a", Locale.getDefault()).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
+        DateTimeFormatter.ofPattern(if (s.clock24) "HH" else "h a", locale).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
     /** Minutes after midnight as a clock time. */
     fun clock(minutes: Int): String = time(java.time.LocalTime.of(minutes / 60, minutes % 60))
 }

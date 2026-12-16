@@ -1,5 +1,7 @@
 package app.betterweather.widget
 
+import app.betterweather.settings.t
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -62,7 +64,7 @@ class MultiPlaceWidget : BetterWeatherWidget() {
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (f.followsYou) {
-                                Image(ImageProvider(R.drawable.ic_here), contentDescription = "Where you are", modifier = GlanceModifier.size(10.dp))
+                                Image(ImageProvider(R.drawable.ic_here), contentDescription = t("Where you are"), modifier = GlanceModifier.size(10.dp))
                                 Spacer(GlanceModifier.width(3.dp))
                             }
                             T(f.place, 12.sp)
@@ -72,7 +74,7 @@ class MultiPlaceWidget : BetterWeatherWidget() {
                             Spacer(GlanceModifier.width(4.dp))
                             T(deg(f.tempNow), 24.sp, thin = true)
                         }
-                        T(f.rainStart?.let { "Rain ${clock(it, f)}" } ?: "Dry", 10.sp, muted = true)
+                        T(f.rainStart?.let { t("Rain %s", clock(it, f)) } ?: t("Dry"), 10.sp, muted = true)
                     }
                 }
             }

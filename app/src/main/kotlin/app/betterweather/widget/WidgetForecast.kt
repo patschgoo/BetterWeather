@@ -59,6 +59,8 @@ data class WidgetForecast(
     val followsYou: Boolean = false,
     /** The widget this copy is drawn for, so tapping its place name opens that widget's place menu. */
     val widgetId: Int = 0,
+    /** An official warning is in force or coming (DWD, Germany only): a small ⚠ after the place name. */
+    val warning: Boolean = false,
 ) {
     val windNow: Double? get() = hours.firstOrNull()?.windKmh
     val gustNow: Double? get() = hours.firstOrNull()?.gustKmh
@@ -97,6 +99,8 @@ object WidgetForecastBuilder {
         zone: ZoneId,
         updatedAt: Long = forecasts.maxOfOrNull { it.fetchedAt } ?: now,
         consensus: Consensus = Consensus(),
+        /** The place's coordinates, for real sunrise and sunset; without them night is 17:00 to 08:00. */
+        where: app.betterweather.core.model.Location? = null,
     ): WidgetForecast {
         val hourStart = now - Math.floorMod(now, 3600L)
         val byTime = forecasts.map { f -> f.hourly.associateBy { it.time } }
@@ -145,7 +149,7 @@ object WidgetForecastBuilder {
             sourceCount = forecasts.size,
             tempNow = tempMedian,
             conditionNow = conditionAt(at(hourStart), hours[0].rainMedian >= WET_MM),
-            nightNow = isNight(hourStart, zone),
+            nightNow = isNight(hourStart, zone, where),
             highToday = todayStats?.high?.median,
             lowToday = todayStats?.low?.median,
             agreeNow = agree,
@@ -153,14 +157,14 @@ object WidgetForecastBuilder {
             rainEnd = rainEnd,
             rainSources = next12.maxOfOrNull { it.wetSources } ?: 0,
             hours = hours,
-            parts = parts(hourStart, zone, ::at),
+            parts = parts(hourStart, zone, where, ::at),
             days = days,
             zone = zone,
         )
     }
 
     /** Night 00–06, morning 06–12, noon 12–18, evening 18–24; the next four, starting with the current one. */
-    private fun parts(hourStart: Long, zone: ZoneId, at: (Long) -> List<app.betterweather.core.model.HourlyPoint>): List<DayPart> {
+    private fun parts(hourStart: Long, zone: ZoneId, where: app.betterweather.core.model.Location?, at: (Long) -> List<app.betterweather.core.model.HourlyPoint>): List<DayPart> {
         val names = listOf("Night" to 3, "Morning" to 9, "Noon" to 14, "Evening" to 20)
         val local = Instant.ofEpochSecond(hourStart).atZone(zone)
         var index = local.hour / 6
@@ -171,7 +175,7 @@ object WidgetForecastBuilder {
             val pts = at(t)
             val temp = Stats.of(pts.mapNotNull { p -> p.temperatureC })
             val wet = (Stats.of(pts.mapNotNull { p -> p.precipitationMm })?.median ?: 0.0) >= WET_MM
-            val part = DayPart(name, t, temp?.median, conditionAt(pts, wet), isNight(t, zone))
+            val part = DayPart(name, t, temp?.median, conditionAt(pts, wet), isNight(t, zone, where))
             index += 1
             if (index == 4) { index = 0; date = date.plusDays(1) }
             part
@@ -195,8 +199,9 @@ object WidgetForecastBuilder {
         }
     }
 
-    /** Same fixed night hours as the Compare charts until sunrise and sunset are added. */
-    fun isNight(time: Long, zone: ZoneId): Boolean {
+    /** Night from real sunset to sunrise at [where]; without a place, fixed hours (17:00 to 08:00). */
+    fun isNight(time: Long, zone: ZoneId, where: app.betterweather.core.model.Location? = null): Boolean {
+        if (where != null) return app.betterweather.core.model.Sun.isNight(time, where.latitude, where.longitude)
         val h = Instant.ofEpochSecond(time).atZone(zone).hour
         return h >= 17 || h < 8
     }

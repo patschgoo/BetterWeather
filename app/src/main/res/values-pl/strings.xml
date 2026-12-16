@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Zmień rozmiar: koło, pigułka, kwadrat, pasek deszczu, dzień w skrócie, potem pełny przegląd</string>
+    <string name="widget_clock_description">Zmień rozmiar: linia zegara, pasek zegara, potem zegar i tydzień (szkło, przezroczysty lub deszcz)</string>
+    <string name="widget_radar_description">Radar opadów, odświeżany co 15 minut; szerszy dodaje godziny lub trzy obrazy</string>
+    <string name="widget_wind_description">Zmień rozmiar: koło wiatru, kompas, potem pasek wiatru</string>
+    <string name="widget_places_description">Twoja lokalizacja i miejsca obok siebie (4 × 1)</string>
+    <string name="label_widget_place">Miejsce widżetu</string>
+    <string name="label_widget_settings">Ustawienia widżetu</string>
+    <string name="label_weather">Pogoda</string>
+    <string name="label_clock">Zegar</string>
+    <string name="label_radar">Radar opadów</string>
+    <string name="label_wind">Wiatr</string>
+    <string name="label_places">Miejsca</string>
+</resources>

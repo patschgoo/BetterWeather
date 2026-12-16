@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.ZoneId
+import app.betterweather.core.model.placeZone
 import javax.inject.Inject
 
 /** A place in the list with its weather now (null until loaded or when every source failed). */
@@ -91,9 +91,10 @@ class PlacesViewModel @Inject constructor(
     }
 
     private suspend fun summary(l: Location): WidgetForecast? = runCatching {
-        val forecasts = app.betterweather.settings.AppSettings.keep(repository.load(l).forecasts)
+        val all = repository.load(l).forecasts
+        val forecasts = app.betterweather.settings.AppSettings.keep(all)
         if (forecasts.isEmpty()) null
-        else WidgetForecastBuilder.build(l.name, forecasts, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
+        else WidgetForecastBuilder.build(l.name, forecasts, System.currentTimeMillis() / 1000, all.placeZone(), where = l)
     }.getOrNull()
 
     /** Results appear as you type, after a short pause. */
