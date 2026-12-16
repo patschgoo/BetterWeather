@@ -145,8 +145,12 @@ private fun SkyCard(d: TodayData) {
 @Composable
 private fun Hours(d: TodayData, state: TodayUiState) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        // Hours, with sunrise and sunset as tiles of their own between them.
+        val entries: List<Any> = (d.hours + d.sunEvents).sortedBy { if (it is HourTile) it.time else (it as app.betterweather.core.model.Sun.Event).time }
         LazyRow(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
-            items(d.hours, key = { it.time }) { h ->
+            items(entries, key = { if (it is HourTile) "h${it.time}" else "s${(it as app.betterweather.core.model.Sun.Event).time}" }) { e ->
+                if (e is app.betterweather.core.model.Sun.Event) { SunTile(e, state); return@items }
+                val h = e as HourTile
                 Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val t = Instant.ofEpochSecond(h.time).atZone(state.zone)
                     Text(if (h == d.hours.first()) "Now" else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
@@ -199,6 +203,16 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 }
             }
         }
+    }
+}
+
+/** A sunrise or sunset between the hour tiles: its time, the sun or moon, and the word. */
+@Composable
+private fun SunTile(e: app.betterweather.core.model.Sun.Event, state: TodayUiState) {
+    Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(Fmt.time(e.time, state.zone), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Image(painterResource(WidgetArt.icon(app.betterweather.core.model.Condition.CLEAR, !e.sunrise)), null, Modifier.size(28.dp))
+        Text(if (e.sunrise) "Sunrise" else "Sunset", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

@@ -44,7 +44,7 @@ object WidgetData {
             val bundle = repo.load(p.location, forceRefresh = forceRefresh)
             val forecasts = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (forecasts.isEmpty()) null
-            else WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, bundle.forecasts.placeZone())
+            else WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, bundle.forecasts.placeZone(), where = p.location)
                 .copy(followsYou = p.followsYou)
         }.getOrNull()
     }

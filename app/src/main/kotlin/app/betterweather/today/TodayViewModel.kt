@@ -69,7 +69,7 @@ class TodayViewModel @Inject constructor(
                 it.copy(
                     loading = false,
                     zone = if (f.isEmpty()) it.zone else zone,
-                    data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, zone),
+                    data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, zone, where = s.location),
                     labels = f.associate { x -> x.sourceId to x.label },
                     error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
                 )

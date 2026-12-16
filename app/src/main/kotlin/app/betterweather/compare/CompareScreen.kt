@@ -173,7 +173,7 @@ private fun Charts(
     val labels = data.sources.associate { it.sourceId to SourceColors.shortName(it.sourceId, it.label) }
     val name = { id: String -> labels[id] ?: id }
     val daily = state.span == Span.DAYS_10
-    val axis = remember(data, state.zone) { TimeAxis(data.temperature.times, daily, state.zone) }
+    val axis = remember(data, state.zone) { TimeAxis(data.temperature.times, daily, state.zone, where = state.location) }
     val hp = if (landscape) 8.dp else 16.dp
     val tempFmt = { v: Double -> Fmt.temp(v) }
     var allRain by remember { mutableStateOf(false) }

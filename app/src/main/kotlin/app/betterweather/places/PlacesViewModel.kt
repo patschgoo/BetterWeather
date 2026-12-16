@@ -94,7 +94,7 @@ class PlacesViewModel @Inject constructor(
         val all = repository.load(l).forecasts
         val forecasts = app.betterweather.settings.AppSettings.keep(all)
         if (forecasts.isEmpty()) null
-        else WidgetForecastBuilder.build(l.name, forecasts, System.currentTimeMillis() / 1000, all.placeZone())
+        else WidgetForecastBuilder.build(l.name, forecasts, System.currentTimeMillis() / 1000, all.placeZone(), where = l)
     }.getOrNull()
 
     /** Results appear as you type, after a short pause. */
