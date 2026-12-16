@@ -87,10 +87,10 @@ internal val Muted = ColorProvider(Color(0xD9FFFFFF))
 internal val Amber = ColorProvider(Color(0xFFFFD58A))
 
 @Composable
-internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier) {
+internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null) {
     Text(
         text, modifier = modifier, maxLines = maxLines,
-        style = TextStyle(color = if (muted) Muted else Ink, fontSize = size, fontWeight = weight,
+        style = TextStyle(color = color ?: if (muted) Muted else Ink, fontSize = size, fontWeight = weight,
             fontFamily = if (thin) FontFamily("sans-serif-thin") else if (light) FontFamily("sans-serif-light") else null),
     )
 }
@@ -152,13 +152,27 @@ internal fun WindLabel(f: WidgetForecast, size: TextUnit = 12.sp, muted: Boolean
 internal fun compass(deg: Double): String =
     listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")[((deg / 22.5).roundToInt()) % 16]
 
-/** "8/9 agree · ↻ 22:00": tapping the reload part fetches new forecasts now. */
+/** Hours since the forecast was loaded, when that is [STALE_HOURS] or more; else null. */
+internal fun staleHours(f: WidgetForecast, now: Long = System.currentTimeMillis() / 1000): Int? =
+    ((now - f.updatedAt) / 3600).toInt().takeIf { it >= STALE_HOURS }
+
+internal const val STALE_HOURS = 2
+
+/**
+ * "8/9 agree · ↻ 22:00": tapping the reload part fetches new forecasts now. When the forecast is 2 hours old or more,
+ * it reads "↻ 08:40 · 3 h old" in amber instead, so a widget that could not update is easy to spot.
+ */
 @Composable
 internal fun AgreeReload(f: WidgetForecast, size: TextUnit = 11.sp, agree: Boolean = true) {
+    val old = staleHours(f)
+    val reload = GlanceModifier.clickable(androidx.glance.appwidget.action.actionRunCallback<ReloadAction>())
     androidx.glance.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-        if (agree) T("${f.agreeNow}/${f.sourceCount} agree · ", size, muted = true)
-        T("↻ ${clock(f.updatedAt, f)}", size, muted = true,
-            modifier = GlanceModifier.clickable(androidx.glance.appwidget.action.actionRunCallback<ReloadAction>()))
+        if (old != null) {
+            T("↻ ${clock(f.updatedAt, f)} · $old h old", size, color = Amber, modifier = reload)
+        } else {
+            if (agree) T("${f.agreeNow}/${f.sourceCount} agree · ", size, muted = true)
+            T("↻ ${clock(f.updatedAt, f)}", size, muted = true, modifier = reload)
+        }
     }
 }
 

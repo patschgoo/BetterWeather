@@ -35,9 +35,8 @@ object WidgetRefresh {
      */
     fun schedule(context: Context, policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP) {
         val minutes = app.betterweather.settings.AppSettings.current.refreshMinutes.toLong().coerceAtLeast(15)
-        val request = PeriodicWorkRequestBuilder<RefreshWorker>(minutes, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .build()
+        // No network needed either: offline, the widgets still redraw from the cache and show how old it is.
+        val request = PeriodicWorkRequestBuilder<RefreshWorker>(minutes, TimeUnit.MINUTES).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, policy, request)
     }
 
