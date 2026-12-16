@@ -128,7 +128,7 @@ internal fun fit(context: android.content.Context, options: List<String>, size: 
         var s = size.value
         while (s >= smallest - 0.01f) {
             // A little slack: the launcher's font can be a touch wider than the one measured here.
-            if (textWidth(context, o, s.sp, weight, light, thin).value * 1.06f + 1f <= width.value) return o to s.sp
+            if (textWidth(context, o, s.sp, weight, light, thin).value * 1.1f + 2f <= width.value) return o to s.sp
             s -= 0.5f
         }
     }
@@ -165,7 +165,7 @@ private fun twoLineSize(context: android.content.Context, text: String, size: Te
     val words = text.split(' ')
     var s = size.value
     while (s >= widgetFloor(size, minScale) - 0.01f) {
-        val room = (width.value - 1f) / 1.06f
+        val room = (width.value - 2f) / 1.1f
         val w = { x: String -> textWidth(context, x, s.sp, weight, light, thin).value }
         var lines = 1
         var line = ""
