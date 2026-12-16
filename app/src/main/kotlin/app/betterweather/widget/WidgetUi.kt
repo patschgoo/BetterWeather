@@ -50,7 +50,7 @@ enum class WidgetBackground(val key: String, val label: String, val detail: Stri
 
 enum class WidgetShape { ROUNDED, PILL, CIRCLE }
 
-/** Background drawable for a style, sky and shape. In dark mode every one resolves to dark glass (drawable-night). */
+/** Background drawable for a style, sky and shape. In dark mode only glass changes, to dark glass (drawable-night); transparent gets a slightly deeper shade. */
 @DrawableRes
 fun backgroundRes(bg: WidgetBackground, sky: Sky, shape: WidgetShape): Int = when (bg) {
     WidgetBackground.CLEAR -> when (shape) {

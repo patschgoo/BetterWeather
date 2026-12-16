@@ -125,7 +125,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        Text("In dark mode every widget switches to dark glass.", style = MaterialTheme.typography.bodySmall,
+                        Text("In dark mode glass turns dark; transparent and sky stay as they are.", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = {
                             scope.launch {
