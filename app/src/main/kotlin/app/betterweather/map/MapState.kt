@@ -1,12 +1,18 @@
 package app.betterweather.map
 
 import app.betterweather.core.data.maps.ForecastGrid
+import app.betterweather.core.data.maps.ForecastGridClient
 import app.betterweather.core.data.maps.GeoBox
 import app.betterweather.core.data.maps.Radar
 import app.betterweather.core.model.Location
 import java.time.ZoneId
 
-enum class MapLayer(val label: String) { RAIN("Rain"), TEMPERATURE("Temperature"), WIND("Wind") }
+/** A map layer, and the forecast variables it needs (each layer downloads only its own). */
+enum class MapLayer(val label: String, val variables: List<String>) {
+    RAIN("Rain", listOf(ForecastGridClient.RAIN)),
+    TEMPERATURE("Temperature", listOf(ForecastGridClient.TEMPERATURE)),
+    WIND("Wind", listOf(ForecastGridClient.WIND_SPEED, ForecastGridClient.WIND_DIRECTION)),
+}
 
 /** One position of the time slider: a radar picture or a forecast hour. */
 data class MapStep(val time: Long, val radarIndex: Int? = null, val hour: Int? = null) {

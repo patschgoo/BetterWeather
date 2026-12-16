@@ -36,6 +36,15 @@ object MapArt {
     /** Rain in mm per hour: pale blue drizzle to red downpours. Dry is transparent. */
     val RAIN = ColorScale(listOf(0.1 to 0x80A3D6FF.toInt(), 0.5 to 0xCC4FA3F0.toInt(), 2.0 to 0xE62D6FD6.toInt(),
         5.0 to 0xF0F2D43A.toInt(), 10.0 to 0xF0F08A24.toInt(), 20.0 to 0xF0D6304A.toInt()))
+    /**
+     * Rain on the dark (blue-grey) map: brighter and more opaque, starting at a light cyan, so even
+     * drizzle stands out from the land instead of blending into it.
+     */
+    val RAIN_DARK = ColorScale(listOf(0.1 to 0xB87FE6FF.toInt(), 0.5 to 0xE04CC4FF.toInt(), 2.0 to 0xF03D8BFF.toInt(),
+        5.0 to 0xF5F7DC3C.toInt(), 10.0 to 0xF5FF9A2E.toInt(), 20.0 to 0xF5FF4062.toInt()))
+
+    fun rainScale(dark: Boolean) = if (dark) RAIN_DARK else RAIN
+
     /** Temperature in °C, purple to orange. */
     val TEMPERATURE = ColorScale(listOf(-12.0 to 0xFF7B3FBF.toInt(), -6.0 to 0xFF5B5FD6.toInt(), -2.0 to 0xFF3D86E0.toInt(),
         0.0 to 0xFF3FB0D8.toInt(), 4.0 to 0xFF53C4A4.toInt(), 10.0 to 0xFF8DD16A.toInt(), 16.0 to 0xFFD8D74A.toInt(),
@@ -44,10 +53,10 @@ object MapArt {
     val WIND = ColorScale(listOf(0.0 to 0xFF5C7A99.toInt(), 10.0 to 0xFF3FA7A0.toInt(), 20.0 to 0xFF7CC160.toInt(),
         30.0 to 0xFFE0CF47.toInt(), 45.0 to 0xFFEF8F35.toInt(), 60.0 to 0xFFD6456A.toInt(), 90.0 to 0xFF9B3FBF.toInt()))
 
-    fun radar(frame: RadarFrame): Bitmap {
+    fun radar(frame: RadarFrame, scale: ColorScale = RAIN): Bitmap {
         val px = IntArray(frame.width * frame.height) { i ->
             val mmh = frame.values[i] * 0.12
-            if (mmh < 0.1) 0 else RAIN.at(mmh)
+            if (mmh < 0.1) 0 else scale.at(mmh)
         }
         return Bitmap.createBitmap(px, frame.width, frame.height, Bitmap.Config.ARGB_8888)
     }
@@ -56,7 +65,7 @@ object MapArt {
     private fun latOf(y: Double) = Math.toDegrees(2 * kotlin.math.atan(kotlin.math.exp(y)) - Math.PI / 2)
 
     /** A grid field smoothly scaled up; [alpha] keeps the base map readable underneath. */
-    fun field(grid: ForecastGrid, values: DoubleArray, scale: ColorScale, alpha: Int, size: Int = 140, transparentBelow: Double? = null): Bitmap {
+    fun field(grid: ForecastGrid, values: DoubleArray, scale: ColorScale, alpha: Int, size: Int = 180, transparentBelow: Double? = null): Bitmap {
         val px = IntArray(size * size)
         // The map stretches the picture evenly between its corners in its own (Mercator) projection,
         // so rows are spaced the same way; over a big area plain latitude steps would drift north.
@@ -66,10 +75,12 @@ object MapArt {
             val lat = rowLat[y]
             val lon = grid.lons.first() + (grid.lons.last() - grid.lons.first()) * x / (size - 1)
             val v = grid.sample(values, lat, lon)
-            px[y * size + x] = if (transparentBelow != null && v < transparentBelow) 0
+            px[y * size + x] = if (transparentBelow != null && v < transparentBelow / 2) 0
             else {
                 val c = scale.at(v)
-                val a = if (transparentBelow != null) ((c ushr 24) * alpha / 255) else alpha
+                // Fade in from half the threshold to twice it, so rain areas get soft edges, not stair steps.
+                val fade = if (transparentBelow == null) 1.0 else ((v - transparentBelow / 2) / (transparentBelow * 1.5)).coerceIn(0.0, 1.0)
+                val a = if (transparentBelow != null) ((c ushr 24) * alpha / 255 * fade).roundToInt() else alpha
                 (a shl 24) or (c and 0xFFFFFF)
             }
         }
@@ -77,20 +88,20 @@ object MapArt {
     }
 
     /** The overlay for one step of a layer, or null while its data is missing. */
-    fun overlay(state: MapUiState): MapOverlay? {
+    fun overlay(state: MapUiState, dark: Boolean = false): MapOverlay? {
         val step = state.step ?: return null
         val grid = state.grid
         val radar = state.radar
         return when {
             step.radarIndex != null && radar != null ->
-                MapOverlay(radar(radar.frames[step.radarIndex]), radar.quad, emptyList(), "radar-${step.radarIndex}")
+                MapOverlay(radar(radar.frames[step.radarIndex], rainScale(dark)), radar.quad, emptyList(), "radar-${step.radarIndex}-$dark-${System.identityHashCode(radar)}")
             step.hour != null && grid != null -> {
                 val h = step.hour
                 when (state.layer) {
-                    MapLayer.RAIN -> MapOverlay(field(grid, grid.rainMm[h], RAIN, 230, transparentBelow = 0.1), grid.quad, emptyList(), "rain-$h")
+                    MapLayer.RAIN -> MapOverlay(field(grid, grid.rainMm[h], rainScale(dark), 230, transparentBelow = 0.1), grid.quad, emptyList(), "rain-$h-$dark-${System.identityHashCode(grid)}")
                     MapLayer.TEMPERATURE -> MapOverlay(field(grid, grid.temperatureC[h], TEMPERATURE, 150), grid.quad,
-                        labelPoints(grid).map { p -> MapMark(p, label = Fmt.temp(grid.sample(grid.temperatureC[h], p.lat, p.lon))) }, "temp-$h")
-                    MapLayer.WIND -> MapOverlay(field(grid, grid.windKmh[h], WIND, 150), grid.quad, arrows(grid, h), "wind-$h")
+                        labelPoints(grid).map { p -> MapMark(p, label = Fmt.temp(grid.sample(grid.temperatureC[h], p.lat, p.lon))) }, "temp-$h-${System.identityHashCode(grid)}")
+                    MapLayer.WIND -> MapOverlay(field(grid, grid.windKmh[h], WIND, 150), grid.quad, arrows(grid, h), "wind-$h-${System.identityHashCode(grid)}")
                 }
             }
             else -> null

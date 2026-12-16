@@ -79,7 +79,8 @@ fun MapScreen(
     onRetry: () -> Unit,
     map: @Composable (MapOverlay?) -> Unit,
 ) {
-    val overlay = remember(state.layer, state.index, state.radar, state.grid) { MapArt.overlay(state) }
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val overlay = remember(state.layer, state.index, state.radar, state.grid, dark) { MapArt.overlay(state, dark) }
     Box(Modifier.fillMaxSize()) {
         map(overlay)
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -194,7 +195,7 @@ private fun RadarForecastBar(steps: List<MapStep>) {
 @Composable
 private fun Legend(layer: MapLayer, modifier: Modifier) {
     val (scale, from, to) = when (layer) {
-        MapLayer.RAIN -> Triple(MapArt.RAIN, t("light"), t("heavy"))
+        MapLayer.RAIN -> Triple(MapArt.rainScale(MaterialTheme.colorScheme.surface.luminance() < 0.5f), t("light"), t("heavy"))
         MapLayer.TEMPERATURE -> Triple(MapArt.TEMPERATURE, Fmt.temp(-12.0), Fmt.temp(34.0))
         MapLayer.WIND -> Triple(MapArt.WIND, t("calm"), Fmt.wind(MapArt.WIND.stops.last().first))
     }

@@ -49,23 +49,31 @@ class ForecastGridClient(
     }
 
     /** The grid around a place (widgets, and the map before it knows its screen). */
-    suspend fun fetch(lat: Double, lon: Double, hours: Int = 49): ForecastGrid? {
+    suspend fun fetch(lat: Double, lon: Double, hours: Int = 49, variables: List<String> = VARIABLES): ForecastGrid? {
         val (lats, lons) = gridFor(lat, lon)
-        return fetch(lats, lons, hours)
+        return fetch(lats, lons, hours, variables)
     }
 
-    /** The grid over a part of the map, such as what is on screen. */
-    suspend fun fetch(box: GeoBox, hours: Int = 49): ForecastGrid? {
+    /**
+     * The grid over a part of the map, such as what is on screen. Ask only for the [variables] a layer
+     * shows: Open-Meteo counts every point and every 10 variables (per model) as a call against its
+     * free limits, so all four for 7 models would cost almost three times as much.
+     */
+    suspend fun fetch(box: GeoBox, hours: Int = 49, variables: List<String> = VARIABLES): ForecastGrid? {
         val (lats, lons) = gridFor(box)
-        return fetch(lats, lons, hours)
+        return fetch(lats, lons, hours, variables)
     }
 
-    private suspend fun fetch(lats: DoubleArray, lons: DoubleArray, hours: Int): ForecastGrid? {
+    /** HTTP status of the last request, so the map can tell a full quota from a broken connection. */
+    @Volatile var lastStatus: Int = 0
+        private set
+
+    private suspend fun fetch(lats: DoubleArray, lons: DoubleArray, hours: Int, variables: List<String>): ForecastGrid? {
         val points = lats.flatMap { la -> lons.map { lo -> la to lo } }
         val response = client.get("$baseUrl/v1/forecast") {
             parameter("latitude", points.joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it.first) })
             parameter("longitude", points.joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it.second) })
-            parameter("hourly", VARIABLES.joinToString(","))
+            parameter("hourly", variables.joinToString(","))
             parameter("models", models.joinToString(",") { it.apiName })
             parameter("wind_speed_unit", "kmh")
             parameter("timeformat", "unixtime")
@@ -73,6 +81,7 @@ class ForecastGridClient(
             parameter("past_hours", 1)
             parameter("forecast_hours", hours)
         }
+        lastStatus = response.status.value
         if (!response.status.isSuccess()) return null
         return parse(response.bodyAsText(), lats, lons)
     }
@@ -101,7 +110,7 @@ class ForecastGridClient(
             val r = models.mapNotNull { series(h, "precipitation", it.apiName) }
             val ws = models.map { series(h, "wind_speed_10m", it.apiName) }
             val wd = models.map { series(h, "wind_direction_10m", it.apiName) }
-            if (p == 0) modelsWithData = t.size
+            if (p == 0) modelsWithData = maxOf(t.size, r.size, ws.count { it != null })
             for (i in times.indices) {
                 Stats.of(t.mapNotNull { it.getOrNull(i) })?.let { temp[i][p] = it.median }
                 Stats.of(r.mapNotNull { it.getOrNull(i) })?.let { rain[i][p] = it.median }
@@ -132,6 +141,10 @@ class ForecastGridClient(
         const val COLS = 7
         const val HALF_LAT = 1.5
         const val HALF_LON = 2.2
-        val VARIABLES = listOf("temperature_2m", "precipitation", "wind_speed_10m", "wind_direction_10m")
+        const val TEMPERATURE = "temperature_2m"
+        const val RAIN = "precipitation"
+        const val WIND_SPEED = "wind_speed_10m"
+        const val WIND_DIRECTION = "wind_direction_10m"
+        val VARIABLES = listOf(TEMPERATURE, RAIN, WIND_SPEED, WIND_DIRECTION)
     }
 }
