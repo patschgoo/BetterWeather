@@ -74,7 +74,14 @@ class MultiPlaceWidget : BetterWeatherWidget() {
                             }
                         }
                         if (h < 56.dp) Row(verticalAlignment = Alignment.CenterVertically) {
-                            name()
+                            val context = androidx.glance.LocalContext.current
+                            val column = (androidx.glance.LocalSize.current.width - 16.dp) / places.size.coerceAtLeast(1) - 6.dp
+                            val room = column - 22.dp - textWidth(context, deg(f.tempNow), 16.sp, thin = true) - (if (f.followsYou) 13.dp else 0.dp)
+                            if (f.followsYou) {
+                                Image(ImageProvider(R.drawable.ic_here), contentDescription = t("Where you are"), modifier = GlanceModifier.size(10.dp))
+                                Spacer(GlanceModifier.width(3.dp))
+                            }
+                            FitT(listOf(f.place), 12.sp, room, minScale = 0.8f, hideIfNone = true)
                             Spacer(GlanceModifier.width(4.dp))
                             Icon(f, 18.dp)
                             T(deg(f.tempNow), 16.sp, thin = true)

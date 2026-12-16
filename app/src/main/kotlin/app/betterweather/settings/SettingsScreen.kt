@@ -309,7 +309,9 @@ private val SWATCHES = listOf(
 private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) = androidx.compose.foundation.layout.BoxWithConstraints {
     // Names under the circles: one size for all six, up to two lines each, with room between neighbours.
     val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    val labelSize = app.betterweather.ui.rememberFitSize(SWATCHES.map { t(it.label) }, labelStyle, (maxWidth - 12.dp) / SWATCHES.size - 6.dp, maxLines = 2)
+    // Measured in the selected name's weight, the wider of the two.
+    val labelSize = app.betterweather.ui.rememberFitSize(SWATCHES.map { t(it.label) }, labelStyle.copy(fontWeight = FontWeight.Medium),
+        (maxWidth - 12.dp) / SWATCHES.size - 8.dp, maxLines = 2)
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         SWATCHES.forEach { s ->
             val selected = s.choice == current

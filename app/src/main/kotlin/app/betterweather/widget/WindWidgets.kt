@@ -71,7 +71,8 @@ class WindDialWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     T(t("Wind"), 13.sp, FontWeight.Medium)
                     Spacer(GlanceModifier.defaultWeight())
-                    f.windFromNow?.let { T(t("from %s", compass(it)), 11.sp, muted = true) }
+                    val from = size.width - 24.dp - textWidth(LocalContext.current, t("Wind"), 13.sp, FontWeight.Medium) - 8.dp
+                    f.windFromNow?.let { FitT(listOf(t("from %s", compass(it)), compass(it)), 11.sp, from, muted = true, modifier = GlanceModifier.padding(start = 6.dp)) }
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(ImageProvider(WidgetArt.windDial((dial.value * density).roundToInt(), f.windFromNow, density)),
