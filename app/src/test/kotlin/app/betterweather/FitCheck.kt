@@ -38,3 +38,35 @@ object FitCheck {
         return out
     }
 }
+
+/**
+ * Spacing between texts on one screen or widget: text over other text, neighbours on a line with almost no gap,
+ * and text that runs past the screen's or widget's edge. Rects are in dp.
+ */
+object SpacingCheck {
+    data class Box(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float, val scrolls: Boolean = false)
+
+    /** Pieces made to sit side by side ("8/9 agree · " + "↻ 18:00") end or start with a space or a separator. */
+    private fun joined(a: String, b: String) = a.isEmpty() || b.isEmpty() || a.last().isWhitespace() || b.first().isWhitespace() ||
+        a.last() in "·▾:/(" || b.first() in "·▾⚠:/)"
+
+    fun check(boxes: List<Box>, width: Float, minGap: Float): List<String> {
+        val out = mutableListOf<String>()
+        val shown = boxes.filter { it.text.isNotBlank() && it.right - it.left > 0.5f && it.bottom - it.top > 0.5f }
+        for (b in shown) {
+            if (!b.scrolls && (b.left < -0.5f || b.right > width + 0.5f)) out += "past the edge: \"${b.text}\""
+        }
+        for (i in shown.indices) for (j in i + 1 until shown.size) {
+            val a = shown[i]; val b = shown[j]
+            val w = minOf(a.right, b.right) - maxOf(a.left, b.left)
+            val h = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+            if (w > 1f && h > 1f) { out += "overlap: \"${a.text}\" and \"${b.text}\""; continue }
+            // Side by side on one line: most of the shorter one's height is shared.
+            if (h < 0.5f * minOf(a.bottom - a.top, b.bottom - b.top)) continue
+            val (l, r) = if (a.left <= b.left) a to b else b to a
+            val gap = r.left - l.right
+            if (gap in -1f..minGap && !joined(l.text, r.text)) out += "cramped (${"%.1f".format(gap)} dp): \"${l.text}\" | \"${r.text}\""
+        }
+        return out
+    }
+}
