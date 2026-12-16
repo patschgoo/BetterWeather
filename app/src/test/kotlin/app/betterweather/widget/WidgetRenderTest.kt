@@ -169,9 +169,14 @@ class WidgetRenderTest {
     }
 
     @Config(qualifiers = "w411dp-h891dp-night-xhdpi")
-    @Test fun darkModeUsesDarkGlass() {
-        shot("widget-overview-4x3-dark", OverviewWidget(), 350, 280, WidgetBackground.SKY)
-        shot("widget-square-dark", SquareWidget(), 170, 180, WidgetBackground.CLEAR)
+    @Test fun darkModeDarkensOnlyGlass() {
+        shot("widget-overview-4x3-dark", OverviewWidget(), 350, 280, WidgetBackground.GLASS)
+        shot("widget-square-dark", SquareWidget(), 170, 180, WidgetBackground.GLASS)
+        // Only glass turns dark; transparent and sky keep their look, so the three still differ.
+        shot("widget-square-dark-clear", SquareWidget(), 170, 180, WidgetBackground.CLEAR)
+        shot("widget-square-dark-sky", SquareWidget(), 170, 180, WidgetBackground.SKY)
+        shot("widget-clock-big-dark-glass", BigClockGlassWidget(), 350, 180, WidgetBackground.GLASS)
+        shot("widget-clock-big-dark-clear", BigClockClearWidget(), 350, 180, WidgetBackground.GLASS)
     }
 
     @Test fun squareShowsPlaceTemperatureAndAgreement() = runGlanceAppWidgetUnitTest {

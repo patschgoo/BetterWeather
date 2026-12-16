@@ -171,7 +171,7 @@ There are five widgets. Resize one and it switches to the design made for that s
 - Where a size has more than one design, pick it in the widget's settings (long-press the widget, then the pencil)
 - Tap the place name on a widget to switch between where you are and any of your places
 - Backgrounds: sky (changes with the weather and time of day), frosted glass or transparent
-- In dark mode every widget switches to dark glass
+- In dark mode glass turns dark; transparent and sky stay as they are
 
 </details>
 
