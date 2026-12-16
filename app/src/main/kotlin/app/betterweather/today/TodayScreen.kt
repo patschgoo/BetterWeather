@@ -71,11 +71,11 @@ class TodayActions(
 @Composable
 fun TodayRoute(actions: TodayActions, vm: TodayViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    TodayScreen(state, TodayActions(vm::refresh, actions.onPlaces, actions.onDay, actions.onFlag))
+    TodayScreen(state, TodayActions(vm::refresh, actions.onPlaces, actions.onDay, actions.onFlag)) { app.betterweather.update.UpdateBanner() }
 }
 
 @Composable
-fun TodayScreen(state: TodayUiState, actions: TodayActions) {
+fun TodayScreen(state: TodayUiState, actions: TodayActions, banner: @Composable () -> Unit = {}) {
     val d = state.data
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -89,6 +89,7 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions) {
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, "Refresh") }
         }
+        banner()
         when {
             d == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             d == null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

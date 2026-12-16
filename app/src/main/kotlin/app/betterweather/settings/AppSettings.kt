@@ -42,6 +42,8 @@ data class SettingsValues(
     val refreshMinutes: Int = 30,
     /** Launcher icon: "lines", "sun" or "ring" (see [AppIcon]). */
     val appIcon: String = "lines",
+    /** Look for a new version once a day when the app opens. */
+    val updateCheck: Boolean = true,
     val notes: NoteSettings = NoteSettings(),
 )
 
@@ -74,6 +76,7 @@ object AppSettings {
             widgetBackground = p.getString("widget_background", "glass") ?: "glass",
             refreshMinutes = p.getInt("refresh_minutes", 30),
             appIcon = p.getString("app_icon", "lines") ?: "lines",
+            updateCheck = p.getBoolean("update_check", true),
             notes = notes,
         )
     }
@@ -94,6 +97,7 @@ object AppSettings {
         if (after.widgetBackground != before.widgetBackground) e.putString("widget_background", after.widgetBackground)
         if (after.refreshMinutes != before.refreshMinutes) e.putInt("refresh_minutes", after.refreshMinutes)
         if (after.appIcon != before.appIcon) e.putString("app_icon", after.appIcon)
+        if (after.updateCheck != before.updateCheck) e.putBoolean("update_check", after.updateCheck)
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)

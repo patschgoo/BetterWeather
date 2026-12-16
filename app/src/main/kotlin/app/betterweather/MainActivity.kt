@@ -56,7 +56,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by app.betterweather.settings.AppSettings.state.collectAsState()
-            BetterWeatherTheme(settings.theme) { App() }
+            BetterWeatherTheme(settings.theme) {
+                App()
+                app.betterweather.update.UpdateSheet()
+            }
         }
     }
 
@@ -64,6 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (app.betterweather.settings.AppSettings.current.notes.onCount > 0) app.betterweather.notes.Notes.sync(this)
+        lifecycleScope.launch { app.betterweather.update.Updater.checkDaily(this@MainActivity) }
         lifecycleScope.launch {
             val before = Places.here(this@MainActivity)
             val after = Locator.update(this@MainActivity)

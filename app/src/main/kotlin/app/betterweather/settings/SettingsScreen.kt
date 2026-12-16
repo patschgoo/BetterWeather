@@ -97,6 +97,7 @@ fun SettingsRoute() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val values by AppSettings.state.collectAsState()
+    val update by app.betterweather.update.Updater.state.collectAsState()
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
     // Android 13+ asks once before the first notification; the checks start either way and post once allowed.
     val askNotes = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -118,7 +119,10 @@ fun SettingsRoute() {
         if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground)) {
             scope.launch { runCatching { WidgetRefresh.updateAll(context.applicationContext) } }
         }
-    }, onOpenLink = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+    }, onOpenLink = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+        update = update, lastCheck = remember(update) { app.betterweather.update.Updater.lastCheck(context) },
+        onCheckUpdate = { app.betterweather.update.UpdateJobs.check(context) },
+        onUpdate = { r -> app.betterweather.update.UpdateJobs.update(context, r) })
 }
 
 private fun versionName(context: Context): String =
@@ -132,9 +136,15 @@ fun SettingsScreen(
     onChange: ((SettingsValues) -> SettingsValues) -> Unit,
     version: String = "–",
     onOpenLink: (String) -> Unit = {},
+    update: app.betterweather.update.UpdateState = app.betterweather.update.UpdateState.Idle,
+    lastCheck: Long = 0L,
+    onCheckUpdate: () -> Unit = {},
+    onUpdate: (app.betterweather.update.Release) -> Unit = {},
 ) {
     when (page) {
-        SettingsPage.MAIN -> MainPage(values, onPage, onChange, version)
+        SettingsPage.MAIN -> MainPage(values, onPage, onChange, version) {
+            app.betterweather.update.AppUpdatesRows(update, lastCheck, values.updateCheck, onCheckUpdate, onUpdate) { on -> onChange { it.copy(updateCheck = on) } }
+        }
         SettingsPage.NOTIFICATIONS -> SubPage("Notifications", { onPage(SettingsPage.MAIN) }) { NotificationsPage(values, onChange) }
         SettingsPage.SOURCES -> SubPage("Sources", { onPage(SettingsPage.MAIN) }) { SourcesPage(values, onChange) }
         SettingsPage.ABOUT -> SubPage("About and privacy", { onPage(SettingsPage.MAIN) }) { AboutPage(version, onOpenLink) }
@@ -197,7 +207,8 @@ private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -
 /* ---------- the main page: Look, Widgets, Notifications, Units, Sources, About ---------- */
 
 @Composable
-private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onChange: ((SettingsValues) -> SettingsValues) -> Unit, version: String) {
+private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onChange: ((SettingsValues) -> SettingsValues) -> Unit, version: String,
+    updates: @Composable () -> Unit = {}) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Title("Settings")
@@ -233,6 +244,7 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
                         onClick = { onPage(SettingsPage.SOURCES) }) { Chevron() }
                 }
             }
+            item { Group("App updates") { updates() } }
             item {
                 Group(null) {
                     Row2("About and privacy", "No ads, no trackers · version $version", onClick = { onPage(SettingsPage.ABOUT) }) { Chevron() }
