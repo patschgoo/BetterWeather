@@ -47,9 +47,7 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest "BetterWeather-${VERSION}.apk" --latest --target "$GITHUB_SHA" \
             --title "BetterWeather ${VERSION}" \
-            --notes "Version ${VERSION}, built from main at ${GITHUB_SHA::7}. Open this page on your phone and tap the .apk to install.
-
-versionCode: ${GITHUB_RUN_NUMBER}"
+            --notes "$(printf 'Version %s, built from main at %s. Open this page on your phone and tap the .apk to install.\n\nversionCode: %s' "$VERSION" "${GITHUB_SHA::7}" "$GITHUB_RUN_NUMBER")"
       - name: Print screenshots (base64) for review without artifact access
         if: always()
         run: for f in app/build/screenshots/*.png; do [ -f "$f" ] && { echo "SHOT $f"; base64 -w0 "$f"; echo; }; done; true
