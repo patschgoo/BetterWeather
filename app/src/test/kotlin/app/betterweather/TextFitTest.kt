@@ -147,7 +147,7 @@ class TextFitTest {
             val b = n.boundsInRoot
             val text = n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
             // The words themselves, not the whole text box: a text that fills a row is wider than its words.
-            val r = mutableListOf<TextLayoutResult>().also { out -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(out) }.firstOrNull()
+            val r = mutableListOf<TextLayoutResult>().also { out -> (if (n.config.contains(SemanticsActions.GetTextLayoutResult)) n.config[SemanticsActions.GetTextLayoutResult].action else null)?.invoke(out) }.firstOrNull()
             if (r == null || r.lineCount == 0) SpacingCheck.Box(text, b.left / d, b.top / d, b.right / d, b.bottom / d, scrolls)
             else {
                 val l = (0 until r.lineCount).minOf { r.getLineLeft(it) }
