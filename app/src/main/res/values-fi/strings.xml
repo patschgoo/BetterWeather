@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Muuta kokoa: ympyrä, tabletti, neliö, sadepalkki, päivä yhdellä silmäyksellä, sitten koko yleiskatsaus</string>
+    <string name="widget_clock_description">Muuta kokoa: kellorivi, kellopalkki, sitten kello ja viikko (lasi, läpinäkyvä tai sade)</string>
+    <string name="widget_radar_description">Sadetutka, päivittyy 15 minuutin välein; leveämpi lisää ajat tai kolme kuvaa</string>
+    <string name="widget_wind_description">Muuta kokoa: tuuliympyrä, kompassi, sitten tuulipalkki</string>
+    <string name="widget_places_description">Sijaintisi ja paikkasi rinnakkain (4 × 1)</string>
+    <string name="label_widget_place">Widgetin paikka</string>
+    <string name="label_widget_settings">Widgetin asetukset</string>
+    <string name="label_weather">Sää</string>
+    <string name="label_clock">Kello</string>
+    <string name="label_radar">Sadetutka</string>
+    <string name="label_wind">Tuuli</string>
+    <string name="label_places">Paikat</string>
+</resources>

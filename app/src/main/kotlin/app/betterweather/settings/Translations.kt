@@ -15,6 +15,10 @@ object Translations {
         Lang.SV -> SV_TEXTS
         Lang.DA -> DA_TEXTS
         Lang.NB -> NB_TEXTS
+        Lang.FI -> FI_TEXTS
+        Lang.EL -> EL_TEXTS
+        Lang.HU -> HU_TEXTS
+        Lang.RO -> RO_TEXTS
         else -> null
     }
 }
