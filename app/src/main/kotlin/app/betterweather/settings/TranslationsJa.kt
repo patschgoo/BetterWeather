@@ -344,4 +344,12 @@ internal val JA_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "検索をクリア",
     "N" to "北",
     "S" to "南",
+    "Version %s → %s is ready" to "バージョン %s → %s の準備ができました",
+    "Version %s → %s" to "バージョン %s → %s",
+    "Installing version %s…" to "バージョン %s をインストール中…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "アップデートは自動でインストールされ、BetterWeather は一時的に閉じます。初回は BetterWeather にアプリのインストールを許可するよう Android に求められ、一度だけ確認されることがあります。",
+    "Tap to finish installing version %s." to "タップしてバージョン %s のインストールを完了",
+    "BetterWeather updated" to "BetterWeather を更新しました",
+    "Now on version %s" to "現在のバージョン %s",
+    "The install didn't finish. Try again." to "インストールが完了しませんでした。もう一度お試しください。",
 )

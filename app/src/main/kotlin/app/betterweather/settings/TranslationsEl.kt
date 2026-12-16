@@ -344,4 +344,12 @@ internal val EL_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Εκκαθάριση αναζήτησης",
     "N" to "Β",
     "S" to "Ν",
+    "Version %s → %s is ready" to "Η έκδοση %s → %s είναι έτοιμη",
+    "Version %s → %s" to "Έκδοση %s → %s",
+    "Installing version %s…" to "Εγκατάσταση έκδοσης %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Η ενημέρωση εγκαθίσταται μόνη της και το BetterWeather κλείνει για λίγο. Την πρώτη φορά το Android σού ζητά να επιτρέψεις στο BetterWeather να εγκαθιστά εφαρμογές και ίσως ζητήσει μία επιβεβαίωση.",
+    "Tap to finish installing version %s." to "Πάτησε για να ολοκληρωθεί η εγκατάσταση της έκδοσης %s.",
+    "BetterWeather updated" to "Το BetterWeather ενημερώθηκε",
+    "Now on version %s" to "Τώρα έκδοση %s",
+    "The install didn't finish. Try again." to "Η εγκατάσταση δεν ολοκληρώθηκε. Δοκίμασε ξανά.",
 )

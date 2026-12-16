@@ -56,12 +56,13 @@ class UpdaterTest {
                         UpdateBannerCard(release, {}, {})
                         AppUpdatesRows(UpdateState.Available(release), 0L, true, {}, {}, {})
                         DownloadContent(UpdateState.Downloading(release, 6_400_000, 10_276_000)) {}
+                        DownloadContent(UpdateState.Downloading(release, 1, 1), installing = true) {}
                     }
                 }
             }
         }
         rule.onNodeWithText("New version ready").assertExists()
-        rule.onNodeWithText("A new version from 16 Dec is ready").assertExists()
+        rule.onNodeWithText("Version ${app.betterweather.BuildConfig.VERSION_NAME} → 1.0.0 is ready").assertExists()
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)

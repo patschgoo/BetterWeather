@@ -25,7 +25,7 @@ jobs:
         env:
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
         run: if [ -n "$SIGNING_KEYSTORE_B64" ]; then echo "$SIGNING_KEYSTORE_B64" | base64 -d > signing.jks; fi
-      # The version people see comes from gradle.properties; the run number only orders updates.
+      # The run number is the build number: versionCode, and the last part of the version people see (1.0.<run>).
       - name: Debug APK
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -42,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(grep '^betterweather.versionName=' gradle.properties | cut -d= -f2)
+          VERSION=$(grep '^betterweather.versionName=' gradle.properties | cut -d= -f2).${GITHUB_RUN_NUMBER}
           cp app/build/outputs/apk/debug/app-debug.apk "BetterWeather-${VERSION}.apk"
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest "BetterWeather-${VERSION}.apk" --latest --target "$GITHUB_SHA" \

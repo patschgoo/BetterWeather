@@ -344,4 +344,12 @@ internal val TH_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "ล้างการค้นหา",
     "N" to "N",
     "S" to "S",
+    "Version %s → %s is ready" to "เวอร์ชัน %s → %s พร้อมแล้ว",
+    "Version %s → %s" to "เวอร์ชัน %s → %s",
+    "Installing version %s…" to "กำลังติดตั้งเวอร์ชัน %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "การอัปเดตติดตั้งเองและ BetterWeather จะปิดไปครู่หนึ่ง ครั้งแรก Android จะขอให้คุณอนุญาตให้ BetterWeather ติดตั้งแอป และอาจขอให้ยืนยันหนึ่งครั้ง",
+    "Tap to finish installing version %s." to "แตะเพื่อติดตั้งเวอร์ชัน %s ให้เสร็จ",
+    "BetterWeather updated" to "อัปเดต BetterWeather แล้ว",
+    "Now on version %s" to "ตอนนี้เป็นเวอร์ชัน %s",
+    "The install didn't finish. Try again." to "การติดตั้งไม่เสร็จ ลองอีกครั้ง",
 )

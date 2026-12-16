@@ -344,4 +344,12 @@ internal val CS_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Vymazat hledání",
     "N" to "S",
     "S" to "J",
+    "Version %s → %s is ready" to "Verze %s → %s je připravena",
+    "Version %s → %s" to "Verze %s → %s",
+    "Installing version %s…" to "Instaluje se verze %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Aktualizace se nainstaluje sama a BetterWeather se na chvíli zavře. Poprvé vás Android požádá, abyste BetterWeather povolili instalovat aplikace, a může jednou žádat potvrzení.",
+    "Tap to finish installing version %s." to "Klepnutím dokončíte instalaci verze %s.",
+    "BetterWeather updated" to "BetterWeather aktualizován",
+    "Now on version %s" to "Nyní verze %s",
+    "The install didn't finish. Try again." to "Instalace se nedokončila. Zkuste to znovu.",
 )

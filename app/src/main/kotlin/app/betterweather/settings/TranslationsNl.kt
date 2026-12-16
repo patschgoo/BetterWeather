@@ -344,4 +344,12 @@ internal val NL_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Zoekopdracht wissen",
     "N" to "N",
     "S" to "Z",
+    "Version %s → %s is ready" to "Versie %s → %s staat klaar",
+    "Version %s → %s" to "Versie %s → %s",
+    "Installing version %s…" to "Versie %s installeren…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "De update installeert zichzelf en BetterWeather sluit even. De eerste keer vraagt Android je BetterWeather toe te staan apps te installeren en vraagt mogelijk één keer om bevestiging.",
+    "Tap to finish installing version %s." to "Tik om versie %s af te ronden.",
+    "BetterWeather updated" to "BetterWeather bijgewerkt",
+    "Now on version %s" to "Nu versie %s",
+    "The install didn't finish. Try again." to "De installatie is niet afgerond. Probeer het opnieuw.",
 )

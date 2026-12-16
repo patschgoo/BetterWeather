@@ -14,8 +14,11 @@ android {
         applicationId = "app.betterweather"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty("betterweather.versionCode").get().toInt()
-        versionName = providers.gradleProperty("betterweather.versionName").get()
+        // Every CI build gets the next number (the run number); people see it as the last part of the version,
+        // e.g. "1.0.115". Local builds are 1.0.1.
+        val build = providers.gradleProperty("betterweather.versionCode").get().toInt()
+        versionCode = build
+        versionName = providers.gradleProperty("betterweather.versionName").get() + "." + build
     }
 
     // One fixed key for every build, so an update installs over the previous one. CI writes the keystore from

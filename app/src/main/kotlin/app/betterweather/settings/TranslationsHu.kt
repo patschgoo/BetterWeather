@@ -344,4 +344,12 @@ internal val HU_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Keresés törlése",
     "N" to "É",
     "S" to "D",
+    "Version %s → %s is ready" to "A(z) %s → %s verzió kész",
+    "Version %s → %s" to "Verzió: %s → %s",
+    "Installing version %s…" to "%s verzió telepítése…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "A frissítés magától települ, a BetterWeather egy pillanatra bezárul. Első alkalommal az Android engedélyt kér, hogy a BetterWeather alkalmazásokat telepíthessen, és egyszer megerősítést kérhet.",
+    "Tap to finish installing version %s." to "Koppints a(z) %s verzió telepítésének befejezéséhez.",
+    "BetterWeather updated" to "BetterWeather frissítve",
+    "Now on version %s" to "Most: %s verzió",
+    "The install didn't finish. Try again." to "A telepítés nem fejeződött be. Próbáld újra.",
 )

@@ -344,4 +344,12 @@ internal val FA_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "پاک کردن جست‌وجو",
     "N" to "N",
     "S" to "S",
+    "Version %s → %s is ready" to "نسخهٔ %s ← %s آماده است",
+    "Version %s → %s" to "نسخهٔ %s ← %s",
+    "Installing version %s…" to "در حال نصب نسخهٔ %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "به‌روزرسانی خودکار نصب می‌شود و BetterWeather برای لحظه‌ای بسته می‌شود. بار اول Android از شما می‌خواهد به BetterWeather اجازهٔ نصب برنامه بدهید و ممکن است یک بار تأیید بخواهد.",
+    "Tap to finish installing version %s." to "برای تکمیل نصب نسخهٔ %s ضربه بزنید.",
+    "BetterWeather updated" to "BetterWeather به‌روز شد",
+    "Now on version %s" to "اکنون نسخهٔ %s",
+    "The install didn't finish. Try again." to "نصب کامل نشد. دوباره امتحان کنید.",
 )
