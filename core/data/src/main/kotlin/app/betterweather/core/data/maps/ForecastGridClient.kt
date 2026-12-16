@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -34,8 +35,32 @@ class ForecastGridClient(
         DoubleArray(rows) { r -> lat + halfLat - 2 * halfLat * r / (rows - 1) } to
             DoubleArray(cols) { c -> lon - halfLon + 2 * halfLon * c / (cols - 1) }
 
+    /**
+     * Grid points spread over [box], about [maxPoints] of them, with rows and columns chosen so the
+     * cells come out roughly square on the ground (a tall phone screen gets more rows than columns).
+     */
+    fun gridFor(box: GeoBox, maxPoints: Int = ROWS * COLS): Pair<DoubleArray, DoubleArray> {
+        val kmLat = box.latSpan
+        val kmLon = box.lonSpan * cos(Math.toRadians(box.center.lat))
+        val rows = kotlin.math.sqrt(maxPoints * kmLat / kmLon.coerceAtLeast(1e-6)).roundToInt().coerceIn(3, 12)
+        val cols = (maxPoints / rows).coerceIn(3, 12)
+        return DoubleArray(rows) { r -> box.north - box.latSpan * r / (rows - 1) } to
+            DoubleArray(cols) { c -> box.west + box.lonSpan * c / (cols - 1) }
+    }
+
+    /** The grid around a place (widgets, and the map before it knows its screen). */
     suspend fun fetch(lat: Double, lon: Double, hours: Int = 49): ForecastGrid? {
         val (lats, lons) = gridFor(lat, lon)
+        return fetch(lats, lons, hours)
+    }
+
+    /** The grid over a part of the map, such as what is on screen. */
+    suspend fun fetch(box: GeoBox, hours: Int = 49): ForecastGrid? {
+        val (lats, lons) = gridFor(box)
+        return fetch(lats, lons, hours)
+    }
+
+    private suspend fun fetch(lats: DoubleArray, lons: DoubleArray, hours: Int): ForecastGrid? {
         val points = lats.flatMap { la -> lons.map { lo -> la to lo } }
         val response = client.get("$baseUrl/v1/forecast") {
             parameter("latitude", points.joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it.first) })

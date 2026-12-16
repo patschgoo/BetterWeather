@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -13,11 +14,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.betterweather.core.data.maps.GeoBox
 import app.betterweather.core.data.maps.GeoQuad
 import app.betterweather.core.data.maps.LatLon
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.geometry.LatLngQuad
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -38,6 +41,13 @@ private const val IMAGE = "bw-image"
 private const val MARKS = "bw-marks"
 private const val ARROW = "bw-arrow"
 
+private const val MIN_ZOOM = 3.5
+
+private fun LatLngBounds.toBox() = GeoBox(
+    latitudeNorth.coerceAtMost(GeoBox.MAX_LAT), latitudeSouth.coerceAtLeast(-GeoBox.MAX_LAT),
+    longitudeWest.coerceAtLeast(-180.0), longitudeEast.coerceAtMost(180.0),
+)
+
 private fun GeoQuad.toMapLibre() = LatLngQuad(
     LatLng(northWest.lat, northWest.lon), LatLng(northEast.lat, northEast.lon),
     LatLng(southEast.lat, southEast.lon), LatLng(southWest.lat, southWest.lon),
@@ -45,8 +55,10 @@ private fun GeoQuad.toMapLibre() = LatLngQuad(
 
 /** The real map: MapLibre with the weather picture under the place names, and arrows and numbers on top. */
 @Composable
-fun MapLibreMap(center: LatLon, overlay: MapOverlay?, dark: Boolean, modifier: Modifier = Modifier) {
+fun MapLibreMap(center: LatLon, overlay: MapOverlay?, dark: Boolean, modifier: Modifier = Modifier, onViewport: (GeoBox) -> Unit = {}) {
     val context = LocalContext.current
+    val viewport by rememberUpdatedState(onViewport)
+    var listening by remember { mutableStateOf(false) }
     val mapView = remember {
         MapLibre.getInstance(context)
         MapView(context).apply { onCreate(null) }
@@ -77,6 +89,13 @@ fun MapLibreMap(center: LatLon, overlay: MapOverlay?, dark: Boolean, modifier: M
             }
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
+            // Further out the weather grid would be too coarse to mean anything.
+            map.setMinZoomPreference(MIN_ZOOM)
+            if (!listening) {
+                listening = true
+                // After every pan or zoom, tell the screen what is visible so the weather follows.
+                map.addOnCameraIdleListener { viewport(map.projection.visibleRegion.latLngBounds.toBox()) }
+            }
             map.setStyle(Style.Builder().fromUri(styleUrl(dark))) { s ->
                 s.addImage(ARROW, MapArt.arrowIcon(context.resources.displayMetrics.density))
                 style = s

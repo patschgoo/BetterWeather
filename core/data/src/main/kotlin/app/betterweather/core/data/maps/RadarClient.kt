@@ -27,8 +27,26 @@ class RadarClient(private val client: HttpClient, private val baseUrl: String = 
 
     fun covers(lat: Double, lon: Double) = lat in 46.5..55.8 && lon in 4.5..16.0
 
+    /** Whether any of [box] has radar. */
+    fun covers(box: GeoBox) = AREA.intersects(box)
+
+    /**
+     * Radar for the part of [box] that has radar. The request is a circle, so it is sized to reach
+     * the box's corners; the largest one is the whole of Germany.
+     */
+    suspend fun fetch(box: GeoBox): Radar? {
+        val part = AREA.clip(box) ?: return null
+        val c = part.center
+        val distance = (part.radiusMetres() * 1.05).toInt().coerceIn(MIN_DISTANCE, MAX_DISTANCE)
+        return fetchAround(c.lat, c.lon, distance)
+    }
+
     suspend fun fetch(lat: Double, lon: Double, distanceMetres: Int = 150_000): Radar? {
         if (!covers(lat, lon)) return null
+        return fetchAround(lat, lon, distanceMetres)
+    }
+
+    private suspend fun fetchAround(lat: Double, lon: Double, distanceMetres: Int): Radar? {
         val response = client.get("$baseUrl/radar") {
             parameter("lat", lat)
             parameter("lon", lon)
@@ -40,8 +58,12 @@ class RadarClient(private val client: HttpClient, private val baseUrl: String = 
         return parse(response.bodyAsText())
     }
 
-    /** Reads Bright Sky's default `compressed` format: base64 of zlib-compressed little-endian uint16. */
-    fun parse(body: String): Radar? {
+    /**
+     * Reads Bright Sky's default `compressed` format: base64 of zlib-compressed little-endian uint16.
+     * Pictures wider or taller than [maxSide] are shrunk, keeping the heaviest rain of each block,
+     * so 25 frames of all of Germany stay small in memory.
+     */
+    fun parse(body: String, maxSide: Int = MAX_SIDE): Radar? {
         val root = HttpClientFactory.json.parseToJsonElement(body).jsonObject
         val corners = root["geometry"]?.jsonObject?.get("coordinates")?.jsonArray?.map { p ->
             val a = p.jsonArray
@@ -57,9 +79,34 @@ class RadarClient(private val client: HttpClient, private val baseUrl: String = 
             val o = f as? JsonObject ?: return@mapNotNull null
             val time = OffsetDateTime.parse(o["timestamp"]!!.jsonPrimitive.content).toEpochSecond()
             val values = decode(o["precipitation_5"]!!.jsonPrimitive.content, width * height) ?: return@mapNotNull null
-            RadarFrame(time, width, height, values)
+            shrink(RadarFrame(time, width, height, values), maxSide)
         }.sortedBy { it.time }
         return if (frames.isEmpty()) null else Radar(frames, quad)
+    }
+
+    private fun shrink(f: RadarFrame, maxSide: Int): RadarFrame {
+        val step = (maxOf(f.width, f.height) + maxSide - 1) / maxSide
+        if (step <= 1) return f
+        val w = (f.width + step - 1) / step
+        val h = (f.height + step - 1) / step
+        val out = IntArray(w * h)
+        for (y in 0 until f.height) {
+            val row = (y / step) * w
+            for (x in 0 until f.width) {
+                val v = f.values[y * f.width + x]
+                val i = row + x / step
+                if (v > out[i]) out[i] = v
+            }
+        }
+        return RadarFrame(f.time, w, h, out)
+    }
+
+    companion object {
+        /** Where DWD's radar picture has data. */
+        val AREA = GeoBox(55.8, 46.5, 4.5, 16.0)
+        const val MIN_DISTANCE = 60_000
+        const val MAX_DISTANCE = 800_000
+        const val MAX_SIDE = 400
     }
 
     private fun decode(b64: String, count: Int): IntArray? {

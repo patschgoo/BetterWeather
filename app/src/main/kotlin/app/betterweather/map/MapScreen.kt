@@ -63,7 +63,7 @@ fun MapRoute(vm: MapViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     MapScreen(state, onLayer = vm::setLayer, onSeek = vm::seek, onPlay = vm::togglePlay, onRetry = vm::load) { overlay ->
-        MapLibreMap(LatLon(state.location.latitude, state.location.longitude), overlay, dark, Modifier.fillMaxSize())
+        MapLibreMap(LatLon(state.location.latitude, state.location.longitude), overlay, dark, Modifier.fillMaxSize(), onViewport = vm::onViewport)
     }
 }
 
@@ -194,7 +194,7 @@ private fun Legend(layer: MapLayer, modifier: Modifier) {
     val (scale, from, to) = when (layer) {
         MapLayer.RAIN -> Triple(MapArt.RAIN, "light", "heavy")
         MapLayer.TEMPERATURE -> Triple(MapArt.TEMPERATURE, Fmt.temp(-12.0), Fmt.temp(34.0))
-        MapLayer.WIND -> Triple(MapArt.WIND, "calm", Fmt.wind(25.0))
+        MapLayer.WIND -> Triple(MapArt.WIND, "calm", Fmt.wind(MapArt.WIND.stops.last().first))
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(from, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
