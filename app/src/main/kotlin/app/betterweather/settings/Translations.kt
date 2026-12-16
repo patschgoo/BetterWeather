@@ -28,6 +28,11 @@ object Translations {
         Lang.HI -> HI_TEXTS
         Lang.ID -> ID_TEXTS
         Lang.MS -> MS_TEXTS
-        else -> null
+        Lang.VI -> VI_TEXTS
+        Lang.TH -> TH_TEXTS
+        Lang.JA -> JA_TEXTS
+        Lang.KO -> KO_TEXTS
+        Lang.ZH_HANS -> ZH_HANS_TEXTS
+        Lang.ZH_HANT -> ZH_HANT_TEXTS
     }
 }
