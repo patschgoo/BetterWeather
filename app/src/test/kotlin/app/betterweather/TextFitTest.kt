@@ -132,7 +132,8 @@ class TextFitTest {
     private fun problems(r: TextLayoutResult): List<String> {
         val text = r.layoutInput.text.text
         // A line wider than the text's own box is drawn past its edge (or clipped).
-        val over = (0 until r.lineCount).maxOfOrNull { r.getLineRight(it) - r.getLineLeft(it) - r.size.width } ?: 0f
+        // The paragraph's own line width (left/right edges are unreliable for right-to-left lines with digits).
+        val over = (0 until r.lineCount).maxOfOrNull { r.multiParagraph.getLineWidth(it) - r.size.width } ?: 0f
         return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, over > 1f)
             .map { if (it.startsWith("does not fit")) "$it (${over.toInt()} px over ${r.size.width} px)" else it }
     }
@@ -163,12 +164,20 @@ class TextFitTest {
                 rule.waitForIdle()
                 layouts().flatMap(::problems).distinct().forEach { found += "${lang.code} · $name · $it" }
                 if (name == "tab bar") bars += tabBar()
+                if (lang == Lang.DE && name in setOf("Today", "Compare 48 h", "Compare day table", "Settings")) save("fit-de-" + name.replace(' ', '-').lowercase())
             }
         }
         saveBars(bars)
         println("TEXTFIT ${found.size} problems")
         found.forEach { println("TEXTFIT $it") }
         assertTrue("Text that does not fit:\n" + found.joinToString("\n"), found.isEmpty())
+    }
+
+    private fun save(name: String) {
+        val view = rule.activity.window.decorView
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** The bottom 100 dp of the window: the tab bar. */

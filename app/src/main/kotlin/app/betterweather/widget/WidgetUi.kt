@@ -135,6 +135,28 @@ internal fun fit(context: android.content.Context, options: List<String>, size: 
     return null
 }
 
+/** The largest size at which [text], wrapped between words like a TextView does, fills at most two lines of [width]. */
+private fun twoLineSize(context: android.content.Context, text: String, size: TextUnit, width: Dp, weight: FontWeight, light: Boolean,
+                        thin: Boolean, minScale: Float): TextUnit? {
+    val words = text.split(' ')
+    var s = size.value
+    while (s >= size.value * minScale - 0.01f) {
+        val room = (width.value - 1f) / 1.06f
+        val w = { x: String -> textWidth(context, x, s.sp, weight, light, thin).value }
+        var lines = 1
+        var line = ""
+        var ok = true
+        for (word in words) {
+            val next = if (line.isEmpty()) word else "$line $word"
+            if (w(next) <= room) line = next
+            else if (w(word) <= room) { lines++; line = word } else { ok = false; break }
+        }
+        if (ok && lines <= 2) return s.sp
+        s -= 0.5f
+    }
+    return null
+}
+
 /**
  * One line of text that fits [width] in every language: it shrinks a little, then falls back to a shorter option, so
  * it is never cut off mid-word. When nothing fits, it shows the last option at the smallest size (ending in "…"),
@@ -150,11 +172,9 @@ internal fun FitT(options: List<String>, size: TextUnit, width: Dp, weight: Font
             T(text, s, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
             return
         }
-        // Two lines, broken between words, at the size where the longest word fits.
-        val words = o.split(' ')
-        if (twoLines && words.size > 1) {
-            val longest = words.maxBy { textWidth(context, it, size, weight, light, thin).value }
-            fit(context, listOf(longest), size, width, weight, light, thin, minScale)?.let { (_, s) ->
+        // Two lines, broken between words, at the largest size where both lines fit.
+        if (twoLines && ' ' in o) {
+            twoLineSize(context, o, size, width, weight, light, thin, minScale)?.let { s ->
                 T(o, s, weight, muted = muted, light = light, thin = thin, maxLines = 2, modifier = modifier, color = color)
                 return
             }
