@@ -1,0 +1,191 @@
+package app.betterweather
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.betterweather.compare.CompareBuilder
+import app.betterweather.compare.CompareSample
+import app.betterweather.compare.CompareScreen
+import app.betterweather.compare.DayTable
+import app.betterweather.compare.Span
+import app.betterweather.core.model.Location
+import app.betterweather.map.MapLayer
+import app.betterweather.map.MapSample
+import app.betterweather.map.MapScreen
+import app.betterweather.core.data.places.PlaceResult
+import app.betterweather.places.PlaceRow
+import app.betterweather.places.PlacesActions
+import app.betterweather.places.PlacesScreen
+import app.betterweather.places.PlacesUiState
+import app.betterweather.settings.I18n
+import app.betterweather.settings.Lang
+import app.betterweather.settings.NoteSettings
+import app.betterweather.settings.SettingsPage
+import app.betterweather.settings.SettingsScreen
+import app.betterweather.settings.SettingsValues
+import app.betterweather.today.TodayActions
+import app.betterweather.today.TodayBuilder
+import app.betterweather.today.TodayScreen
+import app.betterweather.today.TodayUiState
+import app.betterweather.ui.theme.BetterWeatherTheme
+import app.betterweather.ui.theme.ThemeChoice
+import app.betterweather.update.Release
+import app.betterweather.update.UpdateBannerCard
+import app.betterweather.widget.WidgetSample
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+
+/**
+ * Lays out every screen in every language the app speaks, on a small phone (360 dp) with slightly larger text
+ * (font scale 1.15), and fails if any word is broken in the middle at a line end or any label is cut off.
+ * Also saves the tab bar in every language as one picture (build/screenshots/tabbar-all-languages.png).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h780dp-xhdpi")
+class TextFitTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @After fun reset() { I18n.override = null }
+
+    private val munich = Location("Munich", 48.1372, 11.5761, "DE")
+    private val lisbon = Location("Lisbon", 38.7251, -9.1498, "PT")
+    private val sample = WidgetSample.widget()
+
+    /** Wednesday noon: the next 24 hours hold both a sunset and a sunrise. */
+    private val today = TodayBuilder.build("Munich", WidgetSample.forecasts(), WidgetSample.start + 18 * 3600L, WidgetSample.zone)
+    private fun todayState() = TodayUiState(munich, loading = false, data = today,
+        labels = WidgetSample.forecasts().associate { it.sourceId to it.label }, zone = WidgetSample.zone)
+
+    private fun places() = PlacesUiState(
+        favourites = listOf(PlaceRow(munich, sample), PlaceRow(lisbon, sample.copy(place = "Lisbon", tempNow = 14.0, rainStart = null)),
+            PlaceRow(Location("Hamburg", 53.5511, 9.9937, "DE"), null)),
+        here = PlaceRow(Location("Garching", 48.25, 11.65), sample.copy(place = "Garching", tempNow = 0.4)),
+        locationAllowed = true,
+    )
+
+    private val settings = SettingsValues(theme = ThemeChoice.DARK_GREY, notes = NoteSettings(statusBar = true, rainSoon = true, morning = true))
+    private val release = Release("1.2.0", 42, Instant.parse("2026-12-16T10:00:00Z"), "https://example.invalid/a.apk", 9_000_000)
+
+    private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
+        "tab bar" to { Box(Modifier.fillMaxSize()) { Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) { BottomBar(Tab.SETTINGS) {} } } },
+        "side rail" to { SideRail(Tab.TODAY) {} },
+        "Today" to { TodayScreen(todayState(), TodayActions()) { UpdateBannerCard(release, {}, {}) } },
+        "Compare 48 h" to { CompareScreen(CompareSample.state(Span.HOURS_48), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
+        "Compare 10 days" to { CompareScreen(CompareSample.state(Span.DAYS_10), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
+        "Compare day" to {
+            val d = LocalDate.of(2026, 12, 17)
+            CompareScreen(CompareSample.state(Span.DAY).copy(location = lisbon, day = d, dayData = CompareBuilder.day(CompareSample.sample(), CompareSample.zone, d),
+                fromPlaces = true), false, onRefresh = {}, onSpan = {}, onSelect = {})
+        },
+        "Compare day table" to { DayTable(CompareSample.state(Span.HOURS_48, openDay = LocalDate.of(2026, 12, 17)), onOpenDay = {}, onSelect = {}, modifier = Modifier.padding(16.dp)) },
+        "Map rain" to { MapScreen(MapSample.state(MapLayer.RAIN), onLayer = {}, onSeek = {}, onPlay = {}, onRetry = {}) { Box(Modifier.fillMaxSize()) } },
+        "Map wind" to { MapScreen(MapSample.state(MapLayer.WIND), onLayer = {}, onSeek = {}, onPlay = {}, onRetry = {}) { Box(Modifier.fillMaxSize()) } },
+        "Places" to { PlacesScreen(places(), PlacesActions()) },
+        "Places open row" to { PlacesScreen(places(), PlacesActions(), munich.cacheKey) },
+        "Places edit" to { PlacesScreen(places().copy(editing = true), PlacesActions()) },
+        "Places allow" to { PlacesScreen(places().copy(locationAllowed = false, here = null), PlacesActions()) },
+        "Places search" to { PlacesScreen(places().copy(query = "Lisb", results = listOf(PlaceResult(lisbon, "Lisbon District, Portugal"))), PlacesActions()) },
+        "Settings" to { SettingsScreen(settings, SettingsPage.MAIN, onPage = {}, onChange = {}, version = "1.2.0") },
+        "Settings notifications" to { SettingsScreen(settings, SettingsPage.NOTIFICATIONS, onPage = {}, onChange = {}, version = "1.2.0") },
+        "Settings sources" to { SettingsScreen(settings, SettingsPage.SOURCES, onPage = {}, onChange = {}, version = "1.2.0") },
+        "Settings about" to { SettingsScreen(settings, SettingsPage.ABOUT, onPage = {}, onChange = {}, version = "1.2.0") },
+    )
+
+    private fun layouts(): List<TextLayoutResult> =
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
+            val out = mutableListOf<TextLayoutResult>()
+            n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(out)
+            out.firstOrNull()
+        }
+
+    private fun problems(r: TextLayoutResult): List<String> {
+        val text = r.layoutInput.text.text
+        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, r.didOverflowWidth)
+    }
+
+    @Test fun everyScreenFitsInEveryLanguage() {
+        val step = mutableIntStateOf(0)
+        val screen = mutableStateOf<@Composable () -> Unit>({})
+        rule.setContent {
+            key(step.intValue) {
+                val rtl = I18n.now.rtl
+                CompositionLocalProvider(
+                    LocalDensity provides Density(LocalDensity.current.density, 1.15f),
+                    LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                ) {
+                    BetterWeatherTheme(ThemeChoice.DARK_GREY) {
+                        Surface(color = MaterialTheme.colorScheme.surface) { Box(Modifier.size(360.dp, 780.dp)) { screen.value() } }
+                    }
+                }
+            }
+        }
+        val found = mutableListOf<String>()
+        val bars = mutableListOf<Bitmap>()
+        for (lang in Lang.entries) {
+            I18n.override = lang
+            for ((name, content) in screens) {
+                screen.value = content
+                step.intValue++
+                rule.waitForIdle()
+                layouts().flatMap(::problems).distinct().forEach { found += "${lang.code} · $name · $it" }
+                if (name == "tab bar") bars += tabBar()
+            }
+        }
+        saveBars(bars)
+        println("TEXTFIT ${found.size} problems")
+        found.forEach { println("TEXTFIT $it") }
+        assertTrue("Text that does not fit:\n" + found.joinToString("\n"), found.isEmpty())
+    }
+
+    /** The bottom 100 dp of the window: the tab bar. */
+    private fun tabBar(): Bitmap {
+        val view = rule.activity.window.decorView
+        val all = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(all))
+        val d = view.resources.displayMetrics.density
+        val h = (96 * d).toInt()
+        val bottom = (780 * d).toInt().coerceAtMost(all.height)
+        return Bitmap.createBitmap(all, 0, bottom - h, (360 * d).toInt().coerceAtMost(all.width), h)
+    }
+
+    private fun saveBars(bars: List<Bitmap>) {
+        if (bars.isEmpty()) return
+        val w = bars.maxOf { it.width }
+        val out = Bitmap.createBitmap(w, bars.sumOf { it.height }, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        var y = 0f
+        bars.forEach { c.drawBitmap(it, 0f, y, null); y += it.height }
+        File(File("build/screenshots").apply { mkdirs() }, "tabbar-all-languages.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

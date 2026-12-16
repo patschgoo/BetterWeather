@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String) { TODAY("Today"), COMPARE("Compare"), MAP("Map"), PLACES("Places"), SETTINGS("Settings") }
+internal enum class Tab(val label: String) { TODAY("Today"), COMPARE("Compare"), MAP("Map"), PLACES("Places"), SETTINGS("Settings") }
 
 private val CompareIcon: ImageVector = ImageVector.Builder("Compare", 24.dp, 24.dp, 24f, 24f).apply {
     path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
@@ -97,7 +97,7 @@ private val MapIcon: ImageVector = ImageVector.Builder("Map", 24.dp, 24.dp, 24f,
     }
 }.build()
 
-private fun Tab.icon(): ImageVector = when (this) {
+internal fun Tab.icon(): ImageVector = when (this) {
     Tab.TODAY -> Icons.Filled.Home
     Tab.COMPARE -> CompareIcon
     Tab.MAP -> MapIcon
@@ -133,21 +133,36 @@ private fun App() {
     Surface(color = MaterialTheme.colorScheme.surface) {
         if (landscape) {
             Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                    Tab.entries.forEach { t ->
-                        NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(app.betterweather.settings.t(t.label)) })
-                    }
-                }
+                SideRail(tab, pick)
                 androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = true, compare, map, links) }
             }
         } else {
-            Scaffold(bottomBar = {
-                NavigationBar {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) }, label = { Text(app.betterweather.settings.t(t.label)) })
-                    }
-                }
-            }) { padding -> Box(Modifier.padding(padding)) { androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = false, compare, map, links) } } }
+            Scaffold(bottomBar = { BottomBar(tab, pick) }) { padding -> Box(Modifier.padding(padding)) { androidx.compose.runtime.key(unitsKey) { Content(tab, landscape = false, compare, map, links) } } }
+        }
+    }
+}
+
+/**
+ * The tab bar. Labels stay on one line in every language: a long word ("Einstellungen") shrinks a little to fit
+ * instead of wrapping.
+ */
+@Composable
+internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
+    NavigationBar {
+        Tab.entries.forEach { t ->
+            NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
+                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label)) })
+        }
+    }
+}
+
+/** The tab bar on the side, in landscape; labels fit the same way. */
+@Composable
+internal fun SideRail(tab: Tab, pick: (Tab) -> Unit) {
+    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+        Tab.entries.forEach { t ->
+            NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
+                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label), Modifier.padding(horizontal = 4.dp)) })
         }
     }
 }
