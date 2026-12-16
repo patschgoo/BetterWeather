@@ -61,6 +61,16 @@ object WidgetData {
     fun appWidgetId(context: Context, id: GlanceId): Int =
         runCatching { androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(0)
 
+    private val _version = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /**
+     * Ticks before every redraw request. A widget that is still running (Glance keeps one alive for about 45 seconds
+     * after it draws) does not load its data again on a redraw request, so it watches this and reloads itself.
+     */
+    val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
+
+    fun changed() { _version.value++ }
+
     /** Per-widget setting: "gps" or a favourite's key. Several-places widgets keep their ordered list in [PLACES]. */
     val PLACE = stringPreferencesKey("place")
     val PLACES = stringPreferencesKey("places")

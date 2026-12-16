@@ -111,4 +111,19 @@ class ConsensusTest {
         assertEquals(2.4, day.high!!.bandLow, 1e-9)
         assertEquals(5.6, day.high!!.bandHigh, 1e-9)
     }
+
+    @Test fun partOfADayIsNotADisagreement() {
+        // A model with the whole of Wednesday, rain in the morning and 9° at noon.
+        val whole = source("whole") { pt(it, temp = if (it in 11..15) 9.0 else 3.0, rain = if (it in 6..9) 1.0 else 0.0, wind = 3.0) }
+        // A source that starts at 18:00 (like MET Norway in the evening): dry and cool for the rest of the day.
+        val evening = SourceForecast("evening", "evening", "test", 0, (18 until 48).map { pt(it, temp = 3.0, rain = 0.0, wind = 3.0) })
+        val days = consensus.daily(listOf(whole, evening), zone)
+        val wed = days.first()
+        assertEquals(9.0, wed.high!!.median, 1e-9)
+        assertEquals(1, wed.high!!.count)
+        assertEquals(null, wed.sources.single { it.sourceId == "evening" }.rainMm)
+        assertTrue(consensus.disagreements(days, today).isEmpty())
+        // Thursday both have every hour, so both count.
+        assertEquals(2, days[1].high!!.count)
+    }
 }

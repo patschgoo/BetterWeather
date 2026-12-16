@@ -36,9 +36,11 @@ import kotlin.math.roundToInt
 
 abstract class RadarWidget : BetterWeatherWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val forecast = WidgetData.load(context)
-        val pictures = RadarPictures.load(context)
+        val loadedAt = WidgetData.version.value
+        val load = suspend { WidgetData.load(context) to RadarPictures.load(context) }
+        val first = load()
         provideContent {
+            val (forecast, pictures) = rememberFresh(first, loadedAt, load)
             val bg = WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF])
             Radar(forecast, pictures, bg)
         }

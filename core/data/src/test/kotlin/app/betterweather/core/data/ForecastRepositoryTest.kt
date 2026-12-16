@@ -137,4 +137,14 @@ class ForecastRepositoryTest {
         repo.load(oslo)
         assertEquals(2, p.calls)
     }
+
+    @Test fun pruneDropsOldPlacesOnly() = runTest {
+        val cache = InMemoryCache()
+        val repo = repo(FakeProvider("a"), cache = cache)
+        repo.load(oslo)
+        now += 4 * 24 * 3600L
+        repo.load(munich)
+        repo.prune()
+        assertEquals(setOf(munich.cacheKey), cache.entries.keys.map { it.second }.toSet())
+    }
 }
