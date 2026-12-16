@@ -152,7 +152,8 @@ internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints {
         val labels = Tab.entries.map { app.betterweather.settings.t(it.label) }
         val style = MaterialTheme.typography.labelMedium
-        val size = app.betterweather.ui.rememberFitSize(labels, style, maxWidth / Tab.entries.size - 8.dp)
+        // Down to 9 sp only on a small phone with large text; on a usual phone the labels stay at 11 sp or more.
+        val size = app.betterweather.ui.rememberFitSize(labels, style, maxWidth / Tab.entries.size - 8.dp, minSize = TAB_MIN)
         NavigationBar {
             Tab.entries.forEachIndexed { i, t ->
                 NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
@@ -162,12 +163,15 @@ internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
     }
 }
 
+/** The smallest tab label: a little under the app's usual minimum, as five words must share one row. */
+internal val TAB_MIN = 9.sp
+
 /** The tab bar on the side, in landscape; labels share one size the same way. */
 @Composable
 internal fun SideRail(tab: Tab, pick: (Tab) -> Unit) {
     val labels = Tab.entries.map { app.betterweather.settings.t(it.label) }
     val style = MaterialTheme.typography.labelMedium
-    val size = app.betterweather.ui.rememberFitSize(labels, style, 72.dp)
+    val size = app.betterweather.ui.rememberFitSize(labels, style, 72.dp, minSize = TAB_MIN)
     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
         Tab.entries.forEachIndexed { i, t ->
             NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -100,6 +102,14 @@ class TextFitTest {
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "tab bar" to { Box(Modifier.fillMaxSize()) { Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) { BottomBar(Tab.SETTINGS) {} } } },
         "side rail" to { SideRail(Tab.TODAY) {} },
+        // A usual phone: 411 dp wide, normal text size.
+        "tab bar usual phone" to {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
+                Box(Modifier.fillMaxSize().wrapContentWidth(unbounded = true)) {
+                    Box(Modifier.requiredWidth(411.dp).align(androidx.compose.ui.Alignment.BottomCenter)) { BottomBar(Tab.SETTINGS) {} }
+                }
+            }
+        },
         "Today" to { TodayScreen(todayState(), TodayActions()) { UpdateBannerCard(release, {}, {}) } },
         "Compare 48 h" to { CompareScreen(CompareSample.state(Span.HOURS_48), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
         "Compare 10 days" to { CompareScreen(CompareSample.state(Span.DAYS_10), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
@@ -168,11 +178,12 @@ class TextFitTest {
                 val all = layouts()
                 all.flatMap(::problems).distinct().forEach { found += "${lang.code} · $name · $it" }
                 // Readable: nothing shrinks below the app's smallest size.
-                all.filter { it.layoutInput.style.fontSize.value < app.betterweather.ui.MIN_TEXT.value - 0.01f }.forEach {
+                val floor = when (name) { "tab bar", "side rail" -> TAB_MIN.value; "tab bar usual phone" -> 11f; else -> app.betterweather.ui.MIN_TEXT.value }
+                all.filter { it.layoutInput.style.fontSize.value < floor - 0.01f }.forEach {
                     found += "${lang.code} · $name · too small (${it.layoutInput.style.fontSize}): \"${it.layoutInput.text.text}\""
                 }
                 // Even: the five tab labels share one size.
-                if (name == "tab bar" || name == "side rail") {
+                if (name.startsWith("tab bar") || name == "side rail") {
                     val sizes = all.map { it.layoutInput.style.fontSize.value }.distinct()
                     println("TABSIZE ${lang.code} $name $sizes")
                     if (sizes.size > 1) found += "${lang.code} · $name · labels in different sizes: $sizes"
