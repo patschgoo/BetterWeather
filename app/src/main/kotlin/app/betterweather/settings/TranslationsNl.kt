@@ -342,4 +342,6 @@ internal val NL_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Waar je bent en je plaatsen naast elkaar (4 × 1)",
     "Widget place" to "Widgetplaats",
     "Clear search" to "Zoekopdracht wissen",
+    "N" to "N",
+    "S" to "Z",
 )

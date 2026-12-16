@@ -342,4 +342,6 @@ internal val RO_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Unde ești și locurile tale unul lângă altul (4 × 1)",
     "Widget place" to "Locul widgetului",
     "Clear search" to "Șterge căutarea",
+    "N" to "N",
+    "S" to "S",
 )

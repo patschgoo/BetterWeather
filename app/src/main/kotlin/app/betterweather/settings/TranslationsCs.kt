@@ -342,4 +342,6 @@ internal val CS_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Vaše poloha a vaše místa vedle sebe (4 × 1)",
     "Widget place" to "Místo widgetu",
     "Clear search" to "Vymazat hledání",
+    "N" to "S",
+    "S" to "J",
 )

@@ -342,4 +342,6 @@ internal val HU_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Ahol vagy és a helyeid egymás mellett (4 × 1)",
     "Widget place" to "Widget helye",
     "Clear search" to "Keresés törlése",
+    "N" to "É",
+    "S" to "D",
 )

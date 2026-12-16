@@ -342,4 +342,6 @@ internal val SV_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Där du är och dina platser bredvid varandra (4 × 1)",
     "Widget place" to "Widgetplats",
     "Clear search" to "Rensa sökning",
+    "N" to "N",
+    "S" to "S",
 )

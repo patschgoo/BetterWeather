@@ -342,4 +342,6 @@ internal val NB_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Der du er og dine steder side om side (4 × 1)",
     "Widget place" to "Widgetsted",
     "Clear search" to "Tøm søket",
+    "N" to "N",
+    "S" to "S",
 )

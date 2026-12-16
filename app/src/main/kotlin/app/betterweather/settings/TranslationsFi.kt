@@ -342,4 +342,6 @@ internal val FI_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Sijaintisi ja paikkasi rinnakkain (4 × 1)",
     "Widget place" to "Widgetin paikka",
     "Clear search" to "Tyhjennä haku",
+    "N" to "P",
+    "S" to "E",
 )

@@ -342,4 +342,6 @@ internal val TR_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Bulunduğunuz yer ve yerleriniz yan yana (4 × 1)",
     "Widget place" to "Widget yeri",
     "Clear search" to "Aramayı temizle",
+    "N" to "K",
+    "S" to "G",
 )

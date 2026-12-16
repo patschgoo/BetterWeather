@@ -342,4 +342,6 @@ internal val PT_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Onde está e seus locais lado a lado (4 × 1)",
     "Widget place" to "Local do widget",
     "Clear search" to "Limpar pesquisa",
+    "N" to "N",
+    "S" to "S",
 )

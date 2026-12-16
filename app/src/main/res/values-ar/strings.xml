@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">غيّر الحجم: دائرة، كبسولة، مربع، شريط المطر، اليوم في لمحة، ثم النظرة العامة الكاملة</string>
+    <string name="widget_clock_description">غيّر الحجم: سطر الساعة، شريط الساعة، ثم الساعة والأسبوع (زجاج أو شفاف أو مطر)</string>
+    <string name="widget_radar_description">رادار المطر، يُحدَّث كل 15 دقيقة؛ الأعرض يضيف التوقيت أو ثلاث صور</string>
+    <string name="widget_wind_description">غيّر الحجم: دائرة الرياح، البوصلة، ثم شريط الرياح</string>
+    <string name="widget_places_description">موقعك وأماكنك جنبًا إلى جنب (4 × 1)</string>
+    <string name="label_widget_place">مكان الأداة</string>
+    <string name="label_widget_settings">إعدادات الأداة</string>
+    <string name="label_weather">الطقس</string>
+    <string name="label_clock">ساعة</string>
+    <string name="label_radar">رادار المطر</string>
+    <string name="label_wind">الرياح</string>
+    <string name="label_places">الأماكن</string>
+</resources>

@@ -342,4 +342,6 @@ internal val EL_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Η θέση σας και τα μέρη σας δίπλα-δίπλα (4 × 1)",
     "Widget place" to "Μέρος widget",
     "Clear search" to "Εκκαθάριση αναζήτησης",
+    "N" to "Β",
+    "S" to "Ν",
 )

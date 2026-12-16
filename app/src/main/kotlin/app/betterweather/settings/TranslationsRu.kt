@@ -342,4 +342,6 @@ internal val RU_TEXTS: Map<String, String> = hashMapOf(
     "Where you are and your places side by side (4 × 1)" to "Ваше местоположение и ваши места рядом (4 × 1)",
     "Widget place" to "Место виджета",
     "Clear search" to "Очистить поиск",
+    "N" to "С",
+    "S" to "Ю",
 )
