@@ -132,8 +132,11 @@ class TextFitTest {
     private fun problems(r: TextLayoutResult): List<String> {
         val text = r.layoutInput.text.text
         // A line wider than the text's own box is drawn past its edge (or clipped).
-        // The paragraph's own line width (left/right edges are unreliable for right-to-left lines with digits).
-        val over = (0 until r.lineCount).maxOfOrNull { r.multiParagraph.getLineWidth(it) - r.size.width } ?: 0f
+        // Two ways to measure a line: its edges (which skip the space a wrapped line ends in) and the paragraph's own
+        // width (which right-to-left lines with digits need). A line only overflows when both say so.
+        val over = (0 until r.lineCount).maxOfOrNull {
+            minOf(r.getLineRight(it) - r.getLineLeft(it), r.multiParagraph.getLineWidth(it)) - r.size.width
+        } ?: 0f
         return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, over > 1f)
             .map { if (it.startsWith("does not fit")) "$it (${over.toInt()} px over ${r.size.width} px)" else it }
     }
