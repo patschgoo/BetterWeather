@@ -25,6 +25,9 @@ object Translations {
         Lang.AR -> AR_TEXTS
         Lang.HE -> HE_TEXTS
         Lang.FA -> FA_TEXTS
+        Lang.HI -> HI_TEXTS
+        Lang.ID -> ID_TEXTS
+        Lang.MS -> MS_TEXTS
         else -> null
     }
 }

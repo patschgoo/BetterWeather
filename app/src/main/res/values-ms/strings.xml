@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Tukar saiz: bulatan, pil, petak, jalur hujan, hari sepintas kemudian, kemudian ringkasan lengkap</string>
+    <string name="widget_clock_description">Tukar saiz: baris jam, bar jam, kemudian jam dan minggu (kaca, lut sinar, atau hujan)</string>
+    <string name="widget_radar_description">Radar hujan, dimuat semula setiap 15 menit; lebih lebar menambah masa atau tiga gambar</string>
+    <string name="widget_wind_description">Tukar saiz: bulatan angin, kompas, kemudian jalur angin</string>
+    <string name="widget_places_description">Lokasi anda dan tempat anda berdampingan (4 × 1)</string>
+    <string name="label_widget_place">Tempat widget</string>
+    <string name="label_widget_settings">Tetapan widget</string>
+    <string name="label_weather">Cuaca</string>
+    <string name="label_clock">Jam</string>
+    <string name="label_radar">Radar hujan</string>
+    <string name="label_wind">Angin</string>
+    <string name="label_places">Tempat</string>
+</resources>

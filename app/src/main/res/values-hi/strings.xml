@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">आकार बदलें: गोला, पिल, चौकोर, बारिश पट्टी, एक नज़र में दिन, फिर पूरा सारांश</string>
+    <string name="widget_clock_description">आकार बदलें: घड़ी पंक्ति, घड़ी पट्टी, फिर घड़ी और हफ़्ता (काँच, पारदर्शी या बारिश)</string>
+    <string name="widget_radar_description">बारिश रडार, हर 15 मिनट में रीफ़्रेश; चौड़ा होने पर समय या तीन तस्वीरें जुड़ती हैं</string>
+    <string name="widget_wind_description">आकार बदलें: हवा गोला, कम्पास, फिर हवा पट्टी</string>
+    <string name="widget_places_description">आप जहाँ हैं और आपकी जगहें साथ-साथ (4 × 1)</string>
+    <string name="label_widget_place">विजेट की जगह</string>
+    <string name="label_widget_settings">विजेट सेटिंग</string>
+    <string name="label_weather">मौसम</string>
+    <string name="label_clock">घड़ी</string>
+    <string name="label_radar">बारिश रडार</string>
+    <string name="label_wind">हवा</string>
+    <string name="label_places">जगहें</string>
+</resources>
