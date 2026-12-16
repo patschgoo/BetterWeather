@@ -19,6 +19,9 @@ object Translations {
         Lang.EL -> EL_TEXTS
         Lang.HU -> HU_TEXTS
         Lang.RO -> RO_TEXTS
+        Lang.TR -> TR_TEXTS
+        Lang.RU -> RU_TEXTS
+        Lang.UK -> UK_TEXTS
         else -> null
     }
 }

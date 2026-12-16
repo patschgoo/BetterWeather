@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Змініть розмір: коло, капсула, квадрат, смуга дощу, день з одного погляду, потім повний огляд</string>
+    <string name="widget_clock_description">Змініть розмір: рядок з годинником, смуга з годинником, потім годинник і тиждень (скло, прозорий або дощ)</string>
+    <string name="widget_radar_description">Радар опадів, оновлюється кожні 15 хвилин; ширший додає час або три знімки</string>
+    <string name="widget_wind_description">Змініть розмір: коло вітру, компас, потім смуга вітру</string>
+    <string name="widget_places_description">Ваше місцезнаходження й ваші місця поруч (4 × 1)</string>
+    <string name="label_widget_place">Місце віджета</string>
+    <string name="label_widget_settings">Налаштування віджета</string>
+    <string name="label_weather">Погода</string>
+    <string name="label_clock">Годинник</string>
+    <string name="label_radar">Радар опадів</string>
+    <string name="label_wind">Вітер</string>
+    <string name="label_places">Місця</string>
+</resources>

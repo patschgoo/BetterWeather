@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Boyutlandırın: daire, hap, kare, yağmur şeridi, bir bakışta gün, sonra tam genel bakış</string>
+    <string name="widget_clock_description">Boyutlandırın: saat satırı, saat çubuğu, sonra saat ve hafta (cam, şeffaf veya yağmur)</string>
+    <string name="widget_radar_description">Yağış radarı, 15 dakikada bir yenilenir; daha geniş hâli saatleri veya üç resmi ekler</string>
+    <string name="widget_wind_description">Boyutlandırın: rüzgâr dairesi, pusula, sonra rüzgâr şeridi</string>
+    <string name="widget_places_description">Bulunduğunuz yer ve yerleriniz yan yana (4 × 1)</string>
+    <string name="label_widget_place">Widget yeri</string>
+    <string name="label_widget_settings">Widget ayarları</string>
+    <string name="label_weather">Hava durumu</string>
+    <string name="label_clock">Saat</string>
+    <string name="label_radar">Yağış radarı</string>
+    <string name="label_wind">Rüzgâr</string>
+    <string name="label_places">Yerler</string>
+</resources>
