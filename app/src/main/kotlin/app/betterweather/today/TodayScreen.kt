@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -157,7 +158,7 @@ private fun Hours(d: TodayData, state: TodayUiState) {
                 if (e is app.betterweather.core.model.Sun.Event) { SunTile(e, state); return@items }
                 val h = e as HourTile
                 Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (h == d.hours.first()) t("Now") else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
+                    app.betterweather.ui.FitText(if (h == d.hours.first()) t("Now") else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Image(painterResource(WidgetArt.icon(h.condition, h.night)), WidgetArt.describe(h.condition), Modifier.size(28.dp))
                     Text(deg(h.tempC), style = MaterialTheme.typography.bodyLarge)
@@ -187,8 +188,8 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { actions.onDay(state.location, day.date) }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (i == 0) t("Today") else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
-                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(52.dp))
+                    app.betterweather.ui.FitText(if (i == 0) t("Today") else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp))
                     Image(painterResource(WidgetArt.icon(day.condition, false)), WidgetArt.describe(day.condition), Modifier.size(26.dp))
                     Text(deg(day.lowC), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(34.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -232,10 +233,12 @@ private fun WarningCard(w: app.betterweather.core.data.warnings.Warning, more: I
 /** A sunrise or sunset between the hour tiles: its time, the sun or moon, and the word. */
 @Composable
 private fun SunTile(e: app.betterweather.core.model.Sun.Event, state: TodayUiState) {
-    Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(Fmt.time(e.time, state.zone), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // As wide as the word needs (up to 120 dp, then it shrinks), so "Sonnenuntergang" stays one word on one line.
+    Column(Modifier.widthIn(min = 56.dp, max = 120.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(Fmt.time(e.time, state.zone), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Image(painterResource(WidgetArt.icon(app.betterweather.core.model.Condition.CLEAR, !e.sunrise)), null, Modifier.size(28.dp))
-        Text(if (e.sunrise) t("Sunrise") else t("Sunset"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp))
+        app.betterweather.ui.FitText(if (e.sunrise) t("Sunrise") else t("Sunset"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

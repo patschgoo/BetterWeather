@@ -18,6 +18,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -102,7 +103,8 @@ class RingWidget : BetterWeatherWidget() {
                     contentDescription = t("%s of %s sources agree", f.agreeNow, f.sourceCount), modifier = GlanceModifier.size(d))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     T(deg(f.tempNow), 21.sp, light = true)
-                    T(t("%s/%s agree", f.agreeNow, f.sourceCount), 9.sp, muted = true)
+                    // Inside the ring; when even "8/9" has no room the ring's segments still show agreement.
+                    FitT(agreeOptions(f).drop(1), 9.sp, d * 0.68f, muted = true, minScale = 0.85f, hideIfNone = true)
                 }
             }
         }
@@ -118,14 +120,15 @@ class PillWidget : BetterWeatherWidget() {
             Row(GlanceModifier.fillMaxSize().padding(start = 12.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(f, 38.dp)
                 Spacer(GlanceModifier.width(6.dp))
+                val w = minOf(size.width - 170.dp, 160.dp)
+                val room = size.width - 74.dp - if (size.width >= 220.dp) w else 0.dp
                 Column {
                     T(deg(f.tempNow), 24.sp, light = true)
-                    T(if (size.width < 200.dp) f.rainStart?.let { t("Rain %s", clock(it, f)) } ?: t("Dry") else rainLine(f), 11.sp, muted = true)
-                    T(agreeLine(f), 11.sp, muted = true)
+                    FitT(rainOptions(f), 11.sp, room, muted = true)
+                    FitT(agreeOptions(f), 11.sp, room, muted = true)
                 }
                 if (size.width >= 220.dp) {
                     Spacer(GlanceModifier.defaultWeight())
-                    val w = minOf(size.width - 170.dp, 160.dp)
                     Image(ImageProvider(WidgetArt.rainBars((w.value * px).roundToInt(), (30 * px).roundToInt(), f.hours.take(12), px)),
                         contentDescription = t("Rain in the next 12 hours"), modifier = GlanceModifier.size(w, 30.dp))
                 }
@@ -145,8 +148,8 @@ class SquareWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     PlaceName(f, 13.sp)
                     Spacer(GlanceModifier.defaultWeight())
-                    // A long name or the arrow leaves no room for "8/9 agree" at 2 × 2; the dots still show agreement.
-                    AgreeReload(f, 10.sp, agree = size.width >= 200.dp || (f.place.length <= 6 && !f.followsYou))
+                    // A long name leaves no room for "8/9 agree" at 2 × 2; the reload time stays.
+                    AgreeReload(f, 10.sp, width = inner - placeNameWidth(LocalContext.current, f, 13.sp) - 4.dp)
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     T(deg(f.tempNow), 40.sp, light = true)
@@ -183,10 +186,10 @@ class RainStripWidget : BetterWeatherWidget() {
                 Spacer(GlanceModifier.width(6.dp))
                 T(deg(f.tempNow), 30.sp, light = true)
                 Spacer(GlanceModifier.width(10.dp))
+                val room = size.width - 100.dp - textWidth(LocalContext.current, deg(f.tempNow), 30.sp, light = true) - barsW
                 Column(GlanceModifier.defaultWeight()) {
-                    T(rainLine(f), 13.sp, FontWeight.Medium)
-                    T(f.rainStart?.let { s -> f.rainEnd?.let { t("until %s · %s/%s agree", clock(it, f), f.rainSources, f.sourceCount) } ?: t("%s/%s agree", f.rainSources, f.sourceCount) }
-                        ?: agreeLine(f), 11.sp, muted = true)
+                    FitT(rainOptions(f), 13.sp, room, FontWeight.Medium)
+                    FitT(rainDetailOptions(f), 11.sp, room, muted = true)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Image(ImageProvider(WidgetArt.rainBars((barsW.value * px).roundToInt(), (28 * px).roundToInt(), f.hours.take(12), px)),
@@ -213,32 +216,39 @@ class DayPartsWidget : BetterWeatherWidget() {
                     Icon(f, 38.dp)
                     T(deg(f.tempNow), 28.sp, light = true)
                     Spacer(GlanceModifier.width(8.dp))
-                    f.parts.forEach { p -> Part(p, compact = true, modifier = GlanceModifier.defaultWeight()) }
+                    val each = (size.width - 74.dp - textWidth(LocalContext.current, deg(f.tempNow), 28.sp, light = true)) / f.parts.size.coerceAtLeast(1)
+                    f.parts.forEach { p -> Part(p, compact = true, each, modifier = GlanceModifier.defaultWeight(), f = f) }
                 }
             }
             return
         }
         Frame(bg, f.sky, WidgetShape.ROUNDED) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Column(GlanceModifier.width(124.dp).fillMaxHeight()) {
+                // On a narrow 4 × 2 the left column gives up some room to the four day parts.
+                val left = (size.width * 0.4f).coerceIn(104.dp, 124.dp)
+                Column(GlanceModifier.width(left).fillMaxHeight()) {
                     PlaceName(f, 13.sp)
                     Icon(f, 52.dp)
                     T(deg(f.tempNow), 40.sp, light = true)
-                    T("${WidgetArt.describe(f.conditionNow)} · ${deg(f.highToday)}/${deg(f.lowToday)}", 11.sp, muted = true)
+                    // The icon above shows the sky, so the high/low stay when the words don't fit.
+                    val hl = "${deg(f.highToday)}/${deg(f.lowToday)}"
+                    FitT(listOf("${WidgetArt.describe(f.conditionNow)} · $hl", hl), 11.sp, left, muted = true, minScale = 0.85f)
                     WindLabel(f, 11.sp)
                 }
                 Spacer(GlanceModifier.width(8.dp))
                 Row(GlanceModifier.defaultWeight().background(ImageProvider(app.betterweather.R.drawable.widget_panel)).padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    f.parts.forEach { p -> Part(p, compact = false, modifier = GlanceModifier.defaultWeight()) }
+                    val each = (size.width - left - 36.dp) / f.parts.size.coerceAtLeast(1) - 4.dp
+                    f.parts.forEach { p -> Part(p, compact = false, each, modifier = GlanceModifier.defaultWeight(), f = f) }
                 }
             }
         }
     }
 
-    @Composable private fun Part(p: DayPart, compact: Boolean, modifier: GlanceModifier) {
+    @Composable private fun Part(p: DayPart, compact: Boolean, width: Dp, modifier: GlanceModifier, f: WidgetForecast) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            T(t(p.name), if (compact) 10.sp else 11.sp, muted = true)
+            // "Mitt på dagen" may take two lines; a long single word ("Mezzogiorno") gives way to the hour it stands for.
+            FitT(listOf(t(p.name), clock(p.time, f)), if (compact) 10.sp else 11.sp, width, muted = true, minScale = 0.7f, twoLines = !compact)
             Image(ImageProvider(WidgetArt.icon(p.condition, p.night)), contentDescription = WidgetArt.describe(p.condition),
                 modifier = GlanceModifier.size(if (compact) 22.dp else 30.dp))
             T(deg(p.tempC), if (compact) 14.sp else 17.sp, light = true)
@@ -260,9 +270,13 @@ class OverviewWidget : BetterWeatherWidget() {
                     Spacer(GlanceModifier.width(6.dp))
                     T(deg(f.tempNow), 26.sp, light = true)
                     Spacer(GlanceModifier.width(8.dp))
+                    val context = LocalContext.current
+                    val room = inner - 44.dp - textWidth(context, deg(f.tempNow), 26.sp, light = true) -
+                        maxOf(agreeReloadWidth(context, f, 10.sp), windLabelWidth(context, f, 11.sp)) - 4.dp
                     Column(GlanceModifier.defaultWeight()) {
                         PlaceName(f, 13.sp)
-                        T("${WidgetArt.describe(f.conditionNow)} · ${rainLine(f)}", 11.sp, muted = true)
+                        // Rain matters more than the sky's name (the icon shows the sky), so the name goes first.
+                        FitT(rainOptions(f).map { "${WidgetArt.describe(f.conditionNow)} · $it" } + rainOptions(f), 11.sp, room, muted = true, minScale = 0.85f)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         AgreeReload(f, 10.sp)

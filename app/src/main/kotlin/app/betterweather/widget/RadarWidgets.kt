@@ -66,8 +66,12 @@ private fun Picture(bitmap: android.graphics.Bitmap?, description: String, modif
 }
 
 @Composable
-private fun Label(text: String, size: androidx.compose.ui.unit.TextUnit = 11.sp) {
-    Box(GlanceModifier.background(shade).cornerRadius(9.dp).padding(horizontal = 7.dp, vertical = 3.dp)) { T(text, size) }
+private fun Label(text: String, size: androidx.compose.ui.unit.TextUnit = 11.sp) = Label(listOf(text), size)
+
+/** A label on the radar picture: the first of [options] that fits [width] (the whole label, padding included). */
+@Composable
+private fun Label(options: List<String>, size: androidx.compose.ui.unit.TextUnit = 11.sp, width: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Infinity) {
+    Box(GlanceModifier.background(shade).cornerRadius(9.dp).padding(horizontal = 7.dp, vertical = 3.dp)) { FitT(options, size, width - 14.dp) }
 }
 
 /* ---------- 2 × 2: the radar now, with when rain starts ---------- */
@@ -80,7 +84,7 @@ class RadarSmallWidget : RadarWidget() {
                 Column(GlanceModifier.fillMaxSize().padding(8.dp)) {
                     Label("${f.place} · ${p?.nowTime?.let { clock(it, f) } ?: "–"}")
                     Spacer(GlanceModifier.defaultWeight())
-                    Label("☂ " + rainLine(f), 12.sp)
+                    Label(rainOptions(f).map { if (it.startsWith("☂")) it else "☂ $it" }, 12.sp, LocalSize.current.width - 28.dp)
                 }
             }
         }
@@ -107,8 +111,8 @@ class RadarWideWidget : RadarWidget() {
                         Spacer(GlanceModifier.defaultWeight())
                         AgreeReload(f, 10.sp, agree = false)
                     }
-                    T(rainLine(f), 16.sp, light = true, modifier = GlanceModifier.padding(top = 6.dp))
-                    T(f.rainEnd?.let { t("until %s · %s/%s agree", clock(it, f), f.rainSources, f.sourceCount) } ?: t("%s/%s agree", f.agreeNow, f.sourceCount), 11.sp, muted = true)
+                    FitT(rainOptions(f), 16.sp, right, light = true, modifier = GlanceModifier.padding(top = 6.dp))
+                    FitT(if (f.rainEnd != null) rainDetailOptions(f) else agreeOptions(f).drop(1), 11.sp, right, muted = true)
                     Spacer(GlanceModifier.defaultWeight())
                     Image(ImageProvider(WidgetArt.rainBars((right.value * d).roundToInt(), (40 * d).roundToInt(), f.hours.take(12), d)),
                         contentDescription = t("Rain in the next 12 hours"), modifier = GlanceModifier.size(right, 40.dp))

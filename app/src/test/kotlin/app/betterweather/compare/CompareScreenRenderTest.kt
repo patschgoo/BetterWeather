@@ -45,46 +45,10 @@ import kotlin.math.sin
 class CompareScreenRenderTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val zone = ZoneId.of("Europe/Berlin")
-    private val start = ZonedDateTime.of(2026, 12, 15, 18, 0, 0, 0, zone).toEpochSecond()
-
-    private fun sample(): List<SourceForecast> {
-        val ids = listOf(
-            "open-meteo:ecmwf_ifs025" to "ECMWF", "open-meteo:gfs_seamless" to "GFS", "open-meteo:icon_seamless" to "ICON",
-            "open-meteo:meteofrance_seamless" to "Météo-France", "open-meteo:ukmo_seamless" to "UK Met Office",
-            "open-meteo:gem_seamless" to "GEM", "open-meteo:jma_seamless" to "JMA", "met-norway" to "MET Norway", "bright-sky" to "DWD (Bright Sky)",
-        )
-        return ids.mapIndexed { k, (id, label) ->
-            val off = (k - 4) * 0.35
-            val shift = (k % 5) - 2
-            SourceForecast(id, label, id.substringBefore(':'), start, (0 until 240).map { h ->
-                val local = (18 + h) % 24
-                val gem = id.contains("gem")
-                val rainy = h - shift in 32..41 && !gem
-                HourlyPoint(
-                    time = start + h * 3600L,
-                    temperatureC = 2.5 + off + 3.5 * sin((local - 9) / 24.0 * 2 * PI),
-                    precipitationProbabilityPct = if (id.contains("ecmwf")) null else if (rainy) 70.0 + k else 8.0,
-                    precipitationMm = if (rainy) max(0.0, 0.4 + 0.2 * (k + 1) * sin((h - shift - 32) / 9.0 * PI)) else if (gem && h in 34..35) 0.05 else 0.0,
-                    windSpeedMs = 2.0 + k * 0.2 + if (rainy) 2.0 else 0.0,
-                    cloudCoverPct = if (rainy) 95.0 else 40.0 + 6 * k,
-                )
-            })
-        }
-    }
-
-    private val consensus = Consensus()
-    private val days = consensus.daily(sample(), zone)
-    private val flags = consensus.disagreements(days, LocalDate.of(2026, 12, 15))
-
-    private fun state(span: Span, selected: String? = null, openDay: LocalDate? = null) = CompareUiState(
-        location = Location("Munich", 48.1372, 11.5761, "DE"),
-        loading = false,
-        hourly = CompareBuilder.hourly(sample(), start + 240),
-        daily = CompareBuilder.daily(sample(), zone, LocalDate.of(2026, 12, 15)),
-        updatedAt = start + 120, sourceCount = 9, span = span, selected = selected, zone = zone,
-        days = days, flags = flags, openDay = openDay,
-    )
+    private val zone = CompareSample.zone
+    private val flags = CompareSample.flags
+    private fun sample() = CompareSample.sample()
+    private fun state(span: Span, selected: String? = null, openDay: LocalDate? = null) = CompareSample.state(span, selected, openDay)
 
     private fun render(name: String, theme: ThemeChoice, s: CompareUiState, landscape: Boolean = false) {
         rule.setContent {
