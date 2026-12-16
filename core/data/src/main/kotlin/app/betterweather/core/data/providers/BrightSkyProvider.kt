@@ -17,7 +17,7 @@ import java.time.OffsetDateTime
 
 /**
  * Bright Sky, a free JSON API for Deutscher Wetterdienst (DWD) open data.
- * Docs: https://brightsky.dev/docs/ . Only queried for places in or near Germany.
+ * Docs: https://brightsky.dev/docs/ . Uses the nearest DWD forecast station, in Germany or abroad.
  */
 class BrightSkyProvider(
     private val client: HttpClient,
@@ -30,8 +30,14 @@ class BrightSkyProvider(
     override val label = "DWD (Bright Sky)"
     override val attribution = "Weather data from Deutscher Wetterdienst (DWD) via Bright Sky"
 
-    /** Germany, plus places just across the border (DWD's MOSMIX stations still cover them well). */
-    override fun covers(location: Location): Boolean {
+    /**
+     * DWD's MOSMIX forecasts are made for about 5,400 weather stations around the world, densest in Germany.
+     * Every place is tried; [fetch] answers with nothing when no station is close enough or its forecast lacks rain.
+     */
+    override fun covers(location: Location): Boolean = true
+
+    /** Germany and the border areas, where the station network is dense enough to search up to 50 km away. */
+    internal fun nearGermany(location: Location): Boolean {
         val cc = location.countryCode?.uppercase()
         if (cc == "DE") return true
         if (cc != null && cc !in NEIGHBOURS) return false
@@ -48,11 +54,17 @@ class BrightSkyProvider(
             parameter("last_date", start.plusSeconds(forecastDays * 86_400L).toString())
             parameter("tz", "Etc/UTC")
             parameter("units", "dwd")
+            parameter("max_dist", if (nearGermany(location)) NEAR_DISTANCE_M else FAR_DISTANCE_M)
         }
+        // 404: no station within reach. That is "no coverage here", not an error to show.
+        if (response.status.value == 404) return emptyList()
         if (!response.status.isSuccess()) {
             throw ProviderException(id, "Bright Sky returned HTTP ${response.status.value}")
         }
-        return parse(response.bodyAsText())
+        val forecasts = parse(response.bodyAsText())
+        // Some stations abroad (New York, Sydney, Reykjavik) have no rain amounts at all. Half a forecast would
+        // look like a dry source disagreeing with everyone, so such a station is left out.
+        return forecasts.filter { f -> f.hourly.count { it.precipitationMm != null } * 2 >= f.hourly.size }
     }
 
     /** Visible for tests. */
@@ -97,6 +109,9 @@ class BrightSkyProvider(
     companion object {
         const val ID = "bright-sky"
         private val NEIGHBOURS = setOf("AT", "CH", "LU", "NL", "BE", "DK", "PL", "CZ", "FR")
+        /** How far away a station may be: Bright Sky's default near Germany, closer abroad where a station far off may sit in another climate. */
+        const val NEAR_DISTANCE_M = 50_000
+        const val FAR_DISTANCE_M = 25_000
 
         fun conditionFrom(icon: String?, condition: String?): Condition? = when (condition) {
             "thunderstorm" -> Condition.THUNDERSTORM

@@ -488,7 +488,7 @@ private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> S
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge)
-                    if (id == "bright-sky") Text(t("Only for places in and near Germany"), style = MaterialTheme.typography.bodySmall,
+                    if (id == "bright-sky") Text(t("Where a DWD weather station is nearby"), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = on, enabled = !on || onCount > 1, modifier = Modifier.semantics { contentDescription = name },

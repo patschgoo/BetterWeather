@@ -386,7 +386,7 @@ private fun CreditsDialog(onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA."))
                 Text(t("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0."))
-                Text(t("Bright Sky: data from Deutscher Wetterdienst (DWD) via brightsky.dev, for places in and near Germany."))
+                Text(t("Bright Sky: data from Deutscher Wetterdienst (DWD) via brightsky.dev, from the nearest DWD weather station."))
                 Text(t("BetterWeather shows no ads, uses no trackers and keeps your settings on this phone."))
             }
         },

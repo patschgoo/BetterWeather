@@ -51,14 +51,41 @@ class BrightSkyProviderTest {
         assertEquals("dwd", url.queryParameter("units"))
     }
 
-    @Test fun coversGermanyAndBorderAreasOnly() {
+    @Test fun searchesWiderNearGermany() {
         val p = BrightSkyProvider(HttpClientFactory.create())
-        assertTrue(p.covers(munich))
-        assertTrue(p.covers(Location("Salzburg", 47.81, 13.04, "AT")))
-        assertTrue(p.covers(Location("Somewhere", 50.0, 10.0, null)))
-        assertFalse(p.covers(Location("Oslo", 59.91, 10.75, "NO")))
-        assertFalse(p.covers(Location("Vienna", 48.21, 16.37, "AT")))
-        assertFalse(p.covers(Location("Milan", 45.46, 9.19, "IT")))
+        assertTrue(p.nearGermany(munich))
+        assertTrue(p.nearGermany(Location("Salzburg", 47.81, 13.04, "AT")))
+        assertTrue(p.nearGermany(Location("Somewhere", 50.0, 10.0, null)))
+        assertFalse(p.nearGermany(Location("Oslo", 59.91, 10.75, "NO")))
+        assertFalse(p.nearGermany(Location("Vienna", 48.21, 16.37, "AT")))
+        assertFalse(p.nearGermany(Location("Milan", 45.46, 9.19, "IT")))
+    }
+
+    @Test fun triesEveryPlace() {
+        val p = BrightSkyProvider(HttpClientFactory.create())
+        assertTrue(p.covers(Location("Oslo", 59.91, 10.75, "NO")))
+        assertTrue(p.covers(Location("Nowhere", 0.0, -140.0, null)))
+    }
+
+    @Test fun asksForCloserStationsAbroad() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body(body).build())
+        server.enqueue(MockResponse.Builder().code(200).body(body).build())
+        provider().fetch(munich)
+        assertEquals("50000", server.takeRequest().url.queryParameter("max_dist"))
+        provider().fetch(Location("Oslo", 59.91, 10.75, "NO"))
+        assertEquals("25000", server.takeRequest().url.queryParameter("max_dist"))
+    }
+
+    @Test fun noStationNearbyIsNoCoverageNotAnError() = runTest {
+        server.enqueue(MockResponse.Builder().code(404).body("""{"detail":"No sources match your criteria"}""").build())
+        assertTrue(provider().fetch(Location("Open ocean", 0.0, -140.0, null)).isEmpty())
+    }
+
+    @Test fun stationWithoutRainAmountsIsLeftOut() = runTest {
+        // Like New York's station: temperatures but no rain amounts.
+        val dry = body.replace(Regex("\"precipitation\":\\s*[0-9.]+"), "\"precipitation\": null")
+        server.enqueue(MockResponse.Builder().code(200).body(dry).build())
+        assertTrue(provider().fetch(Location("New York", 40.71, -74.01, "US")).isEmpty())
     }
 
     @Test fun emptyWeatherListIsAnError() = runTest {
