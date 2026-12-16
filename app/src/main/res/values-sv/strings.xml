@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Ändra storlek: ring, piller, ruta, regnremsa, dagen i korthet, sedan hela översikten</string>
+    <string name="widget_clock_description">Ändra storlek: klockrad, klockfält, sedan klocka och vecka (välj glas, transparent eller regn)</string>
+    <string name="widget_radar_description">Regnradar, uppdateras var 15:e minut; bredare lägger till tider eller tre bilder</string>
+    <string name="widget_wind_description">Ändra storlek: vindring, kompass, sedan vindremsa</string>
+    <string name="widget_places_description">Där du är och dina platser bredvid varandra (4 × 1)</string>
+    <string name="label_widget_place">Widgetplats</string>
+    <string name="label_widget_settings">Widgetinställningar</string>
+    <string name="label_weather">Väder</string>
+    <string name="label_clock">Klocka</string>
+    <string name="label_radar">Regnradar</string>
+    <string name="label_wind">Vind</string>
+    <string name="label_places">Platser</string>
+</resources>

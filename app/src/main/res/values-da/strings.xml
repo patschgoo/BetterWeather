@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Ændr størrelsen: cirkel, pille, firkant, regnstribe, dagen kort fortalt, derefter hele oversigten</string>
+    <string name="widget_clock_description">Ændr størrelsen: urlinje, urbjælke, derefter ur og uge (glas, gennemsigtig eller regn)</string>
+    <string name="widget_radar_description">Regnradar, opdateret hvert 15. minut; bredere tilføjer tidspunkter eller tre billeder</string>
+    <string name="widget_wind_description">Ændr størrelsen: vindcirkel, kompas, derefter vindstribe</string>
+    <string name="widget_places_description">Hvor du er og dine steder side om side (4 × 1)</string>
+    <string name="label_widget_place">Widgetsted</string>
+    <string name="label_widget_settings">Widgetindstillinger</string>
+    <string name="label_weather">Vejr</string>
+    <string name="label_clock">Ur</string>
+    <string name="label_radar">Regnradar</string>
+    <string name="label_wind">Vind</string>
+    <string name="label_places">Steder</string>
+</resources>

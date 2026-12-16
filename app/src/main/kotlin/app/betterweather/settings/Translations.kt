@@ -10,6 +10,11 @@ object Translations {
         Lang.IT -> IT_TEXTS
         Lang.PT -> PT_TEXTS
         Lang.NL -> NL_TEXTS
+        Lang.PL -> PL_TEXTS
+        Lang.CS -> CS_TEXTS
+        Lang.SV -> SV_TEXTS
+        Lang.DA -> DA_TEXTS
+        Lang.NB -> NB_TEXTS
         else -> null
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Změňte velikost: kruh, pilulka, čtverec, pruh deště, den v kostce, pak celý přehled</string>
+    <string name="widget_clock_description">Změňte velikost: řádek hodin, lišta hodin, pak hodiny a týden (sklo, průhledné nebo déšť)</string>
+    <string name="widget_radar_description">Srážkový radar obnovovaný každých 15 minut; širší přidá časy nebo tři obrázky</string>
+    <string name="widget_wind_description">Změňte velikost: kruh větru, kompas, pak pruh větru</string>
+    <string name="widget_places_description">Vaše poloha a vaše místa vedle sebe (4 × 1)</string>
+    <string name="label_widget_place">Místo widgetu</string>
+    <string name="label_widget_settings">Nastavení widgetu</string>
+    <string name="label_weather">Počasí</string>
+    <string name="label_clock">Hodiny</string>
+    <string name="label_radar">Srážkový radar</string>
+    <string name="label_wind">Vítr</string>
+    <string name="label_places">Místa</string>
+</resources>
