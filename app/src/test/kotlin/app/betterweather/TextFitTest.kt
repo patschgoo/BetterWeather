@@ -132,6 +132,35 @@ class TextFitTest {
         "Settings about" to { SettingsScreen(settings, SettingsPage.ABOUT, onPage = {}, onChange = {}, version = "1.2.0") },
     )
 
+    /** Every text on screen as a box in dp, noting whether it sits in something that scrolls sideways. */
+    private fun spacing(): List<String> {
+        val d = rule.activity.resources.displayMetrics.density
+        val nodes = rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        val boxes = nodes.map { n ->
+            var p = n.parent
+            var scrolls = false
+            while (p != null) {
+                if (p.config.contains(androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange)) scrolls = true
+                p = p.parent
+            }
+            val b = n.boundsInRoot
+            val text = n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
+            // The words themselves, not the whole text box: a text that fills a row is wider than its words.
+            val r = mutableListOf<TextLayoutResult>().also { out -> (if (n.config.contains(SemanticsActions.GetTextLayoutResult)) n.config[SemanticsActions.GetTextLayoutResult].action else null)?.invoke(out) }.firstOrNull()
+            // Right-to-left lines are placed within the paragraph's full width, not the text's box: use the box for them.
+            val rtl = r != null && r.lineCount > 0 && r.multiParagraph.getParagraphDirection(0) == androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
+            if (r == null || r.lineCount == 0 || rtl) SpacingCheck.Box(text, b.left / d, b.top / d, b.right / d, b.bottom / d, scrolls)
+            else {
+                val l = (0 until r.lineCount).minOf { r.getLineLeft(it) }
+                val rt = (0 until r.lineCount).maxOf { r.getLineRight(it) }
+                SpacingCheck.Box(text, (b.left + l) / d, b.top / d, (b.left + rt) / d, b.bottom / d, scrolls)
+            }
+        }
+        // Only what is on screen: lists may lay out rows below the visible part.
+        return SpacingCheck.check(boxes.filter { it.top < 780f && it.bottom > 0f }, 360f, minGap = 4f)
+    }
+
     private fun layouts(): List<TextLayoutResult> =
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
             val out = mutableListOf<TextLayoutResult>()
@@ -147,7 +176,8 @@ class TextFitTest {
         val over = (0 until r.lineCount).maxOfOrNull {
             minOf(r.getLineRight(it) - r.getLineLeft(it), r.multiParagraph.getLineWidth(it)) - r.size.width
         } ?: 0f
-        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) }, over > 1f)
+        // Lines hidden below maxLines without "…" are cut off too.
+        return FitCheck.check(text, r.lineCount, { r.getLineEnd(it) }, { r.isLineEllipsized(it) || r.didOverflowHeight }, over > 1f)
             .map { if (it.startsWith("does not fit")) "$it (${over.toInt()} px over ${r.size.width} px)" else it }
     }
 
@@ -176,6 +206,7 @@ class TextFitTest {
                 step.intValue++
                 rule.waitForIdle()
                 val all = layouts()
+                if (name != "tab bar usual phone") spacing().distinct().forEach { found += "${lang.code} · $name · $it" }
                 all.flatMap(::problems).distinct().forEach { found += "${lang.code} · $name · $it" }
                 // Readable: nothing shrinks below the app's smallest size.
                 val floor = when (name) { "tab bar", "side rail" -> TAB_MIN.value; "tab bar usual phone" -> 11f; else -> app.betterweather.ui.MIN_TEXT.value }

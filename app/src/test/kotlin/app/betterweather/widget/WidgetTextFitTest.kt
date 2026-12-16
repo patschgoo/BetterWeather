@@ -107,13 +107,34 @@ class WidgetTextFitTest {
             { it >= tv.maxLines || layout.getEllipsisCount(it) > 0 }, wide || room <= 0)
     }
 
+    /** Each text's box in the widget, in dp. */
+    private fun spacing(view: View, size: DpSize): List<String> {
+        val d = context.resources.displayMetrics.density
+        val boxes = texts(view).filter { it.layout != null && it.width > 0 }.map { tv ->
+            var x = 0f; var y = 0f
+            var v: View? = tv
+            while (v != null && v !== view) { x += v.left - v.scrollX; y += v.top - v.scrollY; v = v.parent as? View }
+            // The text itself, not the whole view: a TextView can be wider than its words.
+            val layout = tv.layout
+            val lines = minOf(layout.lineCount, tv.maxLines)
+            val l = (0 until lines).minOf { layout.getLineLeft(it) } + tv.totalPaddingLeft
+            val r = (0 until lines).maxOf { layout.getLineRight(it) } + tv.totalPaddingLeft
+            val top = tv.totalPaddingTop + layout.getLineTop(0)
+            val bottom = tv.totalPaddingTop + layout.getLineBottom(lines - 1)
+            app.betterweather.SpacingCheck.Box(layout.text.toString(), (x + l) / d, (y + top) / d, (x + r) / d, (y + bottom) / d)
+        }
+        return app.betterweather.SpacingCheck.check(boxes, size.width.value, minGap = 2f)
+    }
+
     @Test fun everyWidgetFitsInEveryLanguage() {
         val found = mutableListOf<String>()
         for (lang in Lang.entries) {
             I18n.override = lang
             for ((name, widget, size) in cases) {
                 val view = lay(widget, size)
-                texts(view).flatMap(::problems).distinct().forEach { found += "${lang.code} · $name (${size.width.value.toInt()}×${size.height.value.toInt()}) · $it" }
+                val where = "${lang.code} · $name (${size.width.value.toInt()}×${size.height.value.toInt()})"
+                texts(view).flatMap(::problems).distinct().forEach { found += "$where · $it" }
+                spacing(view, size).distinct().forEach { found += "$where · $it" }
             }
         }
         println("WIDGETFIT ${found.size} problems")

@@ -177,6 +177,8 @@ private fun Row2(title: String, sub: String? = null, onClick: (() -> Unit)? = nu
             Text(t(title), style = MaterialTheme.typography.bodyLarge)
             if (sub != null) Text(t(sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // A clear gap before the value, however long either side is in a language.
+        Spacer(Modifier.width(12.dp))
         trailing()
     }
 }
@@ -304,9 +306,19 @@ private val SWATCHES = listOf(
 )
 
 @Composable
-private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
+private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) = androidx.compose.foundation.layout.BoxWithConstraints {
+    // Names under the circles: one size for all six, up to two lines each, with room between neighbours.
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    // Measured in the selected name's weight, the wider of the two. When the names can't fit six in a row
+    // (long words such as "Dunkelgrau" on a small phone), the circles go into two rows of three.
+    val names = SWATCHES.map { t(it.label) }
+    val bold = labelStyle.copy(fontWeight = FontWeight.Medium)
+    val six = app.betterweather.ui.rememberFitSizeOrNull(names, bold, (maxWidth - 12.dp) / SWATCHES.size - 8.dp, maxLines = 2)
+    val perRow = if (six != null) SWATCHES.size else 3
+    val labelSize = six ?: app.betterweather.ui.rememberFitSize(names, bold, (maxWidth - 12.dp) / 3 - 8.dp, maxLines = 2)
+    Column { SWATCHES.chunked(perRow).forEach { row ->
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        SWATCHES.forEach { s ->
+        row.forEach { s ->
             val selected = s.choice == current
             Column(
                 Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton) { onPick(s.choice) }
@@ -326,11 +338,13 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(t(s.label), fontSize = 11.sp, maxLines = 1, fontWeight = if (selected) FontWeight.Medium else null,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(s.label), style = labelStyle.copy(fontSize = labelSize), maxLines = 2, fontWeight = if (selected) FontWeight.Medium else null,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 3.dp))
             }
         }
     }
+    } }
 }
 
 /** Look: the launcher icon, three to pick from. */
@@ -339,6 +353,10 @@ private fun AppIcons(current: String, onPick: (String) -> Unit) {
     Text(t("App icon"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 8.dp))
     val night = Brush.linearGradient(listOf(Color(0xFF2A3762), Color(0xFF0D1220)))
+    // The three names share one size and may take two lines ("Sonne & / Wolke"), centred under their icons.
+    val nameStyle = MaterialTheme.typography.labelMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val nameSize = app.betterweather.ui.rememberFitSize(AppIcon.CHOICES.map { "✓ " + t(it.label) }, nameStyle,
+        (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp - 32.dp - 20.dp) / AppIcon.CHOICES.size - 4.dp, maxLines = 2)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AppIcon.CHOICES.forEach { c ->
             val selected = c.key == current
@@ -349,7 +367,7 @@ private fun AppIcons(current: String, onPick: (String) -> Unit) {
                     // Adaptive-icon foreground is 108 units with the visible circle in the middle 72: draw it 1.5x larger, centred.
                     Image(painterResource(c.foreground), null, Modifier.requiredSize(78.dp).align(Alignment.Center))
                 }
-                Text((if (selected) "✓ " else "") + t(c.label), style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                Text((if (selected) "✓ " else "") + t(c.label), style = nameStyle.copy(fontSize = nameSize), maxLines = 2,
                     modifier = Modifier.padding(top = 4.dp),
                     color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }

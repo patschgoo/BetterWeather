@@ -291,7 +291,7 @@ private fun AllowCard(actions: PlacesActions) {
 /** Edit mode: ★ makes a place your place (moves it first), ≡ drags to reorder, the bin removes. */
 @Composable
 private fun EditList(state: PlacesUiState, actions: PlacesActions) {
-    val rowPx = with(LocalDensity.current) { 64.dp.toPx() }
+    val rowPx = with(LocalDensity.current) { EDIT_ROW.toPx() }
     var dragged by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val current by rememberUpdatedState(state.favourites)
@@ -301,7 +301,7 @@ private fun EditList(state: PlacesUiState, actions: PlacesActions) {
             val isDragged = dragged == key
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             Row(
-                Modifier.fillMaxWidth().height(64.dp)
+                Modifier.fillMaxWidth().height(EDIT_ROW)
                     .then(if (isDragged) Modifier.offset { androidx.compose.ui.unit.IntOffset(0, offset.roundToInt()) }
                         .graphicsLayer { shadowElevation = 12f }.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)) else Modifier)
                     .padding(start = 4.dp, end = 8.dp),
@@ -312,8 +312,9 @@ private fun EditList(state: PlacesUiState, actions: PlacesActions) {
                         tint = if (state.favourites.size > 1) Color(0xFFE5484D) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(p.location.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
-                    Text(if (i == 0) t("Your place") else t("Tap ★ to make it your place"), style = MaterialTheme.typography.bodySmall,
+                    // The row has a fixed height (dragging counts in rows), so the name keeps one line and the hint at most two.
+                    app.betterweather.ui.FitText(p.location.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
+                    app.betterweather.ui.WrapFitText(if (i == 0) t("Your place") else t("Tap ★ to make it your place"), style = MaterialTheme.typography.bodySmall,
                         color = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { actions.onMakeYourPlace(p.location) }) {
@@ -345,3 +346,6 @@ private fun EditList(state: PlacesUiState, actions: PlacesActions) {
         Spacer(Modifier.height(16.dp))
     }
 }
+
+/** Height of one row while editing: room for the name and a two-line hint at large text sizes. */
+private val EDIT_ROW = 72.dp

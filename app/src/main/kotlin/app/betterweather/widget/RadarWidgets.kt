@@ -109,7 +109,8 @@ class RadarWideWidget : RadarWidget() {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         T(f.place, 14.sp, FontWeight.Medium)
                         Spacer(GlanceModifier.defaultWeight())
-                        AgreeReload(f, 10.sp, agree = false)
+                        Spacer(GlanceModifier.width(6.dp))
+                        AgreeReload(f, 10.sp, agree = false, width = right - textWidth(LocalContext.current, f.place, 14.sp, FontWeight.Medium) - 8.dp)
                     }
                     FitT(rainOptions(f), 16.sp, right, light = true, modifier = GlanceModifier.padding(top = 6.dp))
                     FitT(if (f.rainEnd != null) rainDetailOptions(f) else agreeOptions(f).drop(1), 11.sp, right, muted = true)

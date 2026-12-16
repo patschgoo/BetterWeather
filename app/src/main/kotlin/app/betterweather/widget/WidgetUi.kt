@@ -89,10 +89,11 @@ internal val Muted = ColorProvider(Color(0xD9FFFFFF))
 internal val Amber = ColorProvider(Color(0xFFFFD58A))
 
 @Composable
-internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null) {
+internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null,
+              align: androidx.glance.text.TextAlign? = null) {
     Text(
         text, modifier = modifier, maxLines = maxLines,
-        style = TextStyle(color = color ?: if (muted) Muted else Ink, fontSize = size, fontWeight = weight,
+        style = TextStyle(color = color ?: if (muted) Muted else Ink, fontSize = size, fontWeight = weight, textAlign = align,
             fontFamily = if (thin) FontFamily("sans-serif-thin") else if (light) FontFamily("sans-serif-light") else null),
     )
 }
@@ -128,7 +129,7 @@ internal fun fit(context: android.content.Context, options: List<String>, size: 
         var s = size.value
         while (s >= smallest - 0.01f) {
             // A little slack: the launcher's font can be a touch wider than the one measured here.
-            if (textWidth(context, o, s.sp, weight, light, thin).value * 1.06f + 1f <= width.value) return o to s.sp
+            if (textWidth(context, o, s.sp, weight, light, thin).value * 1.1f + 2f <= width.value) return o to s.sp
             s -= 0.5f
         }
     }
@@ -165,7 +166,7 @@ private fun twoLineSize(context: android.content.Context, text: String, size: Te
     val words = text.split(' ')
     var s = size.value
     while (s >= widgetFloor(size, minScale) - 0.01f) {
-        val room = (width.value - 1f) / 1.06f
+        val room = (width.value - 2f) / 1.1f
         val w = { x: String -> textWidth(context, x, s.sp, weight, light, thin).value }
         var lines = 1
         var line = ""

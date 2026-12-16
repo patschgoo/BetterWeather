@@ -46,11 +46,13 @@ class WindCircleWidget : BetterWeatherWidget() {
         if (f == null) return Empty(bg, WidgetShape.CIRCLE)
         Frame(bg, f.sky, WidgetShape.CIRCLE, padding = 4.dp) {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-                SmallArrow(f.windFromNow, 16.dp)
+                val d = LocalSize.current.let { minOf(it.width, it.height) }
+                // In the smallest circle only the speed fits; arrow and unit come back from about 64 dp.
+                if (d >= 64.dp) SmallArrow(f.windFromNow, 16.dp)
                 T(kmh(f.windNow), 20.sp, thin = true)
                 // Inside a circle the line has about two thirds of the width.
-                val room = LocalSize.current.let { minOf(it.width, it.height) } * 0.72f
-                FitT(listOfNotNull(f.gustNow?.let { "${Fmt.windUnit} · " + t("gust %s", kmh(it)) }, Fmt.windUnit), 8.sp, room, muted = true, minScale = 0.85f)
+                val room = d * 0.72f
+                if (d >= 64.dp) FitT(listOfNotNull(f.gustNow?.let { "${Fmt.windUnit} · " + t("gust %s", kmh(it)) }, Fmt.windUnit), 8.sp, room, muted = true, minScale = 0.85f)
             }
         }
     }
@@ -69,7 +71,8 @@ class WindDialWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     T(t("Wind"), 13.sp, FontWeight.Medium)
                     Spacer(GlanceModifier.defaultWeight())
-                    f.windFromNow?.let { T(t("from %s", compass(it)), 11.sp, muted = true) }
+                    val from = size.width - 24.dp - textWidth(LocalContext.current, t("Wind"), 13.sp, FontWeight.Medium) - 8.dp
+                    f.windFromNow?.let { FitT(listOf(t("from %s", compass(it)), compass(it)), 11.sp, from, muted = true, modifier = GlanceModifier.padding(start = 6.dp)) }
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(ImageProvider(WidgetArt.windDial((dial.value * density).roundToInt(), f.windFromNow, density)),
@@ -78,7 +81,7 @@ class WindDialWidget : BetterWeatherWidget() {
                     Column {
                         FitT(listOf(kmh(f.windNow)), 34.sp, room, thin = true, minScale = 0.7f)
                         FitT(listOf(Fmt.windUnit), 11.sp, room, muted = true)
-                        f.gustNow?.let { FitT(listOf(t("gusts %s", kmh(it))), 11.sp, room, muted = true, minScale = 0.8f, twoLines = true) }
+                        f.gustNow?.let { FitT(listOf(t("gusts %s", kmh(it))), 11.sp, room, muted = true, minScale = 0.8f, twoLines = true, hideIfNone = true) }
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())
@@ -104,15 +107,24 @@ class WindStripWidget : BetterWeatherWidget() {
             Row(GlanceModifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 SmallArrow(f.windFromNow, 28.dp)
                 Spacer(GlanceModifier.width(8.dp))
+                // The hours on the right only as many as fit next to the speed and gusts, with room between.
+                val context = LocalContext.current
+                val inner = LocalSize.current.width - 32.dp - 36.dp
+                val gusts = listOfNotNull(f.gustNow?.let { t("gusts %s", kmh(it)) }, f.windFromNow?.let { t("from %s", compass(it)) })
+                val line = fit(context, listOf(gusts.joinToString(" · "), gusts.firstOrNull() ?: ""), 11.sp, inner * 0.55f)
+                val speedW = textWidth(context, kmh(f.windNow), 28.sp, thin = true) + textWidth(context, " ${Fmt.windUnit}", 12.sp)
+                val leftW = maxOf(speedW, line?.let { textWidth(context, it.first, it.second) } ?: 0.dp)
+                val stepW = textWidth(context, clock(f.hours.first().time, f), 9.sp) + 14.dp
+                val steps = ((inner - leftW - 8.dp) / stepW).toInt().coerceIn(0, 4)
                 Column {
                     Row(verticalAlignment = Alignment.Bottom) {
                         T(kmh(f.windNow), 28.sp, thin = true)
                         T(" ${Fmt.windUnit}", 12.sp, muted = true)
                     }
-                    T(listOfNotNull(f.gustNow?.let { t("gusts %s", kmh(it)) }, f.windFromNow?.let { t("from %s", compass(it)) }).joinToString(" · "), 11.sp, muted = true)
+                    if (line != null) T(line.first, line.second, muted = true)
                 }
                 Spacer(GlanceModifier.defaultWeight())
-                f.windSteps().forEach { h ->
+                f.windSteps().take(steps).forEach { h ->
                     Column(GlanceModifier.padding(start = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         SmallArrow(h.windFromDeg, 14.dp)
                         T(kmh(h.windKmh), 12.sp)
