@@ -155,7 +155,7 @@ private fun subtitle(state: CompareUiState): String {
 private fun SpanToggle(state: CompareUiState, onSpan: (Span) -> Unit, modifier: Modifier = Modifier) {
     // A day opened from Places gets its own segment, e.g. "Fri 18".
     val options = listOf(Span.HOURS_48 to "48 hours", Span.DAYS_10 to "10 days") +
-        listOfNotNull(state.day?.let { Span.DAY to DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH).format(it) })
+        listOfNotNull(state.day?.let { Span.DAY to DateTimeFormatter.ofPattern("EEE d", app.betterweather.settings.Fmt.locale).format(it) })
     SingleChoiceSegmentedButtonRow(modifier) {
         options.forEachIndexed { i, (s, label) ->
             SegmentedButton(selected = state.span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(label, maxLines = 1) }
@@ -285,12 +285,12 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
     val sources = day.sources.sortedWith(compareBy({ SourceColors.order(it.sourceId) }, { it.label }))
 
     Column(modifier) {
-        Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)), style = MaterialTheme.typography.headlineSmall)
+        Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", app.betterweather.settings.Fmt.locale)), style = MaterialTheme.typography.headlineSmall)
         Text("Tap another day to switch", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
             items(state.days, key = { it.date.toString() }) { d ->
                 FilterChip(selected = d.date == date, onClick = { onOpenDay(d.date) },
-                    label = { Text("${d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} ${d.date.dayOfMonth}") })
+                    label = { Text("${d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale)} ${d.date.dayOfMonth}") })
             }
         }
         @Composable

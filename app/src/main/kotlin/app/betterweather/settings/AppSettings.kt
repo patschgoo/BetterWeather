@@ -119,6 +119,9 @@ object AppSettings {
 object Fmt {
     private val s get() = AppSettings.current
 
+    /** Language and region for dates, weekdays and numbers: the phone's. */
+    val locale: Locale get() = Locale.getDefault()
+
     fun tempValue(celsius: Double): Double = Units.temperature(celsius, s.temperature)
     fun temp(celsius: Double?): String = celsius?.let { "${tempValue(it).roundToInt()}°" } ?: "–"
 
@@ -136,17 +139,17 @@ object Fmt {
     val rainUnit: String get() = if (s.rain == PrecipitationUnit.INCHES) "in" else "mm"
     /** Rain amount without the unit: one decimal in mm, two in inches. */
     fun rainValue(mm: Double): String =
-        if (s.rain == PrecipitationUnit.INCHES) "%.2f".format(Locale.ENGLISH, Units.precipitation(mm, s.rain))
-        else "%.1f".format(Locale.ENGLISH, mm)
+        if (s.rain == PrecipitationUnit.INCHES) "%.2f".format(locale, Units.precipitation(mm, s.rain))
+        else "%.1f".format(locale, mm)
     fun rain(mm: Double?): String = mm?.let { "${rainValue(it)} $rainUnit" } ?: "–"
 
     fun time(epochSeconds: Long, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", Locale.ENGLISH).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
+        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", locale).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
     fun time(t: java.time.temporal.TemporalAccessor): String =
-        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", Locale.ENGLISH).format(t)
+        DateTimeFormatter.ofPattern(if (s.clock24) "HH:mm" else "h:mm a", locale).format(t)
     /** Just the hour, for hour tiles and chart axes: "14" or "2 PM". */
     fun hour(epochSeconds: Long, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern(if (s.clock24) "HH" else "h a", Locale.ENGLISH).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
+        DateTimeFormatter.ofPattern(if (s.clock24) "HH" else "h a", locale).format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
     /** Minutes after midnight as a clock time. */
     fun clock(minutes: Int): String = time(java.time.LocalTime.of(minutes / 60, minutes % 60))
 }

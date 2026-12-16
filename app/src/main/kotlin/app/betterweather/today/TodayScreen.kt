@@ -179,7 +179,7 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { actions.onDay(state.location, day.date) }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (i == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH),
+                    Text(if (i == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(52.dp))
                     Image(painterResource(WidgetArt.icon(day.condition, false)), WidgetArt.describe(day.condition), Modifier.size(26.dp))
                     Text(deg(day.lowC), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

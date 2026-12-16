@@ -62,7 +62,7 @@ object UpdateJobs {
     fun cancel(release: Release) { job?.cancel(); Updater.cancel(release) }
 }
 
-private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+private val dayMonth = DateTimeFormatter.ofPattern("d MMM", app.betterweather.settings.Fmt.locale)
 fun releaseDay(r: Release): String = r.published.atZone(ZoneId.systemDefault()).format(dayMonth)
 
 /** Settings → App updates: the Check / Update button, what was found, and the daily-check switch. */
@@ -146,7 +146,7 @@ fun UpdateSheet() {
 fun DownloadContent(s: UpdateState.Downloading, onCancel: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("New version from ${releaseDay(s.release)}", style = MaterialTheme.typography.titleLarge)
-        val mb = { b: Long -> String.format(Locale.ENGLISH, "%.1f", b / 1_048_576.0) }
+        val mb = { b: Long -> String.format(app.betterweather.settings.Fmt.locale, "%.1f", b / 1_048_576.0) }
         Text(if (s.total > 0) "Downloading · ${mb(s.done)} of ${mb(s.total)} MB" else "Downloading…",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (s.total > 0) LinearProgressIndicator(progress = { (s.done.toFloat() / s.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp))
