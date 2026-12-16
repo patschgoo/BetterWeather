@@ -157,9 +157,11 @@ private fun Hours(d: TodayData, state: TodayUiState) {
             items(entries, key = { if (it is HourTile) "h${it.time}" else "s${(it as app.betterweather.core.model.Sun.Event).time}" }) { e ->
                 if (e is app.betterweather.core.model.Sun.Event) { SunTile(e, state); return@items }
                 val h = e as HourTile
-                Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    app.betterweather.ui.FitText(if (h == d.hours.first()) t("Now") else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // A long "Now" ("Сейчас") widens its own tile instead of shrinking, so every hour keeps the same size.
+                Column(Modifier.widthIn(min = 48.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(if (h == d.hours.first()) t("Now") else Fmt.hour(h.time, state.zone), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                     Image(painterResource(WidgetArt.icon(h.condition, h.night)), WidgetArt.describe(h.condition), Modifier.size(28.dp))
                     Text(deg(h.tempC), style = MaterialTheme.typography.bodyLarge)
                     Text(h.rainChancePct?.takeIf { it >= 10 }?.let { "${it.roundToInt()}%" } ?: " ", style = MaterialTheme.typography.labelSmall,
@@ -184,12 +186,16 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 Dot(true); Text(" " + t("agree") + "  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Dot(false); Text(" " + t("differ"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            // Day names: the column is as wide as the longest name ("Aujourd'hui") up to 96 dp; past that all names shrink together.
+            val names = d.days.mapIndexed { i, day -> if (i == 0) t("Today") else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale) }
+            val nameStyle = MaterialTheme.typography.bodyLarge
+            val nameW = app.betterweather.ui.rememberTextWidth(names, nameStyle).coerceIn(52.dp, 96.dp) + 2.dp
+            val nameSize = app.betterweather.ui.rememberFitSize(names, nameStyle, nameW)
             d.days.forEachIndexed { i, day ->
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { actions.onDay(state.location, day.date) }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    app.betterweather.ui.FitText(if (i == 0) t("Today") else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale),
-                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp))
+                    app.betterweather.ui.FitText(names[i], style = nameStyle.copy(fontSize = nameSize), modifier = Modifier.width(nameW), minSize = nameSize)
                     Image(painterResource(WidgetArt.icon(day.condition, false)), WidgetArt.describe(day.condition), Modifier.size(26.dp))
                     Text(deg(day.lowC), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(34.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -233,12 +239,13 @@ private fun WarningCard(w: app.betterweather.core.data.warnings.Warning, more: I
 /** A sunrise or sunset between the hour tiles: its time, the sun or moon, and the word. */
 @Composable
 private fun SunTile(e: app.betterweather.core.model.Sun.Event, state: TodayUiState) {
-    // As wide as the word needs (up to 120 dp, then it shrinks), so "Sonnenuntergang" stays one word on one line.
-    Column(Modifier.widthIn(min = 56.dp, max = 120.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    // As wide as the word needs, so "Sonnenuntergang" stays one word on one line at the same size as the hours.
+    Column(Modifier.widthIn(min = 56.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(Fmt.time(e.time, state.zone), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Image(painterResource(WidgetArt.icon(app.betterweather.core.model.Condition.CLEAR, !e.sunrise)), null, Modifier.size(28.dp))
-        app.betterweather.ui.FitText(if (e.sunrise) t("Sunrise") else t("Sunset"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp))
+        Text(if (e.sunrise) t("Sunrise") else t("Sunset"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp),
+            maxLines = 1, softWrap = false)
     }
 }
 

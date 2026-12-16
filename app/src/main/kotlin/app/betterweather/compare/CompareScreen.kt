@@ -158,9 +158,14 @@ private fun SpanToggle(state: CompareUiState, onSpan: (Span) -> Unit, modifier: 
     // A day opened from Places gets its own segment, e.g. "Fri 18".
     val options = listOf(Span.HOURS_48 to t("48 hours"), Span.DAYS_10 to t("10 days")) +
         listOfNotNull(state.day?.let { Span.DAY to DateTimeFormatter.ofPattern("EEE d", app.betterweather.settings.Fmt.locale).format(it) })
+    // One size for all segments: about a third of the width each, less the button's own padding.
+    val size = app.betterweather.ui.rememberFitSize(options.map { it.second }, MaterialTheme.typography.labelLarge,
+        (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp) / options.size - 32.dp)
     SingleChoiceSegmentedButtonRow(modifier) {
         options.forEachIndexed { i, (s, label) ->
-            SegmentedButton(selected = state.span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { app.betterweather.ui.FitText(label) }
+            SegmentedButton(selected = state.span == s, onClick = { onSpan(s) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) {
+                app.betterweather.ui.FitText(label, style = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = size), minSize = size)
+            }
         }
     }
 }
@@ -295,6 +300,14 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                     label = { Text("${d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, app.betterweather.settings.Fmt.locale)} ${d.date.dayOfMonth}") })
             }
         }
+        // Headers share one size, and so do the names in the first column, so no row looks smaller than its neighbours.
+        val heads = listOf(t("High"), t("Low"), t("Rain") + " " + Fmt.rainUnit, t("Wind") + " " + Fmt.windUnit)
+        val tableW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp
+        val cellW = tableW / 5.7f - 6.dp
+        val headSize = app.betterweather.ui.rememberFitSize(heads + t("Source"), MaterialTheme.typography.labelSmall, cellW, maxLines = 2)
+        val nameStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+        val nameSize = app.betterweather.ui.rememberFitSize(sources.map { name(it.sourceId) }, nameStyle, cellW * 1.7f - 16.dp)
+        val consensusSize = app.betterweather.ui.rememberFitSize(listOf(t("Consensus")), nameStyle, cellW * 1.7f)
         @Composable
         fun Cells(first: @Composable () -> Unit, cells: List<String>, bold: Boolean = false, header: Boolean = false, highlight: Int = -1) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
@@ -303,8 +316,8 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                     val style = if (header) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium
                     val hl = i == highlight
                     // "Viento km/h" puts the unit on a second line rather than being cut off.
-                    if (header) app.betterweather.ui.WrapFitText(c, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f).padding(start = 4.dp), minSize = 8.sp)
+                    if (header) app.betterweather.ui.WrapFitText(c, style = style.copy(fontSize = headSize), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(start = 4.dp), minSize = headSize)
                     else Text(c, style = style, textAlign = TextAlign.End,
                         fontWeight = if (bold || hl) FontWeight.Bold else null,
                         color = when { hl -> amberInk; header -> MaterialTheme.colorScheme.onSurfaceVariant; else -> Color.Unspecified },
@@ -313,8 +326,8 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                 }
             }
         }
-        Cells({ app.betterweather.ui.FitText(t("Source"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            listOf(t("High"), t("Low"), t("Rain") + " " + Fmt.rainUnit, t("Wind") + " " + Fmt.windUnit), header = true)
+        Cells({ app.betterweather.ui.FitText(t("Source"), style = MaterialTheme.typography.labelSmall.copy(fontSize = headSize),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, minSize = headSize) }, heads, header = true)
         HorizontalDivider()
         sources.forEach { s ->
             val focus = state.selected == s.sourceId
@@ -323,14 +336,15 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).background(SourceColors.color(s.sourceId, dark), CircleShape))
                         Spacer(Modifier.width(6.dp))
-                        app.betterweather.ui.FitText(name(s.sourceId), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (focus) FontWeight.Bold else null))
+                        app.betterweather.ui.FitText(name(s.sourceId), style = MaterialTheme.typography.bodyMedium.copy(fontSize = nameSize,
+                            fontWeight = if (focus) FontWeight.Bold else null), minSize = nameSize)
                     }
                 }, listOf(deg(s.highC), deg(s.lowC), mm(s.rainMm), kmh(s.maxWindMs)), bold = focus,
                     highlight = if (s.sourceId in outliers) 2 else -1)
             }
         }
         HorizontalDivider(thickness = 1.5.dp, color = MaterialTheme.colorScheme.onSurface)
-        Cells({ app.betterweather.ui.FitText(t("Consensus"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)) },
+        Cells({ app.betterweather.ui.FitText(t("Consensus"), style = nameStyle.copy(fontSize = minOf(nameSize.value, consensusSize.value).sp), minSize = app.betterweather.ui.MIN_TEXT) },
             listOf(deg(day.high?.median), deg(day.low?.median), mm(day.rain?.median), kmh(day.maxWind?.median)), bold = true)
         Text(t("Consensus is the median of the sources. Highs, lows and wind are each source's own extremes for the day."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))

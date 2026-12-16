@@ -98,6 +98,8 @@ class WidgetTextFitTest {
         val layout = tv.layout ?: return emptyList()
         val text = layout.text.toString()
         if (text.isBlank()) return emptyList()
+        val sp = tv.textSize / (tv.resources.displayMetrics.density * tv.resources.configuration.fontScale)
+        if (sp < WIDGET_MIN_SP - 0.05f) return listOf("too small (${"%.1f".format(sp)} sp): \"$text\"")
         val room = tv.width - tv.totalPaddingLeft - tv.totalPaddingRight
         val shown = minOf(layout.lineCount, tv.maxLines)
         val wide = (0 until shown).any { layout.getLineWidth(it) > room + 1.5f }

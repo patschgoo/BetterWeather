@@ -15,6 +15,37 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 
+/** The smallest text the app shrinks a label to: below this it is hard to read on a phone. */
+val MIN_TEXT: TextUnit = 10.sp
+
+/**
+ * One size for a row of labels (tab bar, table headers, buttons side by side), so neighbours never end up in
+ * different sizes: the largest size from [style]'s down to [minSize] at which every one of [texts] fits [width] in at
+ * most [maxLines] lines without breaking a word.
+ */
+@Composable
+fun rememberFitSize(texts: List<String>, style: TextStyle, width: androidx.compose.ui.unit.Dp, maxLines: Int = 1,
+                    minSize: TextUnit = MIN_TEXT): TextUnit {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val max = if (style.fontSize.isSpecified) style.fontSize.value else 14f
+    val px = with(density) { width.roundToPx() }.coerceAtLeast(1)
+    return androidx.compose.runtime.remember(texts, style, px, maxLines, minSize, density) {
+        var size = max
+        while (size > minSize.value) {
+            val s = style.copy(fontSize = size.sp)
+            val fits = texts.all { text ->
+                val r = measurer.measure(text, s, maxLines = maxLines, softWrap = maxLines > 1,
+                    constraints = androidx.compose.ui.unit.Constraints(maxWidth = px))
+                !r.hasVisualOverflow && r.size.width <= px && !brokenMidWord(text, r)
+            }
+            if (fits) break
+            size -= 0.5f
+        }
+        size.coerceAtLeast(minSize.value).sp
+    }
+}
+
 /**
  * A label that always stays on one line: it shrinks step by step until it fits its space, down to [minSize], and
  * only then ends in "…". For short labels in narrow places (tab bar, hour tiles, chips), where a long word in
@@ -27,7 +58,7 @@ fun FitText(
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
     textAlign: TextAlign? = null,
-    minSize: TextUnit = 9.sp,
+    minSize: TextUnit = MIN_TEXT,
 ) {
     val max = if (style.fontSize.isSpecified) style.fontSize else 14.sp
     val ink = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
@@ -49,7 +80,7 @@ fun FitText(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
-    minSize: TextUnit = 9.sp,
+    minSize: TextUnit = MIN_TEXT,
 ) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -73,7 +104,7 @@ fun WrapFitText(
     color: Color = Color.Unspecified,
     maxLines: Int = 2,
     textAlign: TextAlign? = null,
-    minSize: TextUnit = 10.sp,
+    minSize: TextUnit = MIN_TEXT,
 ) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -107,4 +138,14 @@ internal fun brokenMidWord(text: String, r: androidx.compose.ui.text.TextLayoutR
     val e = r.getLineEnd(i)
     e in 1 until text.length && wordChar(text[e - 1]) && wordChar(text[e]) &&
         Character.UnicodeScript.of(text[e - 1].code) !in anywhere && Character.UnicodeScript.of(text[e].code) !in anywhere
+}
+
+/** How wide the widest of [texts] is on one line in [style]: for columns that should be just wide enough. */
+@Composable
+fun rememberTextWidth(texts: List<String>, style: TextStyle): androidx.compose.ui.unit.Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return androidx.compose.runtime.remember(texts, style, density) {
+        with(density) { (texts.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0).toDp() }
+    }
 }

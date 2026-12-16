@@ -165,7 +165,18 @@ class TextFitTest {
                 screen.value = content
                 step.intValue++
                 rule.waitForIdle()
-                layouts().flatMap(::problems).distinct().forEach { found += "${lang.code} · $name · $it" }
+                val all = layouts()
+                all.flatMap(::problems).distinct().forEach { found += "${lang.code} · $name · $it" }
+                // Readable: nothing shrinks below the app's smallest size.
+                all.filter { it.layoutInput.style.fontSize.value < app.betterweather.ui.MIN_TEXT.value - 0.01f }.forEach {
+                    found += "${lang.code} · $name · too small (${it.layoutInput.style.fontSize}): \"${it.layoutInput.text.text}\""
+                }
+                // Even: the five tab labels share one size.
+                if (name == "tab bar" || name == "side rail") {
+                    val sizes = all.map { it.layoutInput.style.fontSize.value }.distinct()
+                    println("TABSIZE ${lang.code} $name $sizes")
+                    if (sizes.size > 1) found += "${lang.code} · $name · labels in different sizes: $sizes"
+                }
                 if (name == "tab bar") bars += tabBar()
                 if (lang == Lang.DE && name in setOf("Today", "Compare 48 h", "Compare day table", "Settings")) save("fit-de-" + name.replace(' ', '-').lowercase())
             }
