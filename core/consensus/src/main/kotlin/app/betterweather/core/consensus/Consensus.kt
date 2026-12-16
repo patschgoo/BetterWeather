@@ -26,6 +26,10 @@ data class DailySummary(
     val maxRainChancePct: Double?,
     val maxWindMs: Double?,
     val hours: Int,
+    /** Hours with a temperature (MET Norway has only four a day beyond about 2.5 days). */
+    val tempHours: Int = hours,
+    /** Hours with a rain amount. */
+    val rainHours: Int = hours,
 )
 
 /** The consensus of all sources for one local day. */
@@ -49,6 +53,10 @@ data class Disagreement(val date: LocalDate, val kind: DisagreementKind, val mes
  * app, the widget and the tests all share the same maths.
  */
 class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
+    private companion object {
+        /** A day may miss this many hours (a missing first hour, a clock change) and still count as whole. */
+        const val PARTIAL_DAY_SLACK_HOURS = 2
+    }
 
     private val hourlyVariables = listOf(
         Variable.TEMPERATURE, Variable.PRECIPITATION_PROBABILITY, Variable.PRECIPITATION,
@@ -106,13 +114,16 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
                         maxRainChancePct = pts.mapNotNull { it.precipitationProbabilityPct }.maxOrNull(),
                         maxWindMs = pts.mapNotNull { it.windSpeedMs }.maxOrNull(),
                         hours = pts.size,
+                        tempHours = temps.size,
+                        rainHours = rain.size,
                     )
                 }
         }
 
     /** The consensus per local day, with each source's own summary for the source table. */
     fun daily(forecasts: List<SourceForecast>, zone: ZoneId, minHours: Int = 4): List<ConsensusDay> =
-        dailySummaries(forecasts, zone, minHours).groupBy { it.date }.toSortedMap().map { (date, s) ->
+        dailySummaries(forecasts, zone, minHours).groupBy { it.date }.toSortedMap().map { (date, all) ->
+            val s = comparable(all)
             ConsensusDay(
                 date = date,
                 high = Stats.of(s.mapNotNull { it.highC }, config),
@@ -153,6 +164,26 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
                 }
             }
         }
+
+    /**
+     * Only whole days are compared. A source that covers part of a day (MET Norway and Bright Sky start at the current
+     * hour, a model ends mid-day, MET steps in 6 hours later on) would give a high, low or rain total for fewer hours
+     * and look like a disagreement. Its values for that day are left out when it has clearly fewer hours than the
+     * best-covered source.
+     */
+    private fun comparable(day: List<DailySummary>): List<DailySummary> {
+        val temps = day.maxOf { it.tempHours }
+        val rains = day.maxOf { it.rainHours }
+        return day.map { d ->
+            val tempOk = d.tempHours >= temps - PARTIAL_DAY_SLACK_HOURS
+            val rainOk = d.rainHours >= rains - PARTIAL_DAY_SLACK_HOURS
+            if (tempOk && rainOk) d
+            else d.copy(
+                highC = d.highC.takeIf { tempOk }, lowC = d.lowC.takeIf { tempOk }, maxWindMs = d.maxWindMs.takeIf { tempOk },
+                rainMm = d.rainMm.takeIf { rainOk }, maxRainChancePct = d.maxRainChancePct.takeIf { rainOk },
+            )
+        }
+    }
 
     private fun dayName(date: LocalDate, today: LocalDate, locale: Locale): String = when (date) {
         today -> "today"

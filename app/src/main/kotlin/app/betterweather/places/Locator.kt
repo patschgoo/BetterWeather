@@ -41,7 +41,7 @@ object Locator {
         val lon = ReverseGeocoder.round(raw.longitude)
         // Same spot as before: keep its name and skip the lookup.
         val name = if (old != null && old.location.latitude == lat && old.location.longitude == lon) old.location.name
-        else runCatching { geocoder(context).townAt(lat, lon) }.getOrNull() ?: old?.location?.name?.takeIf { near(old.location, lat, lon) } ?: "%.2f, %.2f".format(lat, lon)
+        else runCatching { geocoder(context).townAt(lat, lon) }.getOrNull() ?: old?.location?.name?.takeIf { near(old.location, lat, lon) } ?: "%.2f, %.2f".format(java.util.Locale.ROOT, lat, lon)
         val here = Places.Here(Location(name, lat, lon), now)
         Places.setHere(context, here)
         return here

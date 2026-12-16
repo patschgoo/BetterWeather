@@ -95,7 +95,17 @@ class ForecastRepository(
         }
     }
 
+    /**
+     * Drops cached forecasts older than [keepSeconds]. Without this every place ever looked at stays in the database,
+     * and "where I am" adds a new place each time you move about a kilometre.
+     */
+    suspend fun prune(keepSeconds: Long = KEEP_SECONDS) {
+        runCatching { cache.deleteOlderThan(clock() - keepSeconds) }
+    }
+
     companion object {
         const val DEFAULT_MAX_AGE_SECONDS = 30L * 60
+        /** Older than this, a forecast is no use even as a stand-in when offline. */
+        const val KEEP_SECONDS = 3L * 24 * 3600
     }
 }

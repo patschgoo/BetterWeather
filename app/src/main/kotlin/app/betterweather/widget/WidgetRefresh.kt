@@ -74,6 +74,7 @@ object WidgetRefresh {
     class RadarWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             runCatching { RadarPictures.refresh(applicationContext) }
+            WidgetData.changed()
             RadarWidgetSmart().updateAll(applicationContext)
             return Result.success()
         }
@@ -87,7 +88,10 @@ object WidgetRefresh {
         WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.REPLACE, request)
     }
 
-    suspend fun updateAll(context: Context) = widgets.forEach { it.updateAll(context) }
+    suspend fun updateAll(context: Context) {
+        WidgetData.changed()
+        widgets.forEach { it.updateAll(context) }
+    }
 
     class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
@@ -96,6 +100,9 @@ object WidgetRefresh {
             runCatching { app.betterweather.places.Locator.update(context, quick = true) }
             val places = listOfNotNull(app.betterweather.places.Places.here(context)?.location) + app.betterweather.places.Places.favourites(context)
             places.distinctBy { it.cacheKey }.forEach { WidgetData.load(context, app.betterweather.places.ResolvedPlace(it, false), forceRefresh = true) }
+            runCatching {
+                dagger.hilt.android.EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).forecastRepository().prune()
+            }
             if (radarPlaced(applicationContext)) runCatching { RadarPictures.refresh(applicationContext) }
             updateAll(applicationContext)
             return Result.success()

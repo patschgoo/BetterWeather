@@ -33,15 +33,18 @@ import app.betterweather.places.resolve
 /* ---------- 4 × 1 strip of up to three places: where I am first, then the places ticked in its settings ---------- */
 class MultiPlaceWidget : BetterWeatherWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val forecasts = override ?: run {
+        val loadedAt = WidgetData.version.value
+        val load = suspend { override ?: run {
             val stored = runCatching { getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)[WidgetData.PLACES] }.getOrNull()
             WidgetPlace.list(context, stored).map { it.resolve(context) }
                 // Without a fix yet, "where I am" falls back to the set place: show it once.
                 .distinctBy { it.location.cacheKey }
                 .take(MAX)
                 .mapNotNull { WidgetData.load(context, it) }
-        }
+        } }
+        val first = load()
         provideContent {
+            val forecasts = rememberFresh(first, loadedAt, load)
             Strip(forecasts, WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF]))
         }
     }

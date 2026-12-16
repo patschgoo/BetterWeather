@@ -2,6 +2,12 @@ package app.betterweather.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -39,15 +45,32 @@ abstract class BetterWeatherWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val forecast = WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
-            ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
+        val loadedAt = WidgetData.version.value
+        val load = suspend {
+            WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
+                ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
+        }
+        val first = load()
         provideContent {
+            val forecast = rememberFresh(first, loadedAt, load)
             val bg = WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF])
             Content(forecast, bg)
         }
     }
 
     @Composable abstract fun Content(f: WidgetForecast?, bg: WidgetBackground)
+}
+
+/**
+ * What a widget drew first, loaded again whenever [WidgetData.version] ticks while the widget is still running, so a
+ * new place, a reload or fresh forecasts show at once instead of after the next scheduled refresh.
+ */
+@Composable
+internal fun <T> rememberFresh(first: T, loadedAt: Int, load: suspend () -> T): T {
+    val version by WidgetData.version.collectAsState()
+    var value by remember { mutableStateOf(first) }
+    LaunchedEffect(version) { if (version != loadedAt) value = load() }
+    return value
 }
 
 private val px: Float @Composable get() = LocalContext.current.resources.displayMetrics.density

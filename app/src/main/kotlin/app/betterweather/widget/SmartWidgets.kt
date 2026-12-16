@@ -99,11 +99,16 @@ enum class WidgetFamily(val title: String, val designs: List<Design>) {
 abstract class SmartWidget(val family: WidgetFamily) : BetterWeatherWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val radar = family == WidgetFamily.RADAR
-        // Radar pictures follow the set place, like the radar widgets always have.
-        val forecast = if (radar) WidgetData.load(context) else WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
-            ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
-        val pictures = if (radar) RadarPictures.load(context) else null
+        val loadedAt = WidgetData.version.value
+        val load = suspend {
+            // Radar pictures follow the set place, like the radar widgets always have.
+            val forecast = if (radar) WidgetData.load(context) else WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
+                ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
+            forecast to (if (radar) RadarPictures.load(context) else null)
+        }
+        val first = load()
         provideContent {
+            val (forecast, pictures) = rememberFresh(first, loadedAt, load)
             val prefs = currentState<Preferences>()
             Smart(forecast, WidgetBackground.of(prefs[WidgetBackground.PREF]), WidgetFamily.chosen(prefs[WidgetFamily.LOOKS]), pictures)
         }
