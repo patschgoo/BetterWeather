@@ -177,6 +177,8 @@ private fun Row2(title: String, sub: String? = null, onClick: (() -> Unit)? = nu
             Text(t(title), style = MaterialTheme.typography.bodyLarge)
             if (sub != null) Text(t(sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // A clear gap before the value, however long either side is in a language.
+        Spacer(Modifier.width(12.dp))
         trailing()
     }
 }
@@ -304,7 +306,10 @@ private val SWATCHES = listOf(
 )
 
 @Composable
-private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
+private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) = androidx.compose.foundation.layout.BoxWithConstraints {
+    // Names under the circles: one size for all six, up to two lines each, with room between neighbours.
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val labelSize = app.betterweather.ui.rememberFitSize(SWATCHES.map { t(it.label) }, labelStyle, (maxWidth - 12.dp) / SWATCHES.size - 6.dp, maxLines = 2)
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         SWATCHES.forEach { s ->
             val selected = s.choice == current
@@ -326,8 +331,9 @@ private fun ThemeCircles(current: ThemeChoice, onPick: (ThemeChoice) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(t(s.label), fontSize = 11.sp, maxLines = 1, fontWeight = if (selected) FontWeight.Medium else null,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(s.label), style = labelStyle.copy(fontSize = labelSize), maxLines = 2, fontWeight = if (selected) FontWeight.Medium else null,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 3.dp))
             }
         }
     }

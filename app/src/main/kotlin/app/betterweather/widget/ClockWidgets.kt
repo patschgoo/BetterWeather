@@ -76,6 +76,8 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                         Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterEnd) { ClockText(R.layout.widget_clock_date) }
                     }
                 }
+                // On a low 4 × 2 (five-column home screens) the four days have no room; clock, weather and date stay.
+                if (LocalSize.current.height < 160.dp) return@Column
                 Spacer(GlanceModifier.height(8.dp))
                 Divider()
                 Row(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

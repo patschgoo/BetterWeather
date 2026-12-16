@@ -60,21 +60,33 @@ class MultiPlaceWidget : BetterWeatherWidget() {
             Row(GlanceModifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 places.forEachIndexed { i, f ->
                     if (i > 0) Box(GlanceModifier.width(1.dp).height(44.dp).background(Color(0x29FFFFFF))) {}
+                    // Lower strips drop the rain line, then put the name beside the temperature.
+                    val h = androidx.glance.LocalSize.current.height
                     Column(GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically,
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (f.followsYou) {
-                                Image(ImageProvider(R.drawable.ic_here), contentDescription = t("Where you are"), modifier = GlanceModifier.size(10.dp))
-                                Spacer(GlanceModifier.width(3.dp))
+                        val name = @androidx.compose.runtime.Composable {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (f.followsYou) {
+                                    Image(ImageProvider(R.drawable.ic_here), contentDescription = t("Where you are"), modifier = GlanceModifier.size(10.dp))
+                                    Spacer(GlanceModifier.width(3.dp))
+                                }
+                                T(f.place, 12.sp)
                             }
-                            T(f.place, 12.sp)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(f, 26.dp)
+                        if (h < 56.dp) Row(verticalAlignment = Alignment.CenterVertically) {
+                            name()
                             Spacer(GlanceModifier.width(4.dp))
-                            T(deg(f.tempNow), 24.sp, thin = true)
+                            Icon(f, 18.dp)
+                            T(deg(f.tempNow), 16.sp, thin = true)
+                        } else {
+                            name()
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(f, 26.dp)
+                                Spacer(GlanceModifier.width(4.dp))
+                                T(deg(f.tempNow), 24.sp, thin = true)
+                            }
+                            if (h >= 76.dp) T(f.rainStart?.let { t("Rain %s", clock(it, f)) } ?: t("Dry"), 10.sp, muted = true)
                         }
-                        T(f.rainStart?.let { t("Rain %s", clock(it, f)) } ?: t("Dry"), 10.sp, muted = true)
                     }
                 }
             }

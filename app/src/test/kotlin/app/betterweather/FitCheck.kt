@@ -54,7 +54,7 @@ object SpacingCheck {
         val out = mutableListOf<String>()
         val shown = boxes.filter { it.text.isNotBlank() && it.right - it.left > 0.5f && it.bottom - it.top > 0.5f }
         for (b in shown) {
-            if (!b.scrolls && (b.left < -0.5f || b.right > width + 0.5f)) out += "past the edge: \"${b.text}\""
+            if (!b.scrolls && (b.left < -0.5f || b.right > width + 0.5f)) out += "past the edge (${b.left.toInt()}..${b.right.toInt()} of ${width.toInt()} dp): \"${b.text}\""
         }
         for (i in shown.indices) for (j in i + 1 until shown.size) {
             val a = shown[i]; val b = shown[j]
