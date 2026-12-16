@@ -19,6 +19,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -124,8 +125,13 @@ class PillWidget : BetterWeatherWidget() {
                 val room = size.width - 74.dp - if (size.width >= 220.dp) w else 0.dp
                 Column {
                     T(deg(f.tempNow), 24.sp, light = true)
-                    FitT(rainOptions(f), 11.sp, room, muted = true)
-                    FitT(agreeOptions(f), 11.sp, room, muted = true)
+                    // Both small lines share one size, so they never look mismatched.
+                    val context = LocalContext.current
+                    val rain = fit(context, rainOptions(f), 11.sp, room) ?: (rainOptions(f).last() to widgetFloor(11.sp, 0.75f).sp)
+                    val agree = fit(context, agreeOptions(f), 11.sp, room) ?: (agreeOptions(f).last() to widgetFloor(11.sp, 0.75f).sp)
+                    val s = minOf(rain.second.value, agree.second.value).sp
+                    T(rain.first, s, muted = true)
+                    T(agree.first, s, muted = true)
                 }
                 if (size.width >= 220.dp) {
                     Spacer(GlanceModifier.defaultWeight())
@@ -217,7 +223,8 @@ class DayPartsWidget : BetterWeatherWidget() {
                     T(deg(f.tempNow), 28.sp, light = true)
                     Spacer(GlanceModifier.width(8.dp))
                     val each = (size.width - 74.dp - textWidth(LocalContext.current, deg(f.tempNow), 28.sp, light = true)) / f.parts.size.coerceAtLeast(1)
-                    f.parts.forEach { p -> Part(p, compact = true, each, modifier = GlanceModifier.defaultWeight(), f = f) }
+                    val (names, s) = partLabels(f, 10.sp, each, twoLines = false)
+                    f.parts.forEachIndexed { i, p -> Part(p, compact = true, names[i], s, modifier = GlanceModifier.defaultWeight()) }
                 }
             }
             return
@@ -239,16 +246,28 @@ class DayPartsWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.defaultWeight().background(ImageProvider(app.betterweather.R.drawable.widget_panel)).padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     val each = (size.width - left - 36.dp) / f.parts.size.coerceAtLeast(1) - 4.dp
-                    f.parts.forEach { p -> Part(p, compact = false, each, modifier = GlanceModifier.defaultWeight(), f = f) }
+                    val (names, s) = partLabels(f, 11.sp, each, twoLines = true)
+                    f.parts.forEachIndexed { i, p -> Part(p, compact = false, names[i], s, modifier = GlanceModifier.defaultWeight()) }
                 }
             }
         }
     }
 
-    @Composable private fun Part(p: DayPart, compact: Boolean, width: Dp, modifier: GlanceModifier, f: WidgetForecast) {
+    /**
+     * The four labels and their one shared size: the names ("Mitt på dagen" may take two lines), or, when one name
+     * can't fit even small ("Mezzogiorno"), the hours they stand for, all four alike.
+     */
+    @Composable private fun partLabels(f: WidgetForecast, size: TextUnit, width: Dp, twoLines: Boolean): Pair<List<String>, TextUnit> {
+        val context = LocalContext.current
+        val names = f.parts.map { t(it.name) }
+        sharedFit(context, names, size, width, minScale = 0.8f, twoLines = twoLines)?.let { return names to it }
+        val hours = f.parts.map { clock(it.time, f) }
+        return hours to (sharedFit(context, hours, size, width, minScale = 0.8f) ?: widgetFloor(size, 0.8f).sp)
+    }
+
+    @Composable private fun Part(p: DayPart, compact: Boolean, label: String, size: TextUnit, modifier: GlanceModifier) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            // "Mitt på dagen" may take two lines; a long single word ("Mezzogiorno") gives way to the hour it stands for.
-            FitT(listOf(t(p.name), clock(p.time, f)), if (compact) 10.sp else 11.sp, width, muted = true, minScale = 0.7f, twoLines = !compact)
+            T(label, size, muted = true, maxLines = 2)
             Image(ImageProvider(WidgetArt.icon(p.condition, p.night)), contentDescription = WidgetArt.describe(p.condition),
                 modifier = GlanceModifier.size(if (compact) 22.dp else 30.dp))
             T(deg(p.tempC), if (compact) 14.sp else 17.sp, light = true)

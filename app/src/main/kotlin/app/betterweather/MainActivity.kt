@@ -144,26 +144,38 @@ private fun App() {
 }
 
 /**
- * The tab bar. Labels stay on one line in every language: a long word ("Einstellungen") shrinks a little to fit
- * instead of wrapping.
+ * The tab bar. Labels stay on one line in every language and share one size: when a long word ("Einstellungen")
+ * needs a smaller size, all five labels use it, so they never look mismatched.
  */
 @Composable
 internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
-    NavigationBar {
-        Tab.entries.forEach { t ->
-            NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
-                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label), minSize = 7.5.sp) })
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val labels = Tab.entries.map { app.betterweather.settings.t(it.label) }
+        val style = MaterialTheme.typography.labelMedium
+        // Below 11 sp only on a small phone with large text; on a usual phone the labels stay at 11 sp or more.
+        val size = app.betterweather.ui.rememberFitSize(labels, style, maxWidth / Tab.entries.size - 8.dp, minSize = TAB_MIN)
+        NavigationBar {
+            Tab.entries.forEachIndexed { i, t ->
+                NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
+                    label = { app.betterweather.ui.FitText(labels[i], style = style.copy(fontSize = size), minSize = size) })
+            }
         }
     }
 }
 
-/** The tab bar on the side, in landscape; labels fit the same way. */
+/** The smallest tab label, reached only with large text on a small phone: 8.5 sp at text size 115 % reads like 10 sp. */
+internal val TAB_MIN = 8.5.sp
+
+/** The tab bar on the side, in landscape; labels share one size the same way. */
 @Composable
 internal fun SideRail(tab: Tab, pick: (Tab) -> Unit) {
+    val labels = Tab.entries.map { app.betterweather.settings.t(it.label) }
+    val style = MaterialTheme.typography.labelMedium
+    val size = app.betterweather.ui.rememberFitSize(labels, style, 72.dp, minSize = TAB_MIN)
     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-        Tab.entries.forEach { t ->
+        Tab.entries.forEachIndexed { i, t ->
             NavigationRailItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
-                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label), Modifier.padding(horizontal = 4.dp)) })
+                label = { app.betterweather.ui.FitText(labels[i], Modifier.padding(horizontal = 4.dp), style = style.copy(fontSize = size), minSize = size) })
         }
     }
 }

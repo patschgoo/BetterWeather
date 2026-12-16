@@ -123,7 +123,7 @@ internal fun textWidth(context: android.content.Context, text: String, size: Tex
  */
 internal fun fit(context: android.content.Context, options: List<String>, size: TextUnit, width: Dp, weight: FontWeight = FontWeight.Normal,
                  light: Boolean = false, thin: Boolean = false, minScale: Float = 0.75f): Pair<String, TextUnit>? {
-    val smallest = size.value * minScale
+    val smallest = widgetFloor(size, minScale)
     for (o in options) {
         var s = size.value
         while (s >= smallest - 0.01f) {
@@ -135,12 +135,36 @@ internal fun fit(context: android.content.Context, options: List<String>, size: 
     return null
 }
 
+/** Widget text never shrinks below 8 sp (or its own size, if that is already smaller): smaller is hard to read. */
+internal const val WIDGET_MIN_SP = 8f
+
+internal fun widgetFloor(size: TextUnit, minScale: Float): Float = maxOf(size.value * minScale, minOf(size.value, WIDGET_MIN_SP))
+
+/**
+ * One size for a row of labels (day parts, hours): the largest from [size] down at which every one of [texts] fits
+ * [width] (on two lines, broken between words, with [twoLines]); null when one never fits.
+ */
+internal fun sharedFit(context: android.content.Context, texts: List<String>, size: TextUnit, width: Dp, minScale: Float = 0.75f,
+                       twoLines: Boolean = false, weight: FontWeight = FontWeight.Normal, light: Boolean = false): TextUnit? {
+    var s = size.value
+    while (s >= widgetFloor(size, minScale) - 0.01f) {
+        val at = s.sp
+        val ok = texts.all { x ->
+            fit(context, listOf(x), at, width, weight, light, minScale = 1f) != null ||
+                (twoLines && ' ' in x && twoLineSize(context, x, at, width, weight, light, false, 1f) != null)
+        }
+        if (ok) return at
+        s -= 0.5f
+    }
+    return null
+}
+
 /** The largest size at which [text], wrapped between words like a TextView does, fills at most two lines of [width]. */
 private fun twoLineSize(context: android.content.Context, text: String, size: TextUnit, width: Dp, weight: FontWeight, light: Boolean,
                         thin: Boolean, minScale: Float): TextUnit? {
     val words = text.split(' ')
     var s = size.value
-    while (s >= size.value * minScale - 0.01f) {
+    while (s >= widgetFloor(size, minScale) - 0.01f) {
         val room = (width.value - 1f) / 1.06f
         val w = { x: String -> textWidth(context, x, s.sp, weight, light, thin).value }
         var lines = 1
@@ -181,7 +205,7 @@ internal fun FitT(options: List<String>, size: TextUnit, width: Dp, weight: Font
         }
     }
     if (hideIfNone) return
-    T(options.last(), (size.value * minScale).sp, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
+    T(options.last(), widgetFloor(size, minScale).sp, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
 }
 
 /** The frame every widget shares: background, tap opens the app, padding. */
