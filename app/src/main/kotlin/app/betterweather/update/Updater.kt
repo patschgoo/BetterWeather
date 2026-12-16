@@ -7,7 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.FileProvider
+import android.content.pm.PackageInstaller
 import app.betterweather.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +30,7 @@ sealed interface UpdateState {
     data object UpToDate : UpdateState
     data class Available(val release: Release) : UpdateState
     data class Downloading(val release: Release, val done: Long, val total: Long) : UpdateState
+    data class Installing(val release: Release) : UpdateState
     data class Failed(val message: String, val release: Release? = null) : UpdateState
 }
 
@@ -66,7 +67,7 @@ object Updater {
     }
 
     suspend fun check(context: Context, quiet: Boolean = false) {
-        if (_state.value is UpdateState.Downloading) return
+        if (_state.value is UpdateState.Downloading || _state.value is UpdateState.Installing) return
         _state.value = UpdateState.Checking
         _state.value = runCatching { withContext(Dispatchers.IO) { fetch() } }.fold(
             onSuccess = { r ->
@@ -99,7 +100,7 @@ object Updater {
         } finally { c.disconnect() }
     }
 
-    /** Downloads the APK into the app's cache with progress, then hands it to Android's installer. */
+    /** Downloads the APK into the app's cache with progress, then installs it (see [install]). */
     suspend fun downloadAndInstall(context: Context, release: Release) {
         _state.value = UpdateState.Downloading(release, 0, release.sizeBytes)
         val file = File(context.cacheDir, "updates/BetterWeather.apk").apply { parentFile?.mkdirs(); delete() }
@@ -137,10 +138,7 @@ object Updater {
             _state.value = UpdateState.Failed("The download stopped. Try again.", release)
             return
         }
-        _state.value = UpdateState.Available(release)
-        // Android blocks the install screen from opening while another app is in front, so say so in a notification.
-        if (!inForeground(context)) { notifyReady(context, release, file); return }
-        install(context, file)
+        install(context, release, file)
     }
 
     private fun inForeground(context: Context): Boolean {
@@ -151,44 +149,115 @@ object Updater {
 
     private const val CHANNEL = "updates"
     private const val NOTE_ID = 20
+    private const val STATUS_ACTION = ".UPDATE_STATUS"
 
-    /** "Update ready · Version 1.0.0 from 16 Dec has downloaded. Tap to install." Tapping opens Android's installer. */
-    private fun notifyReady(context: Context, release: Release, file: File) {
-        if (!app.betterweather.notes.Notes.allowed(context)) return
+    private fun channel(context: Context) {
         if (Build.VERSION.SDK_INT >= 26) context.getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(
             android.app.NotificationChannel(CHANNEL, t("App updates"), android.app.NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = t("When a new version has downloaded") })
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        val tap = android.app.PendingIntent.getActivity(context, NOTE_ID, view,
-            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun postNote(context: Context, title: String, text: String, tap: android.app.PendingIntent, action: String? = null) {
+        if (!app.betterweather.notes.Notes.allowed(context)) return
+        channel(context)
         val n = androidx.core.app.NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(app.betterweather.R.drawable.ic_notify)
-            .setContentTitle(t("Update ready"))
-            .setContentText(t("Version %s from %s has downloaded. Tap to install.", release.versionName, releaseDay(release)))
+            .setContentTitle(title).setContentText(text)
             .setContentIntent(tap).setAutoCancel(true)
-            .addAction(0, t("Install"), tap)
+            .apply { if (action != null) addAction(0, action, tap) }
             .build()
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).notify(NOTE_ID, n) }
     }
 
     fun cancel(release: Release) { _state.value = UpdateState.Available(release) }
 
-    private fun install(context: Context, file: File) {
+    /**
+     * Hands the APK to Android's PackageInstaller from inside the app and asks for no confirm tap. On Android 12+
+     * that installs silently whenever BetterWeather installed itself last time; otherwise (older Android, or the
+     * first update after installing from the browser) Android answers "needs the person" and [UpdateReceiver]
+     * shows its confirm box.
+     */
+    private suspend fun install(context: Context, release: Release, file: File) {
         // Android asks once to allow BetterWeather to install apps.
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-            runCatching {
+            _state.value = UpdateState.Failed("Allow BetterWeather to install apps, then tap Update again.", release)
+            if (inForeground(context)) runCatching {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            _state.value = UpdateState.Failed("Allow BetterWeather to install apps, then tap Update again.",
-                (state.value as? UpdateState.Available)?.release)
             return
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        _state.value = UpdateState.Installing(release)
+        prefs(context).edit().putInt("installing_code", release.versionCode).putString("installing_name", release.versionName).apply()
+        val installer = context.packageManager.packageInstaller
+        val ok = runCatching {
+            withContext(Dispatchers.IO) {
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                params.setAppPackageName(context.packageName)
+                params.setSize(file.length())
+                if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                val id = installer.createSession(params)
+                try {
+                    installer.openSession(id).use { session ->
+                        session.openWrite("BetterWeather.apk", 0, file.length()).use { out ->
+                            file.inputStream().use { it.copyTo(out) }
+                            session.fsync(out)
+                        }
+                        // Mutable, so Android can add the result (and its confirm box, when it wants one).
+                        val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                            (if (Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+                        val status = android.app.PendingIntent.getBroadcast(context, id,
+                            Intent(context, UpdateReceiver::class.java).setAction(context.packageName + STATUS_ACTION), flags)
+                        session.commit(status.intentSender)
+                    }
+                } catch (e: Exception) {
+                    runCatching { installer.abandonSession(id) }
+                    throw e
+                }
+            }
+        }.isSuccess
+        if (!ok) { file.delete(); _state.value = UpdateState.Failed("The install didn't finish. Try again.", release) }
+    }
+
+    /** Android's answer to [install]. On success the app is replaced and closes, so nothing happens here. */
+    internal fun onInstallStatus(context: Context, intent: Intent) {
+        val release = (_state.value as? UpdateState.Installing)?.release
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                    else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val name = prefs(context).getString("installing_name", null) ?: release?.versionName ?: ""
+                // Android blocks its confirm box from opening while another app is in front: offer it in a notification.
+                val shown = inForeground(context) && runCatching { context.startActivity(confirm) }.isSuccess
+                if (!shown) postNote(context, t("Update ready"), t("Tap to finish installing version %s.", name),
+                    android.app.PendingIntent.getActivity(context, NOTE_ID, confirm,
+                        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT), t("Install"))
+            }
+            PackageInstaller.STATUS_SUCCESS -> Unit
+            else -> {
+                prefs(context).edit().remove("installing_code").remove("installing_name").apply()
+                // Cancel in Android's confirm box leaves the update ready to try again.
+                _state.value = if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) == PackageInstaller.STATUS_FAILURE_ABORTED && release != null)
+                    UpdateState.Available(release)
+                else UpdateState.Failed("The install didn't finish. Try again.", release)
+            }
+        }
+        File(context.cacheDir, "updates/BetterWeather.apk").takeIf { intent.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) != PackageInstaller.STATUS_PENDING_USER_ACTION }?.delete()
+    }
+
+    /** After an update the app has closed and Android doesn't reopen it: say which version is now installed. */
+    internal fun onUpdated(context: Context) {
+        val p = prefs(context)
+        val code = p.getInt("installing_code", 0)
+        p.edit().remove("installing_code").remove("installing_name").apply()
+        File(context.cacheDir, "updates/BetterWeather.apk").delete()
+        if (code == 0 || code > BuildConfig.VERSION_CODE) return
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        postNote(context, t("BetterWeather updated"), t("Now on version %s", BuildConfig.VERSION_NAME),
+            android.app.PendingIntent.getActivity(context, NOTE_ID, open,
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))
     }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)

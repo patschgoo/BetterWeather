@@ -344,4 +344,12 @@ internal val VI_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Xóa tìm kiếm",
     "N" to "B",
     "S" to "N",
+    "Version %s → %s is ready" to "Phiên bản %s → %s đã sẵn sàng",
+    "Version %s → %s" to "Phiên bản %s → %s",
+    "Installing version %s…" to "Đang cài phiên bản %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Bản cập nhật tự cài và BetterWeather đóng trong giây lát. Lần đầu, Android yêu cầu bạn cho phép BetterWeather cài ứng dụng và có thể hỏi xác nhận một lần.",
+    "Tap to finish installing version %s." to "Chạm để hoàn tất cài phiên bản %s.",
+    "BetterWeather updated" to "Đã cập nhật BetterWeather",
+    "Now on version %s" to "Hiện là phiên bản %s",
+    "The install didn't finish. Try again." to "Chưa cài xong. Hãy thử lại.",
 )

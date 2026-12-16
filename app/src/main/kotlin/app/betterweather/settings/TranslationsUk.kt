@@ -344,4 +344,12 @@ internal val UK_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Очистити пошук",
     "N" to "Пн",
     "S" to "Пд",
+    "Version %s → %s is ready" to "Версія %s → %s готова",
+    "Version %s → %s" to "Версія %s → %s",
+    "Installing version %s…" to "Встановлення версії %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Оновлення встановиться саме, BetterWeather ненадовго закриється. Першого разу Android попросить дозволити BetterWeather встановлювати застосунки й може один раз запитати підтвердження.",
+    "Tap to finish installing version %s." to "Торкніться, щоб завершити встановлення версії %s.",
+    "BetterWeather updated" to "BetterWeather оновлено",
+    "Now on version %s" to "Тепер версія %s",
+    "The install didn't finish. Try again." to "Встановлення не завершилося. Спробуйте ще раз.",
 )

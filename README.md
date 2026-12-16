@@ -208,10 +208,11 @@ All notifications start off. Switch on only the ones you want.
 
 BetterWeather is only available here on GitHub, not on Google Play.
 
-1. Download the newest APK (named with its version, such as `BetterWeather-1.0.0.apk`) from the [latest release](../../releases/tag/latest).
+1. Download the newest APK (named with its version, such as `BetterWeather-1.0.115.apk`) from the [latest release](../../releases/tag/latest).
 2. Open it on your phone and allow the installation when Android asks.
 3. Long-press your home screen, tap Widgets and pick a BetterWeather widget. Drag its edges to resize it: it switches to the design made for that size.
 4. Coming from an older version? Widgets from before the smart widgets show "Can't load widget": remove them and add the new ones.
+5. Later versions: Settings → App updates shows "Version 1.0.101 → 1.0.115" when a new one is out. On Android 12 and newer, Update installs it without another confirm tap (Android may still ask once, the first time).
 
 <details>
 <summary><b>Building from source</b></summary>

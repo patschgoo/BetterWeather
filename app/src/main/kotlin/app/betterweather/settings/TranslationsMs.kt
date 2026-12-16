@@ -344,4 +344,12 @@ internal val MS_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Kosongkan carian",
     "N" to "U",
     "S" to "S",
+    "Version %s → %s is ready" to "Versi %s → %s sedia",
+    "Version %s → %s" to "Versi %s → %s",
+    "Installing version %s…" to "Memasang versi %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Kemas kini dipasang sendiri dan BetterWeather ditutup seketika. Kali pertama, Android meminta anda membenarkan BetterWeather memasang apl dan mungkin meminta pengesahan sekali.",
+    "Tap to finish installing version %s." to "Ketik untuk selesaikan pemasangan versi %s.",
+    "BetterWeather updated" to "BetterWeather dikemas kini",
+    "Now on version %s" to "Kini versi %s",
+    "The install didn't finish. Try again." to "Pemasangan tidak selesai. Cuba lagi.",
 )

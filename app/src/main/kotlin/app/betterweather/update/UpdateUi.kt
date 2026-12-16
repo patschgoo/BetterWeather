@@ -45,9 +45,6 @@ import app.betterweather.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Runs the download outside any one screen, so leaving Settings doesn't stop it. */
 object UpdateJobs {
@@ -64,16 +61,15 @@ object UpdateJobs {
     fun cancel(release: Release) { job?.cancel(); Updater.cancel(release) }
 }
 
-fun releaseDay(r: Release): String = r.published.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM", app.betterweather.settings.Fmt.locale))
-
 /** Settings → App updates: the Check / Update button, what was found, and the daily-check switch. */
 @Composable
 fun AppUpdatesRows(state: UpdateState, lastCheck: Long, dailyOn: Boolean, onCheck: () -> Unit, onUpdate: (Release) -> Unit, onDaily: (Boolean) -> Unit) {
     val checked = if (lastCheck > 0) " · " + t("checked") + " " + DateUtils.getRelativeTimeSpanString(lastCheck, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) else ""
     val (sub, button) = when (state) {
         is UpdateState.Checking -> t("Looking for a new version…") to null
-        is UpdateState.Available -> t("A new version from %s is ready", releaseDay(state.release)) to t("Update")
+        is UpdateState.Available -> t("Version %s → %s is ready", BuildConfig.VERSION_NAME, state.release.versionName) to t("Update")
         is UpdateState.Downloading -> t("Downloading…") to null
+        is UpdateState.Installing -> t("Installing version %s…", state.release.versionName) to null
         is UpdateState.UpToDate -> t("You have the newest version (%s)", BuildConfig.VERSION_NAME) + checked to t("Check")
         is UpdateState.Failed -> t(state.message) to (if (state.release != null) t("Update") else t("Check"))
         UpdateState.Idle -> t("Version %s", BuildConfig.VERSION_NAME) + checked to t("Check")
@@ -124,7 +120,7 @@ fun UpdateBannerCard(r: Release, onUpdate: () -> Unit, onClose: () -> Unit) {
             }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(t("New version ready"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(t("From %s", releaseDay(r)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(t("Version %s → %s", BuildConfig.VERSION_NAME, r.versionName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             Button(onClick = onUpdate) { Text(t("Update")) }
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, t("Hide for a week")) }
@@ -132,28 +128,36 @@ fun UpdateBannerCard(r: Release, onUpdate: () -> Unit, onClose: () -> Unit) {
     }
 }
 
-/** While an update downloads: a sheet with progress; Android's installer follows. */
+/** While an update downloads and installs: a sheet with progress. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateSheet() {
     val state by Updater.state.collectAsState()
-    val s = state as? UpdateState.Downloading ?: return
+    val s = when (val st = state) {
+        is UpdateState.Downloading -> st
+        // Installing: the full bar stays up until Android closes the app to replace it.
+        is UpdateState.Installing -> UpdateState.Downloading(st.release, 1, 1)
+        else -> return
+    }
+    val installing = state is UpdateState.Installing
     ModalBottomSheet(onDismissRequest = { UpdateJobs.cancel(s.release) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        DownloadContent(s) { UpdateJobs.cancel(s.release) }
+        DownloadContent(s, installing) { UpdateJobs.cancel(s.release) }
     }
 }
 
 @Composable
-fun DownloadContent(s: UpdateState.Downloading, onCancel: () -> Unit) {
+fun DownloadContent(s: UpdateState.Downloading, installing: Boolean = false, onCancel: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(t("New version from %s", releaseDay(s.release)), style = MaterialTheme.typography.titleLarge)
+        Text(t("Version %s → %s", BuildConfig.VERSION_NAME, s.release.versionName), style = MaterialTheme.typography.titleLarge)
         val mb = { b: Long -> String.format(app.betterweather.settings.Fmt.locale, "%.1f", b / 1_048_576.0) }
-        Text(if (s.total > 0) t("Downloading · %s of %s MB", mb(s.done), mb(s.total)) else t("Downloading…"),
+        Text(if (installing) t("Installing version %s…", s.release.versionName) else if (s.total > 0) t("Downloading · %s of %s MB", mb(s.done), mb(s.total)) else t("Downloading…"),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (s.total > 0) LinearProgressIndicator(progress = { (s.done.toFloat() / s.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp))
         else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp))
-        Text(t("Android then asks you to confirm the install. The first time, it asks you to allow BetterWeather to install apps."),
+        // Android 12+ installs updates without a confirm tap; older Android always asks.
+        Text(if (android.os.Build.VERSION.SDK_INT >= 31) t("The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm.")
+            else t("Android then asks you to confirm the install. The first time, it asks you to allow BetterWeather to install apps."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { OutlinedButton(onClick = onCancel) { Text(t("Cancel")) } }
+        if (!installing) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { OutlinedButton(onClick = onCancel) { Text(t("Cancel")) } }
     }
 }

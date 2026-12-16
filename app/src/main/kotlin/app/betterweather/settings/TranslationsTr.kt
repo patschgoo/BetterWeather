@@ -344,4 +344,12 @@ internal val TR_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Aramayı temizle",
     "N" to "K",
     "S" to "G",
+    "Version %s → %s is ready" to "Sürüm %s → %s hazır",
+    "Version %s → %s" to "Sürüm %s → %s",
+    "Installing version %s…" to "Sürüm %s yükleniyor…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Güncelleme kendiliğinden yüklenir ve BetterWeather kısa bir süre kapanır. İlk seferde Android, BetterWeather'ın uygulama yüklemesine izin vermeni ister ve bir kez onay isteyebilir.",
+    "Tap to finish installing version %s." to "Sürüm %s yüklemesini bitirmek için dokun.",
+    "BetterWeather updated" to "BetterWeather güncellendi",
+    "Now on version %s" to "Artık sürüm %s",
+    "The install didn't finish. Try again." to "Yükleme tamamlanmadı. Tekrar dene.",
 )

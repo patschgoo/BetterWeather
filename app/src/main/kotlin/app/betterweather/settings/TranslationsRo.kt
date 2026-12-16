@@ -344,4 +344,12 @@ internal val RO_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Șterge căutarea",
     "N" to "N",
     "S" to "S",
+    "Version %s → %s is ready" to "Versiunea %s → %s e gata",
+    "Version %s → %s" to "Versiunea %s → %s",
+    "Installing version %s…" to "Se instalează versiunea %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Actualizarea se instalează singură, iar BetterWeather se închide o clipă. Prima dată, Android îți cere să permiți BetterWeather să instaleze aplicații și poate cere o confirmare.",
+    "Tap to finish installing version %s." to "Atinge pentru a termina instalarea versiunii %s.",
+    "BetterWeather updated" to "BetterWeather actualizat",
+    "Now on version %s" to "Acum versiunea %s",
+    "The install didn't finish. Try again." to "Instalarea nu s-a terminat. Încearcă din nou.",
 )

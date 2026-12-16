@@ -344,4 +344,12 @@ internal val ZH_HANT_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "清除搜尋",
     "N" to "北",
     "S" to "南",
+    "Version %s → %s is ready" to "版本 %s → %s 已就緒",
+    "Version %s → %s" to "版本 %s → %s",
+    "Installing version %s…" to "正在安裝版本 %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "更新會自動安裝，BetterWeather 會短暫關閉。第一次時，Android 會請你允許 BetterWeather 安裝應用程式，並可能要求確認一次。",
+    "Tap to finish installing version %s." to "輕觸以完成安裝版本 %s。",
+    "BetterWeather updated" to "BetterWeather 已更新",
+    "Now on version %s" to "目前版本 %s",
+    "The install didn't finish. Try again." to "安裝未完成。請再試一次。",
 )

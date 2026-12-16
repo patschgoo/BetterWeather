@@ -344,4 +344,12 @@ internal val KO_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "검색 지우기",
     "N" to "북",
     "S" to "남",
+    "Version %s → %s is ready" to "버전 %s → %s 준비됨",
+    "Version %s → %s" to "버전 %s → %s",
+    "Installing version %s…" to "버전 %s 설치 중…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "업데이트는 자동으로 설치되며 BetterWeather가 잠시 닫힙니다. 처음에는 Android가 BetterWeather의 앱 설치를 허용하라고 묻고 한 번 확인을 요청할 수 있습니다.",
+    "Tap to finish installing version %s." to "탭하여 버전 %s 설치를 완료하세요.",
+    "BetterWeather updated" to "BetterWeather 업데이트됨",
+    "Now on version %s" to "현재 버전 %s",
+    "The install didn't finish. Try again." to "설치가 완료되지 않았습니다. 다시 시도하세요.",
 )

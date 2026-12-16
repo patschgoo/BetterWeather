@@ -344,4 +344,12 @@ internal val HE_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "ניקוי החיפוש",
     "N" to "N",
     "S" to "S",
+    "Version %s → %s is ready" to "גרסה %s ← %s מוכנה",
+    "Version %s → %s" to "גרסה %s ← %s",
+    "Installing version %s…" to "מתקין את גרסה %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "העדכון מותקן מעצמו ו-BetterWeather נסגרת לרגע. בפעם הראשונה Android יבקש לאשר ל-BetterWeather להתקין אפליקציות ואולי יבקש אישור פעם אחת.",
+    "Tap to finish installing version %s." to "יש להקיש כדי לסיים את התקנת גרסה %s.",
+    "BetterWeather updated" to "BetterWeather עודכנה",
+    "Now on version %s" to "עכשיו גרסה %s",
+    "The install didn't finish. Try again." to "ההתקנה לא הסתיימה. כדאי לנסות שוב.",
 )

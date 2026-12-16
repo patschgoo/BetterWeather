@@ -344,4 +344,12 @@ internal val FI_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "Tyhjennä haku",
     "N" to "P",
     "S" to "E",
+    "Version %s → %s is ready" to "Versio %s → %s on valmis",
+    "Version %s → %s" to "Versio %s → %s",
+    "Installing version %s…" to "Asennetaan versiota %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "Päivitys asentuu itsestään ja BetterWeather sulkeutuu hetkeksi. Ensimmäisellä kerralla Android pyytää sallimaan BetterWeatherin asentaa sovelluksia ja voi pyytää kerran vahvistusta.",
+    "Tap to finish installing version %s." to "Napauta viimeistelläksesi version %s asennuksen.",
+    "BetterWeather updated" to "BetterWeather päivitetty",
+    "Now on version %s" to "Nyt versio %s",
+    "The install didn't finish. Try again." to "Asennus ei valmistunut. Yritä uudelleen.",
 )

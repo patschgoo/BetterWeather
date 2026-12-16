@@ -344,4 +344,12 @@ internal val AR_TEXTS: Map<String, String> = hashMapOf(
     "Clear search" to "مسح البحث",
     "N" to "N",
     "S" to "S",
+    "Version %s → %s is ready" to "الإصدار %s ← %s جاهز",
+    "Version %s → %s" to "الإصدار %s ← %s",
+    "Installing version %s…" to "جارٍ تثبيت الإصدار %s…",
+    "The update installs by itself and BetterWeather closes for a moment. The first time, Android asks you to allow BetterWeather to install apps and may ask once to confirm." to "يُثبَّت التحديث تلقائيًا ويُغلق BetterWeather للحظة. في المرة الأولى يطلب Android السماح لـ BetterWeather بتثبيت التطبيقات وقد يطلب التأكيد مرة واحدة.",
+    "Tap to finish installing version %s." to "انقر لإكمال تثبيت الإصدار %s.",
+    "BetterWeather updated" to "تم تحديث BetterWeather",
+    "Now on version %s" to "الإصدار الحالي %s",
+    "The install didn't finish. Try again." to "لم يكتمل التثبيت. حاول مرة أخرى.",
 )
