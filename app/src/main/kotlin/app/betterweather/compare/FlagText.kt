@@ -1,7 +1,7 @@
 package app.betterweather.compare
 
 import app.betterweather.settings.Fmt
-import app.betterweather.settings.Lang
+import app.betterweather.settings.Translations
 import app.betterweather.settings.I18n
 import app.betterweather.settings.countWord
 import app.betterweather.settings.t
@@ -39,7 +39,8 @@ object FlagText {
         1L -> t("tomorrow")
         else -> {
             val name = flag.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Fmt.locale)
-            if ((I18n.override ?: I18n.lang) == Lang.DE) "am $name" else name
+            // "on Thursday" where the language needs a word for it; the table gives "%s" otherwise.
+            Translations.of(I18n.now)?.get("on weekday %s")?.let { String.format(Fmt.locale, it, name) } ?: name
         }
     }
 

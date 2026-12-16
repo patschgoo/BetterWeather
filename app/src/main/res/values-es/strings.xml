@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Cambia su tamaño: círculo, píldora, cuadrado, franja de lluvia, el día de un vistazo y luego el resumen completo</string>
+    <string name="widget_clock_description">Cambia su tamaño: línea de reloj, barra de reloj y luego reloj y semana (elige cristal, transparente o lluvia)</string>
+    <string name="widget_radar_description">Radar de lluvia, actualizado cada 15 minutos; más ancho añade horarios o tres imágenes</string>
+    <string name="widget_wind_description">Cambia su tamaño: círculo de viento, brújula y luego franja de viento</string>
+    <string name="widget_places_description">Tu ubicación y tus lugares uno al lado del otro (4 × 1)</string>
+    <string name="label_widget_place">Lugar del widget</string>
+    <string name="label_widget_settings">Ajustes del widget</string>
+    <string name="label_weather">Tiempo</string>
+    <string name="label_clock">Reloj</string>
+    <string name="label_radar">Radar de lluvia</string>
+    <string name="label_wind">Viento</string>
+    <string name="label_places">Lugares</string>
+</resources>

@@ -126,9 +126,9 @@ object Fmt {
     private val s get() = AppSettings.current
 
     /** Language and region for dates, weekdays and numbers: the phone's, or English when the app shows English. */
-    val locale: Locale get() = (I18n.override ?: I18n.lang).let { l ->
+    val locale: Locale get() = I18n.now.let { l ->
         val phone = Locale.getDefault()
-        if (phone.language == l.code) phone else Locale.forLanguageTag(l.code)
+        if (Lang.of(phone) == l) phone else Locale.forLanguageTag(l.tag)
     }
 
     fun tempValue(celsius: Double): Double = Units.temperature(celsius, s.temperature)

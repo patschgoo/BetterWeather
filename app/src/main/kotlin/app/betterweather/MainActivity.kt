@@ -56,9 +56,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by app.betterweather.settings.AppSettings.state.collectAsState()
-            BetterWeatherTheme(settings.theme) {
-                App()
-                app.betterweather.update.UpdateSheet()
+            // Right-to-left for Arabic, Hebrew and Persian, left-to-right when English is picked on such a phone.
+            val direction = if (app.betterweather.settings.I18n.lang.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) {
+                BetterWeatherTheme(settings.theme) {
+                    App()
+                    app.betterweather.update.UpdateSheet()
+                }
             }
         }
     }

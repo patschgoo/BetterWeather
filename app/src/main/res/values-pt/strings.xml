@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_weather_description">Redimensione: círculo, pílula, quadrado, faixa de chuva, o dia num relance e depois o resumo completo</string>
+    <string name="widget_clock_description">Redimensione: linha de relógio, barra de relógio e depois relógio e semana (vidro, transparente ou chuva)</string>
+    <string name="widget_radar_description">Radar de chuva, atualizado a cada 15 minutos; mais largo junta horários ou três imagens</string>
+    <string name="widget_wind_description">Redimensione: círculo de vento, bússola e depois faixa de vento</string>
+    <string name="widget_places_description">Onde está e seus locais lado a lado (4 × 1)</string>
+    <string name="label_widget_place">Local do widget</string>
+    <string name="label_widget_settings">Configurações do widget</string>
+    <string name="label_weather">Tempo</string>
+    <string name="label_clock">Relógio</string>
+    <string name="label_radar">Radar de chuva</string>
+    <string name="label_wind">Vento</string>
+    <string name="label_places">Locais</string>
+</resources>

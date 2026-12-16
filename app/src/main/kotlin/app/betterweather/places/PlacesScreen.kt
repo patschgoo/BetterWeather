@@ -136,7 +136,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit) {
         value = query, onValueChange = onQuery, singleLine = true,
         placeholder = { Text(t("Search for a place")) },
         leadingIcon = { Icon(Icons.Filled.Search, null) },
-        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, t("Clear")) } },
+        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, t("Clear search")) } },
         shape = RoundedCornerShape(28.dp),
         colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
