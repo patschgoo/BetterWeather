@@ -28,6 +28,8 @@ data class TodayUiState(
     val labels: Map<String, String> = emptyMap(),
     val error: String? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
+    /** Official warnings for the place (DWD, Germany only). */
+    val warnings: List<app.betterweather.core.data.warnings.Warning> = emptyList(),
 )
 
 /** Today shows your place: the first in the Places list. */
@@ -35,6 +37,7 @@ data class TodayUiState(
 class TodayViewModel @Inject constructor(
     private val repository: ForecastRepository,
     private val widgets: app.betterweather.widget.WidgetUpdater,
+    private val warningClient: app.betterweather.core.data.warnings.WarningClient,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TodayUiState(Places.home(context)))
@@ -61,6 +64,7 @@ class TodayViewModel @Inject constructor(
         viewModelScope.launch {
             val s = _state.value
             val bundle = repository.load(s.location, forceRefresh = force)
+            val warnings = warningClient.warnings(s.location.latitude, s.location.longitude, s.location.countryCode)
             if (_state.value.location.cacheKey != s.location.cacheKey) return@launch
             val f = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (f.isNotEmpty()) launch { widgets.update() }
@@ -69,6 +73,7 @@ class TodayViewModel @Inject constructor(
                 it.copy(
                     loading = false,
                     zone = if (f.isEmpty()) it.zone else zone,
+                    warnings = warnings,
                     data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, zone, where = s.location),
                     labels = f.associate { x -> x.sourceId to x.label },
                     error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,

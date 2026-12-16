@@ -191,6 +191,7 @@ internal fun PlaceName(f: WidgetForecast, size: TextUnit, weight: FontWeight = F
         }
         T(f.place, size, weight, muted = muted)
         if (f.widgetId != 0) T(" ▾", (size.value * 0.8f).sp, muted = true)
+        if (f.warning) T(" ⚠", size, weight, color = Amber)
         if (suffix.isNotEmpty()) T(suffix, size, weight, muted = muted)
     }
 }

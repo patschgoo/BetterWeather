@@ -59,6 +59,8 @@ data class WidgetForecast(
     val followsYou: Boolean = false,
     /** The widget this copy is drawn for, so tapping its place name opens that widget's place menu. */
     val widgetId: Int = 0,
+    /** An official warning is in force or coming (DWD, Germany only): a small ⚠ after the place name. */
+    val warning: Boolean = false,
 ) {
     val windNow: Double? get() = hours.firstOrNull()?.windKmh
     val gustNow: Double? get() = hours.firstOrNull()?.gustKmh

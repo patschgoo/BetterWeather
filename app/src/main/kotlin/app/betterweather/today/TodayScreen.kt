@@ -4,6 +4,8 @@ import app.betterweather.settings.Fmt
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,6 +107,7 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions, banner: @Composable 
 private fun Content(state: TodayUiState, d: TodayData, actions: TodayActions) {
     val name = { id: String -> SourceColors.shortName(id, state.labels[id] ?: id) }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        state.warnings.firstOrNull()?.let { w -> item { WarningCard(w, state.warnings.size - 1, state.zone) } }
         item { SkyCard(d) }
         d.flags.firstOrNull()?.let { flag ->
             item { FlagBanner(flag, d.flags.drop(1), d.consensusDays.firstOrNull { it.date == flag.date }, name) { actions.onFlag(flag.date) } }
@@ -203,6 +206,25 @@ private fun Days(d: TodayData, state: TodayUiState, actions: TodayActions) {
                 }
             }
         }
+    }
+}
+
+/**
+ * An official warning above the weather: what, when, from whom. Tap to read DWD's description. Orange whatever the
+ * level, so it is never mistaken for the app's own disagreement note.
+ */
+@Composable
+private fun WarningCard(w: app.betterweather.core.data.warnings.Warning, more: Int, zone: java.time.ZoneId) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable(w.id) { androidx.compose.runtime.mutableStateOf(false) }
+    val german = Fmt.locale.language == "de"
+    val day = { t: Long -> Instant.ofEpochSecond(t).atZone(zone).dayOfWeek.getDisplayName(TextStyle.SHORT, Fmt.locale) }
+    val span = "${day(w.onset)} ${Fmt.time(w.onset, zone)}" + (w.expires?.let { " – ${day(it)} ${Fmt.time(it, zone)}" } ?: "")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF5C2E0A))
+        .border(1.dp, Color(0xFFE8730C), RoundedCornerShape(16.dp)).clickable { open = !open }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text("⚠ " + w.event(german) + if (more > 0) "  +$more" else "", style = MaterialTheme.typography.titleSmall, color = Color(0xFFFFB784))
+        Text(span, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFFDCC2))
+        if (open) Text(w.description(german), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFFDCC2), modifier = Modifier.padding(top = 6.dp))
+        Text("Deutscher Wetterdienst", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE0B598), modifier = Modifier.padding(top = 2.dp))
     }
 }
 
