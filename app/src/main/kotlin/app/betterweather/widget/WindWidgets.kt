@@ -81,7 +81,7 @@ class WindDialWidget : BetterWeatherWidget() {
                     Column {
                         FitT(listOf(kmh(f.windNow)), 34.sp, room, thin = true, minScale = 0.7f)
                         FitT(listOf(Fmt.windUnit), 11.sp, room, muted = true)
-                        f.gustNow?.let { FitT(listOf(t("gusts %s", kmh(it))), 11.sp, room, muted = true, minScale = 0.8f, twoLines = true) }
+                        f.gustNow?.let { FitT(listOf(t("gusts %s", kmh(it))), 11.sp, room, muted = true, minScale = 0.8f, twoLines = true, hideIfNone = true) }
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())

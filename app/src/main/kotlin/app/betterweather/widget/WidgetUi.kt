@@ -89,10 +89,11 @@ internal val Muted = ColorProvider(Color(0xD9FFFFFF))
 internal val Amber = ColorProvider(Color(0xFFFFD58A))
 
 @Composable
-internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null) {
+internal fun T(text: String, size: TextUnit, weight: FontWeight = FontWeight.Normal, muted: Boolean = false, light: Boolean = false, thin: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null,
+              align: androidx.glance.text.TextAlign? = null) {
     Text(
         text, modifier = modifier, maxLines = maxLines,
-        style = TextStyle(color = color ?: if (muted) Muted else Ink, fontSize = size, fontWeight = weight,
+        style = TextStyle(color = color ?: if (muted) Muted else Ink, fontSize = size, fontWeight = weight, textAlign = align,
             fontFamily = if (thin) FontFamily("sans-serif-thin") else if (light) FontFamily("sans-serif-light") else null),
     )
 }

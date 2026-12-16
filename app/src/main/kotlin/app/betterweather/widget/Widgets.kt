@@ -283,7 +283,8 @@ class DayPartsWidget : BetterWeatherWidget() {
 
     @Composable private fun Part(p: DayPart, compact: Boolean, label: String, size: TextUnit, modifier: GlanceModifier) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            T(label, size, muted = true, maxLines = 2)
+            // Centred, also when a name takes two lines.
+            T(label, size, muted = true, maxLines = 2, align = androidx.glance.text.TextAlign.Center)
             Image(ImageProvider(WidgetArt.icon(p.condition, p.night)), contentDescription = WidgetArt.describe(p.condition),
                 modifier = GlanceModifier.size(if (compact) 22.dp else 30.dp))
             T(deg(p.tempC), if (compact) 14.sp else 17.sp, light = true)
