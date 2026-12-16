@@ -6,7 +6,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /** How the x axis is labelled: by hour (48 h view) or by day (10-day view). */
-class TimeAxis(val times: List<Long>, val daily: Boolean, val zone: ZoneId, private val locale: Locale = Locale.getDefault()) {
+class TimeAxis(val times: List<Long>, val daily: Boolean, val zone: ZoneId, private val locale: Locale = Locale.ENGLISH) {
     private val local = times.map { Instant.ofEpochSecond(it).atZone(zone) }
 
     /** Label under the axis at [i], or null for none. */

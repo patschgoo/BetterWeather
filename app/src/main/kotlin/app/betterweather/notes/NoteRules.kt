@@ -33,12 +33,14 @@ object NoteRules {
     const val STRONG_WIND_MS = 50 / 3.6
     const val RAIN_DAY_MM = 1.0
 
-    fun decide(place: String, forecasts: List<SourceForecast>, now: Long, zone: ZoneId, settings: NoteSettings, memory: NoteMemory): List<Note> {
+    /** [zone] is the place's time zone; [phoneZone] the phone's, which the set note times are in. */
+    fun decide(place: String, forecasts: List<SourceForecast>, now: Long, zone: ZoneId, settings: NoteSettings, memory: NoteMemory,
+               phoneZone: ZoneId = zone): List<Note> {
         if (forecasts.isEmpty() || settings.onCount == 0) return emptyList()
         val f = WidgetForecastBuilder.build(place, forecasts, now, zone)
         val local = Instant.ofEpochSecond(now).atZone(zone)
         val today = local.toLocalDate()
-        val minute = local.hour * 60 + local.minute
+        val minute = Instant.ofEpochSecond(now).atZone(phoneZone).let { it.hour * 60 + it.minute }
         val consensus = Consensus()
         val days by lazy { consensus.daily(forecasts, zone) }
         val flags by lazy { consensus.disagreements(days.filter { !it.date.isBefore(today) }, today) }

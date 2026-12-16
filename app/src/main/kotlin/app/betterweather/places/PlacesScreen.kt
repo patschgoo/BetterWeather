@@ -209,7 +209,7 @@ private fun OpenDays(p: PlaceRow, actions: PlacesActions) {
                 Modifier.clip(RoundedCornerShape(12.dp)).clickable { actions.onOpenDay(p.location, d.date) }.padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                Text(d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Image(painterResource(WidgetArt.icon(d.condition, false)), WidgetArt.describe(d.condition), Modifier.size(26.dp))
                 Text(Fmt.temp(d.highC), style = MaterialTheme.typography.bodyMedium)

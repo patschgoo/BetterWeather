@@ -1,5 +1,6 @@
 package app.betterweather.core.data.providers
 
+import app.betterweather.core.model.placeZone
 import app.betterweather.core.data.net.HttpClientFactory
 import app.betterweather.core.model.Condition
 import app.betterweather.core.model.Location
@@ -114,6 +115,15 @@ class OpenMeteoProviderTest {
         assertEquals(listOf(1.5, 2.0), result[0].hourly.map { it.temperatureC })
         assertEquals(Condition.RAIN, result[0].hourly[1].condition)
         assertNull(result[0].hourly[0].cloudCoverPct)
+    }
+
+    @Test fun keepsThePlacesTimeZone() = runTest {
+        val body = """{"timezone":"Europe/Lisbon","hourly":{"time":[1765843200],"temperature_2m":[14.0]}}"""
+        server.enqueue(MockResponse.Builder().code(200).body(body).build())
+        val result = provider(listOf(OpenMeteoProvider.Model("icon_seamless", "ICON"))).fetch(munich)
+        assertEquals("Europe/Lisbon", result[0].timeZone)
+        assertEquals(java.time.ZoneId.of("Europe/Lisbon"), result.placeZone())
+        assertEquals("auto", server.takeRequest().url.queryParameter("timezone"))
     }
 
     @Test fun modelWithNoDataIsLeftOut() = runTest {

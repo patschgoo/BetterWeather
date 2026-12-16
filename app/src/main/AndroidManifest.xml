@@ -129,6 +129,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_places" />
         </receiver>
+        <!-- Morning and evening notes: an alarm at the set time runs the check (see Notes.armAlarms). -->
+        <receiver
+            android:name=".notes.NotesAlarm"
+            android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

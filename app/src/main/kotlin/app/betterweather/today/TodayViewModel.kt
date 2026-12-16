@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.ZoneId
+import app.betterweather.core.model.placeZone
 import javax.inject.Inject
 
 data class TodayUiState(
@@ -63,10 +64,12 @@ class TodayViewModel @Inject constructor(
             if (_state.value.location.cacheKey != s.location.cacheKey) return@launch
             val f = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (f.isNotEmpty()) launch { widgets.update() }
+            val zone = bundle.forecasts.placeZone()
             _state.update {
                 it.copy(
                     loading = false,
-                    data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, it.zone),
+                    zone = if (f.isEmpty()) it.zone else zone,
+                    data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, zone),
                     labels = f.associate { x -> x.sourceId to x.label },
                     error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: "No forecast available" else null,
                 )

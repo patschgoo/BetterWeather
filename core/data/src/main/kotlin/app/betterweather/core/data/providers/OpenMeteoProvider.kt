@@ -50,7 +50,8 @@ class OpenMeteoProvider(
             parameter("temperature_unit", "celsius")
             parameter("precipitation_unit", "mm")
             parameter("timeformat", "unixtime")
-            parameter("timezone", "GMT")
+            // Times stay Unix seconds; "auto" only makes the answer name the place's time zone.
+            parameter("timezone", "auto")
             parameter("forecast_days", forecastDays)
         }
         val text = response.bodyAsText()
@@ -75,6 +76,7 @@ class OpenMeteoProvider(
         val times = (hourly["time"] as? JsonArray)?.map { it.jsonPrimitive.longOrNull }
             ?: throw ProviderException(id, "Open-Meteo response has no time axis")
         val fetchedAt = clock()
+        val zone = (root["timezone"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it != "GMT" && it.isNotBlank() }
 
         return models.mapNotNull { model ->
             // With one model the keys have no suffix; with several they end in "_<model>".
@@ -117,6 +119,7 @@ class OpenMeteoProvider(
                 providerId = ID,
                 fetchedAt = fetchedAt,
                 hourly = points.sortedBy { it.time },
+                timeZone = zone,
             )
         }
     }

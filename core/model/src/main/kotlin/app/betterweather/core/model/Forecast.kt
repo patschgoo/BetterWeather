@@ -38,7 +38,16 @@ data class SourceForecast(
     val fetchedAt: Long,
     /** Hourly points sorted by time. */
     val hourly: List<HourlyPoint>,
+    /** The place's time zone, e.g. "Europe/Lisbon", when the source says (Open-Meteo does). */
+    val timeZone: String? = null,
 )
+
+/**
+ * The time zone of the place these forecasts are for, so "today", day and night and clock times are the place's own,
+ * not the phone's. Falls back to [fallback] when no source names one.
+ */
+fun List<SourceForecast>.placeZone(fallback: java.time.ZoneId = java.time.ZoneId.systemDefault()): java.time.ZoneId =
+    firstNotNullOfOrNull { f -> f.timeZone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() } } ?: fallback
 
 /** The variables the app compares across sources. */
 enum class Variable {

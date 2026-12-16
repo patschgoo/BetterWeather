@@ -122,7 +122,7 @@ internal fun stepTitle(state: MapUiState, time: Long): String {
     return when {
         abs(time - state.now) < 150 -> "Now, $clock"
         z.toLocalDate() == today -> clock
-        else -> z.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + clock
+        else -> z.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) + " " + clock
     }
 }
 

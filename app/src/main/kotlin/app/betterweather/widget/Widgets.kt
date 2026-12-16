@@ -280,7 +280,7 @@ class OverviewWidget : BetterWeatherWidget() {
                 Row(GlanceModifier.fillMaxWidth()) {
                     f.days.forEach { d ->
                         Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), 11.sp, muted = true)
+                            T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), 11.sp, muted = true)
                             Image(ImageProvider(WidgetArt.icon(d.condition, false)), contentDescription = WidgetArt.describe(d.condition), modifier = GlanceModifier.size(24.dp))
                             T(deg(d.highC), 14.sp, light = true)
                             T(deg(d.lowC), 11.sp, muted = true)

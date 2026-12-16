@@ -74,7 +74,7 @@ abstract class BigClockWidget(private val forced: WidgetBackground) : BetterWeat
                     f.days.take(4).forEach { d ->
                         Column(GlanceModifier.defaultWeight().padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), 12.sp, muted = true)
+                                T(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), 12.sp, muted = true)
                                 Spacer(GlanceModifier.width(4.dp))
                                 Image(ImageProvider(WidgetArt.dot(d.agree, density)),
                                     contentDescription = if (d.agree) "Sources agree" else "Sources disagree")
