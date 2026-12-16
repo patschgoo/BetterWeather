@@ -21,7 +21,7 @@
 
 <p align="center">
   <img src="docs/store/topic-widgets.png" alt="BetterWeather's home screen widgets" width="820"><br>
-  <sub>The home screen widgets. Each one shows how many sources agree.</sub>
+  <sub>Five smart widgets: resize one and it changes design. Each shows how many sources agree.</sub>
 </p>
 
 ## Why BetterWeather
@@ -188,7 +188,7 @@ All notifications start off. Switch on only the ones you want.
 - **Rain heads-up:** about an hour before rain, when most sources agree
 - **Evening note:** only when the sources disagree about tomorrow's rain
 - **Morning note:** only on days with rain, frost, strong wind or a big disagreement
-- **Look:** System, light, soft light, dark grey, pure black for OLED screens, or navy, with your wallpaper's colours
+- **Look:** System, light, soft light, dark grey, pure black for OLED screens, or navy, with your wallpaper's colours; and the app icon (forecast lines, sun and cloud, or agreement ring)
 - **Units:** °C or °F; km/h, m/s, mph, knots or Beaufort; mm or inches; 24- or 12-hour clock. The first start follows your phone's region.
 - **Sources:** switch any of the nine off, and the consensus uses the rest
 - **Widgets:** the default background (sky, glass or transparent) and how often they refresh
@@ -210,7 +210,8 @@ BetterWeather is only available here on GitHub, not on Google Play.
 
 1. Download the newest APK (named with its version, such as `BetterWeather-1.0.0.apk`) from the [latest release](../../releases/tag/latest).
 2. Open it on your phone and allow the installation when Android asks.
-3. Long-press your home screen, tap Widgets and pick a BetterWeather widget.
+3. Long-press your home screen, tap Widgets and pick a BetterWeather widget. Drag its edges to resize it: it switches to the design made for that size.
+4. Coming from an older version? Widgets from before the smart widgets show "Can't load widget": remove them and add the new ones.
 
 <details>
 <summary><b>Building from source</b></summary>
