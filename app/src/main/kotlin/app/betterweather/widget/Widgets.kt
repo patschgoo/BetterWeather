@@ -217,35 +217,38 @@ class DayPartsWidget : BetterWeatherWidget() {
                     T(deg(f.tempNow), 28.sp, light = true)
                     Spacer(GlanceModifier.width(8.dp))
                     val each = (size.width - 74.dp - textWidth(LocalContext.current, deg(f.tempNow), 28.sp, light = true)) / f.parts.size.coerceAtLeast(1)
-                    f.parts.forEach { p -> Part(p, compact = true, each, modifier = GlanceModifier.defaultWeight()) }
+                    f.parts.forEach { p -> Part(p, compact = true, each, modifier = GlanceModifier.defaultWeight(), f = f) }
                 }
             }
             return
         }
         Frame(bg, f.sky, WidgetShape.ROUNDED) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Column(GlanceModifier.width(124.dp).fillMaxHeight()) {
+                // On a narrow 4 × 2 the left column gives up some room to the four day parts.
+                val left = (size.width * 0.4f).coerceIn(104.dp, 124.dp)
+                Column(GlanceModifier.width(left).fillMaxHeight()) {
                     PlaceName(f, 13.sp)
                     Icon(f, 52.dp)
                     T(deg(f.tempNow), 40.sp, light = true)
                     // The icon above shows the sky, so the high/low stay when the words don't fit.
                     val hl = "${deg(f.highToday)}/${deg(f.lowToday)}"
-                    FitT(listOf("${WidgetArt.describe(f.conditionNow)} · $hl", hl), 11.sp, 124.dp, muted = true, minScale = 0.85f)
+                    FitT(listOf("${WidgetArt.describe(f.conditionNow)} · $hl", hl), 11.sp, left, muted = true, minScale = 0.85f)
                     WindLabel(f, 11.sp)
                 }
                 Spacer(GlanceModifier.width(8.dp))
                 Row(GlanceModifier.defaultWeight().background(ImageProvider(app.betterweather.R.drawable.widget_panel)).padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    val each = (size.width - 160.dp) / f.parts.size.coerceAtLeast(1) - 4.dp
-                    f.parts.forEach { p -> Part(p, compact = false, each, modifier = GlanceModifier.defaultWeight()) }
+                    val each = (size.width - left - 36.dp) / f.parts.size.coerceAtLeast(1) - 4.dp
+                    f.parts.forEach { p -> Part(p, compact = false, each, modifier = GlanceModifier.defaultWeight(), f = f) }
                 }
             }
         }
     }
 
-    @Composable private fun Part(p: DayPart, compact: Boolean, width: Dp, modifier: GlanceModifier) {
+    @Composable private fun Part(p: DayPart, compact: Boolean, width: Dp, modifier: GlanceModifier, f: WidgetForecast) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            FitT(listOf(t(p.name)), if (compact) 10.sp else 11.sp, width, muted = true, minScale = 0.7f)
+            // "Mitt på dagen" may take two lines; a long single word ("Mezzogiorno") gives way to the hour it stands for.
+            FitT(listOf(t(p.name), clock(p.time, f)), if (compact) 10.sp else 11.sp, width, muted = true, minScale = 0.7f, twoLines = !compact)
             Image(ImageProvider(WidgetArt.icon(p.condition, p.night)), contentDescription = WidgetArt.describe(p.condition),
                 modifier = GlanceModifier.size(if (compact) 22.dp else 30.dp))
             T(deg(p.tempC), if (compact) 14.sp else 17.sp, light = true)

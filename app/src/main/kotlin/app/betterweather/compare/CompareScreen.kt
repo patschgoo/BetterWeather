@@ -130,8 +130,7 @@ private fun Header(state: CompareUiState, landscape: Boolean, onRefresh: () -> U
         Column(Modifier.weight(1f)) {
             Text(state.location.name, style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            app.betterweather.ui.WrapFitText(subtitle(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (landscape) SpanToggle(state, onSpan, Modifier.width(if (state.day != null) 340.dp else 260.dp).padding(end = 8.dp))
         IconButton(onClick = onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, contentDescription = t("Refresh")) }
@@ -303,7 +302,8 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                 cells.forEachIndexed { i, c ->
                     val style = if (header) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium
                     val hl = i == highlight
-                    if (header) app.betterweather.ui.FitText(c, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
+                    // "Viento km/h" puts the unit on a second line rather than being cut off.
+                    if (header) app.betterweather.ui.WrapFitText(c, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f).padding(start = 4.dp), minSize = 8.sp)
                     else Text(c, style = style, textAlign = TextAlign.End,
                         fontWeight = if (bold || hl) FontWeight.Bold else null,

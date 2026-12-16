@@ -152,7 +152,7 @@ internal fun BottomBar(tab: Tab, pick: (Tab) -> Unit) {
     NavigationBar {
         Tab.entries.forEach { t ->
             NavigationBarItem(selected = tab == t, onClick = { pick(t) }, icon = { Icon(t.icon(), null) },
-                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label), minSize = 8.sp) })
+                label = { app.betterweather.ui.FitText(app.betterweather.settings.t(t.label), minSize = 7.5.sp) })
         }
     }
 }

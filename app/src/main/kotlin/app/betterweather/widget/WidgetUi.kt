@@ -145,19 +145,23 @@ internal fun FitT(options: List<String>, size: TextUnit, width: Dp, weight: Font
                   light: Boolean = false, thin: Boolean = false, modifier: GlanceModifier = GlanceModifier, color: ColorProvider? = null,
                   minScale: Float = 0.75f, hideIfNone: Boolean = false, twoLines: Boolean = false) {
     val context = androidx.glance.LocalContext.current
-    val pick = fit(context, options.filter { it.isNotEmpty() }, size, width, weight, light, thin, minScale)
-    if (pick == null && twoLines) {
-        // Two lines, broken between words: the size at which the longest word fits.
-        val words = options.first().split(' ')
-        val longest = words.maxBy { textWidth(context, it, size, weight, light, thin).value }
-        fit(context, listOf(longest), size, width, weight, light, thin, minScale)?.let { (_, s) ->
-            T(options.first(), s, weight, muted = muted, light = light, thin = thin, maxLines = 2, modifier = modifier, color = color)
+    for (o in options.filter { it.isNotEmpty() }) {
+        fit(context, listOf(o), size, width, weight, light, thin, minScale)?.let { (text, s) ->
+            T(text, s, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
             return
         }
+        // Two lines, broken between words, at the size where the longest word fits.
+        val words = o.split(' ')
+        if (twoLines && words.size > 1) {
+            val longest = words.maxBy { textWidth(context, it, size, weight, light, thin).value }
+            fit(context, listOf(longest), size, width, weight, light, thin, minScale)?.let { (_, s) ->
+                T(o, s, weight, muted = muted, light = light, thin = thin, maxLines = 2, modifier = modifier, color = color)
+                return
+            }
+        }
     }
-    if (pick == null && hideIfNone) return
-    val (text, s) = pick ?: (options.last() to (size.value * minScale).sp)
-    T(text, s, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
+    if (hideIfNone) return
+    T(options.last(), (size.value * minScale).sp, weight, muted = muted, light = light, thin = thin, modifier = modifier, color = color)
 }
 
 /** The frame every widget shares: background, tap opens the app, padding. */
