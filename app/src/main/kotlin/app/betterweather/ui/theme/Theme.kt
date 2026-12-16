@@ -10,6 +10,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -73,14 +74,32 @@ private fun ColorScheme.black(): ColorScheme = copy(
     onBackground = Color(0xFFF1F1F1), onSurface = Color(0xFFF1F1F1),
 )
 
-/** Night navy surfaces. */
+/** Night navy surfaces, lifted so the app is not near-black. */
 private fun ColorScheme.navy(): ColorScheme = copy(
-    background = Color(0xFF0B1626), surface = Color(0xFF0B1626),
-    surfaceContainerLowest = Color(0xFF13233A), surfaceContainerLow = Color(0xFF10203A),
-    surfaceContainer = Color(0xFF10203A), surfaceContainerHigh = Color(0xFF1B2F4B),
-    onBackground = Color(0xFFE3ECFA), onSurface = Color(0xFFE3ECFA),
-    onSurfaceVariant = Color(0xFFA8B8D0), outlineVariant = Color(0xFF2D4363),
+    background = Color(0xFF1C2D45), surface = Color(0xFF1C2D45),
+    surfaceContainerLowest = Color(0xFF223450), surfaceContainerLow = Color(0xFF253956),
+    surfaceContainer = Color(0xFF283C59), surfaceContainerHigh = Color(0xFF33496A),
+    surfaceContainerHighest = Color(0xFF3D5477), surfaceVariant = Color(0xFF3D5477),
+    onBackground = Color(0xFFE8EFFB), onSurface = Color(0xFFE8EFFB),
+    onSurfaceVariant = Color(0xFFB8C6DC), outlineVariant = Color(0xFF4A6189),
 )
+
+/**
+ * Dark grey (and System at night): a medium dark grey instead of Android's near-black, with cards a
+ * step lighter. Built from the scheme's own tones, so the wallpaper's tint stays.
+ */
+internal fun ColorScheme.lifted(): ColorScheme {
+    fun up(c: Color, f: Float) = lerp(c, onSurface, f)
+    val bg = surfaceContainerHigh
+    val card = surfaceContainerHighest
+    return copy(
+        background = bg, surface = bg, surfaceDim = bg,
+        surfaceContainerLowest = surfaceContainer, surfaceContainerLow = card,
+        surfaceContainer = card, surfaceContainerHigh = up(card, .07f),
+        surfaceContainerHighest = up(card, .13f), surfaceBright = up(card, .16f),
+        surfaceVariant = up(surfaceVariant, .06f), outlineVariant = up(outlineVariant, .1f),
+    )
+}
 
 @Composable
 fun BetterWeatherTheme(choice: ThemeChoice = ThemeChoice.SYSTEM, content: @Composable () -> Unit) {
@@ -97,7 +116,7 @@ fun BetterWeatherTheme(choice: ThemeChoice = ThemeChoice.SYSTEM, content: @Compo
         ThemeChoice.SOFT_LIGHT -> base.softened()
         ThemeChoice.BLACK -> base.black()
         ThemeChoice.NAVY -> base.navy()
-        else -> base
+        else -> if (dark) base.lifted() else base
     }
     CompositionLocalProviderSourceColors(dark) {
         MaterialTheme(colorScheme = scheme, content = content)

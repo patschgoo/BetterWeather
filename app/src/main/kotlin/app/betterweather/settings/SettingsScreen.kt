@@ -290,12 +290,12 @@ private fun <T> Choice(title: String, options: List<Pair<String, T>>, current: T
 private data class Swatch(val choice: ThemeChoice, val label: String, val back: Color, val card: Color)
 
 private val SWATCHES = listOf(
-    Swatch(ThemeChoice.SYSTEM, "System", Color(0xFFF4FBF9), Color(0xFF121418)),
+    Swatch(ThemeChoice.SYSTEM, "System", Color(0xFFF4FBF9), Color(0xFF2A282E)),
     Swatch(ThemeChoice.LIGHT, "Light", Color(0xFFF4FBF9), Color(0xFFE3EAE8)),
     Swatch(ThemeChoice.SOFT_LIGHT, "Soft light", Color(0xFFECEBE6), Color(0xFFDCDBD5)),
-    Swatch(ThemeChoice.DARK_GREY, "Dark grey", Color(0xFF121418), Color(0xFF252B2A)),
+    Swatch(ThemeChoice.DARK_GREY, "Dark grey", Color(0xFF2A282E), Color(0xFF37353C)),
     Swatch(ThemeChoice.BLACK, "Black", Color(0xFF000000), Color(0xFF1E1E1E)),
-    Swatch(ThemeChoice.NAVY, "Navy", Color(0xFF0B1626), Color(0xFF1B2F4B)),
+    Swatch(ThemeChoice.NAVY, "Navy", Color(0xFF1C2D45), Color(0xFF33496A)),
 )
 
 @Composable

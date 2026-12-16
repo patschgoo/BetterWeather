@@ -34,8 +34,11 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
-/** OpenFreeMap: OpenStreetMap data, no API key, no tracking (https://openfreemap.org). */
-private fun styleUrl(dark: Boolean) = "https://tiles.openfreemap.org/styles/" + if (dark) "dark" else "positron"
+/**
+ * OpenFreeMap: OpenStreetMap data, no API key, no tracking (https://openfreemap.org).
+ * In dark mode the blue-grey "fiord" style, so land, roads and lakes stay visible (not near-black "dark").
+ */
+private fun styleUrl(dark: Boolean) = "https://tiles.openfreemap.org/styles/" + if (dark) "fiord" else "positron"
 
 private const val IMAGE = "bw-image"
 private const val MARKS = "bw-marks"
