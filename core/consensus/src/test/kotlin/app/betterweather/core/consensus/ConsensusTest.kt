@@ -35,6 +35,21 @@ class ConsensusTest {
         assertEquals(2, hours[30][Variable.TEMPERATURE]!!.count)
     }
 
+    @Test fun localModelCountsDoubleUntilItsHorizon() {
+        val a = source("a") { pt(it, temp = 1.0) }
+        val b = source("b") { pt(it, temp = 2.0) }
+        // A local model, detailed for the first 24 hours only.
+        val local = source("local") { pt(it, temp = 8.0) }.copy(localUntil = wed + 24 * 3600L)
+        val hours = consensus.hourly(listOf(a, b, local))
+        assertEquals(5.0, hours[0][Variable.TEMPERATURE]!!.median, 1e-9)
+        assertEquals(3, hours[0][Variable.TEMPERATURE]!!.count)
+        assertEquals(2.0, hours[30][Variable.TEMPERATURE]!!.median, 1e-9)
+
+        val day = consensus.daily(listOf(a, b, local), zone).first()
+        assertEquals(5.0, day.high!!.median, 1e-9)
+        assertEquals(2.0, consensus.daily(listOf(a, b, local), zone)[1].high!!.median, 1e-9)
+    }
+
     @Test fun hourlyRespectsWindow() {
         val a = source("a") { pt(it, temp = 1.0) }
         val hours = consensus.hourly(listOf(a), from = wed + 3600 * 10, until = wed + 3600 * 20)

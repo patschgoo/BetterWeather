@@ -352,4 +352,6 @@ internal val KO_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather 업데이트됨",
     "Now on version %s" to "현재 버전 %s",
     "The install didn't finish. Try again." to "설치가 완료되지 않았습니다. 다시 시도하세요.",
+    "Only in %s" to "%s 전용",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "지역 모델(자국에서만 사용): NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

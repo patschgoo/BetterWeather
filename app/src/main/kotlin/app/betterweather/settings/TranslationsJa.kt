@@ -352,4 +352,6 @@ internal val JA_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather を更新しました",
     "Now on version %s" to "現在のバージョン %s",
     "The install didn't finish. Try again." to "インストールが完了しませんでした。もう一度お試しください。",
+    "Only in %s" to "%sのみ",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "地域モデル（自国でのみ使用）: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA。",
 )

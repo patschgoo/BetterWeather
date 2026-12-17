@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
 /** The Settings tab and the pages it opens. */
 enum class SettingsPage { MAIN, NOTIFICATIONS, SOURCES, ABOUT }
 
-/** The 9 sources, in chart order, with the names shown on the Sources page. */
+/** Every source, in chart order, with the names shown on the Sources page. The regional ones only show up at home. */
 internal val SOURCES = listOf(
     "open-meteo:ecmwf_ifs025" to "ECMWF",
     "open-meteo:gfs_seamless" to "GFS (NOAA)",
@@ -90,7 +90,29 @@ internal val SOURCES = listOf(
     "open-meteo:jma_seamless" to "JMA (Japan)",
     "met-norway" to "MET Norway",
     "bright-sky" to "DWD via Bright Sky",
+    "open-meteo:ncep_nbm_conus" to "NBM (NOAA)",
+    "open-meteo:knmi_harmonie_arome_europe" to "Harmonie (KNMI)",
+    "open-meteo:dmi_harmonie_arome_europe" to "Harmonie (DMI)",
+    "open-meteo:meteoswiss_icon_seamless" to "ICON-CH (MeteoSwiss)",
+    "open-meteo:italia_meteo_arpae_icon_2i" to "ICON-2I (ItaliaMeteo)",
+    "open-meteo:chmi_aladin_central_europe_2km" to "ALADIN (CHMI)",
+    "open-meteo:cma_grapes_global" to "GRAPES (CMA)",
 )
+
+/** Countries (ISO codes) where a regional source is used, for the "Only in …" line on the Sources page. */
+internal val SOURCE_HOMES = mapOf(
+    "open-meteo:ncep_nbm_conus" to listOf("US"),
+    "open-meteo:knmi_harmonie_arome_europe" to listOf("NL", "BE", "LU"),
+    "open-meteo:dmi_harmonie_arome_europe" to listOf("DK", "IS", "FO"),
+    "open-meteo:meteoswiss_icon_seamless" to listOf("CH", "LI"),
+    "open-meteo:italia_meteo_arpae_icon_2i" to listOf("IT"),
+    "open-meteo:chmi_aladin_central_europe_2km" to listOf("CZ"),
+    "open-meteo:cma_grapes_global" to listOf("CN"),
+)
+
+/** "Netherlands, Belgium, Luxembourg" in the app's language. */
+internal fun countryNames(codes: List<String>): String =
+    codes.joinToString(", ") { java.util.Locale("", it).getDisplayCountry(Fmt.locale) }
 
 @Composable
 fun SettingsRoute() {
@@ -508,6 +530,10 @@ private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> S
                     Text(name, style = MaterialTheme.typography.bodyLarge)
                     if (id == "bright-sky") Text(t("Where a DWD weather station is nearby"), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SOURCE_HOMES[id]?.let { homes ->
+                        Text(t("Only in %s", countryNames(homes)), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Switch(checked = on, enabled = !on || onCount > 1, modifier = Modifier.semantics { contentDescription = name },
                     onCheckedChange = { v -> onChange { s -> s.copy(sourcesOff = if (v) s.sourcesOff - id else s.sourcesOff + id) } })
@@ -527,6 +553,7 @@ private fun AboutPage(version: String, onOpenLink: (String) -> Unit) {
     Group("Data sources and licences") {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("Open-Meteo: weather data by Open-Meteo.com, licensed under CC BY 4.0. Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA."), style = MaterialTheme.typography.bodySmall)
+            Text(t("Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA."), style = MaterialTheme.typography.bodySmall)
             Text(t("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0."), style = MaterialTheme.typography.bodySmall)
             Text(t("Bright Sky: data and rain radar from Deutscher Wetterdienst (DWD) via brightsky.dev."), style = MaterialTheme.typography.bodySmall)
             Text(t("Maps: OpenFreeMap, © OpenStreetMap contributors. Place search: Open-Meteo geocoding (GeoNames)."), style = MaterialTheme.typography.bodySmall)

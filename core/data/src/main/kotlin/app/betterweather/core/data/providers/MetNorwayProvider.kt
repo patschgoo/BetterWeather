@@ -4,6 +4,7 @@ import app.betterweather.core.data.net.HttpClientFactory
 import app.betterweather.core.model.Condition
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
+import app.betterweather.core.model.Region
 import app.betterweather.core.model.SourceForecast
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -39,7 +40,17 @@ class MetNorwayProvider(
     private data class Remembered(val forecasts: List<SourceForecast>, val lastModified: String?, val expiresAt: Long?)
     private val remembered = ConcurrentHashMap<String, Remembered>()
 
+    /**
+     * In the Nordic countries MET's answer is its own MET Nordic forecast (about 1 km, corrected with weather stations)
+     * for the first days, so there it counts as a local model.
+     */
     override suspend fun fetch(location: Location): List<SourceForecast> {
+        val forecasts = fetchForecast(location)
+        if (!Region.NORDIC.contains(location)) return forecasts
+        return forecasts.map { it.copy(localUntil = it.fetchedAt + NORDIC_HOURS * 3600L) }
+    }
+
+    private suspend fun fetchForecast(location: Location): List<SourceForecast> {
         val key = location.cacheKey
         val previous = remembered[key]
         val now = clock()
@@ -139,6 +150,9 @@ class MetNorwayProvider(
 
     companion object {
         const val ID = "met-norway"
+
+        /** MET Nordic's detailed hours, about the first two days. */
+        private const val NORDIC_HOURS = 48
 
         private fun parseHttpDate(value: String): Long? =
             runCatching { ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond() }.getOrNull()

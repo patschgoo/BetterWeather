@@ -352,4 +352,6 @@ internal val FI_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather päivitetty",
     "Now on version %s" to "Nyt versio %s",
     "The install didn't finish. Try again." to "Asennus ei valmistunut. Yritä uudelleen.",
+    "Only in %s" to "Vain: %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Alueelliset mallit, käytössä vain omassa maassaan: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

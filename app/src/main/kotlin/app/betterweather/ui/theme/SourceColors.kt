@@ -22,6 +22,14 @@ object SourceColors {
         "open-meteo:jma_seamless" to Pair(Color(0xFF8A6A3C), Color(0xFFC9A36E), "JMA"),
         "met-norway" to Pair(Color(0xFF7A5AF5), Color(0xFFA993FF), "MET Norway"),
         "bright-sky" to Pair(Color(0xFFD0363F), Color(0xFFFF6B72), "DWD"),
+        // Regional models: at most one of them shows at any place, so they only need to differ from the ones above.
+        "open-meteo:ncep_nbm_conus" to Pair(Color(0xFF00897B), Color(0xFF4DD0C1), "NBM"),
+        "open-meteo:knmi_harmonie_arome_europe" to Pair(Color(0xFF827717), Color(0xFFD4E157), "KNMI"),
+        "open-meteo:dmi_harmonie_arome_europe" to Pair(Color(0xFF3949AB), Color(0xFF8C9EFF), "DMI"),
+        "open-meteo:meteoswiss_icon_seamless" to Pair(Color(0xFFD81B60), Color(0xFFFF80AB), "ICON-CH"),
+        "open-meteo:italia_meteo_arpae_icon_2i" to Pair(Color(0xFF558B2F), Color(0xFFAED581), "ICON-2I"),
+        "open-meteo:chmi_aladin_central_europe_2km" to Pair(Color(0xFF546E7A), Color(0xFFB0BEC5), "ALADIN"),
+        "open-meteo:cma_grapes_global" to Pair(Color(0xFFAD1457), Color(0xFFF48FB1), "CMA"),
     )
     private val fallback = listOf(Color(0xFF5C6BC0), Color(0xFF8D6E63), Color(0xFF26A69A), Color(0xFF78909C))
 

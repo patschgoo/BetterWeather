@@ -3,7 +3,7 @@ package app.betterweather.today
 import app.betterweather.core.consensus.Consensus
 import app.betterweather.core.consensus.ConsensusDay
 import app.betterweather.core.consensus.Disagreement
-import app.betterweather.core.consensus.Stats
+import app.betterweather.core.consensus.HourPoints
 import app.betterweather.core.model.Condition
 import app.betterweather.core.model.SourceForecast
 import app.betterweather.widget.WidgetForecast
@@ -37,15 +37,14 @@ object TodayBuilder {
         val consensus = Consensus()
         val summary = WidgetForecastBuilder.build(place, forecasts, now, zone, consensus = consensus, where = where)
         val hourStart = now - Math.floorMod(now, 3600L)
-        val byTime = forecasts.map { f -> f.hourly.associateBy { it.time } }
-        fun at(t: Long) = byTime.mapNotNull { it[t] }
+        val at = HourPoints.index(forecasts)
 
         val tiles = (0 until hours).map { i ->
             val t = hourStart + i * 3600L
             val pts = at(t)
-            val wet = (Stats.of(pts.mapNotNull { it.precipitationMm })?.median ?: 0.0) >= 0.1
-            HourTile(t, Stats.of(pts.mapNotNull { it.temperatureC })?.median, WidgetForecastBuilder.conditionAt(pts, wet),
-                WidgetForecastBuilder.isNight(t, zone, where), Stats.of(pts.mapNotNull { it.precipitationProbabilityPct })?.median)
+            val wet = (pts.stat { it.precipitationMm }?.median ?: 0.0) >= 0.1
+            HourTile(t, pts.stat { it.temperatureC }?.median, WidgetForecastBuilder.conditionAt(pts, wet),
+                WidgetForecastBuilder.isNight(t, zone, where), pts.stat { it.precipitationProbabilityPct }?.median)
         }.filter { it.tempC != null }
 
         val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()

@@ -30,6 +30,8 @@ data class DailySummary(
     val tempHours: Int = hours,
     /** Hours with a rain amount. */
     val rainHours: Int = hours,
+    /** How much this source counts in the day's medians: more for a local model (see SourceForecast.weightAt). */
+    val weight: Double = 1.0,
 )
 
 /** The consensus of all sources for one local day. */
@@ -80,14 +82,16 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
      * Hours are aligned on exact timestamps (all sources use whole UTC hours).
      */
     fun hourly(forecasts: List<SourceForecast>, from: Long? = null, until: Long? = null): List<ConsensusHour> {
-        val byTime = sortedMapOf<Long, MutableList<app.betterweather.core.model.HourlyPoint>>()
+        val times = sortedSetOf<Long>()
         for (f in forecasts) for (p in f.hourly) {
             if (from != null && p.time < from) continue
             if (until != null && p.time >= until) continue
-            byTime.getOrPut(p.time) { mutableListOf() }.add(p)
+            times += p.time
         }
-        return byTime.map { (time, points) ->
-            val stats = hourlyVariables.mapNotNull { v -> Stats.of(points.mapNotNull(v::of), config)?.let { v to it } }.toMap()
+        val at = HourPoints.index(forecasts)
+        return times.map { time ->
+            val points = at(time)
+            val stats = hourlyVariables.mapNotNull { v -> points.stat(config, v::of)?.let { v to it } }.toMap()
             ConsensusHour(time, stats)
         }
     }
@@ -128,6 +132,7 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
                         hours = pts.size,
                         tempHours = temps.size,
                         rainHours = rain.size,
+                        weight = f.weightAt(pts[pts.size / 2].time),
                     )
                 }
         }
@@ -138,14 +143,19 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
             val s = comparable(all)
             ConsensusDay(
                 date = date,
-                high = Stats.of(s.mapNotNull { it.highC }, config),
-                low = Stats.of(s.mapNotNull { it.lowC }, config),
-                rain = Stats.of(s.mapNotNull { it.rainMm }, config),
-                rainChance = Stats.of(s.mapNotNull { it.maxRainChancePct }, config),
-                maxWind = Stats.of(s.mapNotNull { it.maxWindMs }, config),
+                high = weighted(s, DailySummary::highC),
+                low = weighted(s, DailySummary::lowC),
+                rain = weighted(s, DailySummary::rainMm),
+                rainChance = weighted(s, DailySummary::maxRainChancePct),
+                maxWind = weighted(s, DailySummary::maxWindMs),
                 sources = s.sortedBy { it.label },
             )
         }
+
+    private fun weighted(day: List<DailySummary>, pick: (DailySummary) -> Double?): Stat? {
+        val with = day.mapNotNull { d -> pick(d)?.let { it to d.weight } }
+        return Stats.of(with.map { it.first }, config, with.map { it.second })
+    }
 
     /**
      * Days where sources clearly disagree, as plain-language flags.

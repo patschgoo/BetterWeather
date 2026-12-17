@@ -4,6 +4,7 @@ import app.betterweather.core.data.net.HttpClientFactory
 import app.betterweather.core.model.Condition
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
+import app.betterweather.core.model.Region
 import app.betterweather.core.model.SourceForecast
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -29,18 +30,35 @@ import kotlinx.serialization.json.longOrNull
 class OpenMeteoProvider(
     private val client: HttpClient,
     private val baseUrl: String = "https://api.open-meteo.com",
-    private val models: List<Model> = DEFAULT_MODELS,
+    private val models: List<Model> = DEFAULT_MODELS + REGIONAL_MODELS,
     private val forecastDays: Int = 10,
     private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
 ) : WeatherProvider {
 
-    data class Model(val apiName: String, val label: String)
+    /**
+     * One Open-Meteo model. [home] is where it is a local high-detail forecast (a national service's own model in its
+     * own country); there its first [localHours] hours count more in the median (null: every hour). With [onlyHome]
+     * the model is only asked for inside [home]: a regional model that has no data elsewhere, or a national model
+     * that adds little outside its own country.
+     */
+    data class Model(
+        val apiName: String,
+        val label: String,
+        val home: Region? = null,
+        val localHours: Int? = null,
+        val onlyHome: Boolean = false,
+        val local: Boolean = home != null,
+    )
+
+    /** The models asked for at [location]: the global ones and the regional ones whose home it is in. */
+    fun modelsFor(location: Location): List<Model> = models.filter { !it.onlyHome || it.home?.contains(location) == true }
 
     override val id = ID
     override val label = "Open-Meteo"
     override val attribution = "Weather data by Open-Meteo.com, licensed under CC BY 4.0"
 
     override suspend fun fetch(location: Location): List<SourceForecast> {
+        val models = modelsFor(location)
         val response = client.get("$baseUrl/v1/forecast") {
             parameter("latitude", location.latitude)
             parameter("longitude", location.longitude)
@@ -61,11 +79,14 @@ class OpenMeteoProvider(
             }.getOrNull()
             throw ProviderException(id, reason ?: "Open-Meteo returned HTTP ${response.status.value}")
         }
-        return parse(text)
+        return parse(text, models, location)
     }
 
-    /** Turns an Open-Meteo JSON response into one [SourceForecast] per model. Visible for tests. */
-    fun parse(body: String): List<SourceForecast> {
+    /**
+     * Turns an Open-Meteo JSON response into one [SourceForecast] per model. [location], when given, marks the
+     * models that are local there. Visible for tests.
+     */
+    fun parse(body: String, models: List<Model> = this.models, location: Location? = null): List<SourceForecast> {
         val root = try {
             HttpClientFactory.json.parseToJsonElement(body).jsonObject
         } catch (e: Exception) {
@@ -112,6 +133,7 @@ class OpenMeteoProvider(
                 // Models end at different horizons; drop hours with no data at all.
                 p.takeIf { it.temperatureC != null || it.precipitationMm != null || it.windSpeedMs != null }
             }
+            val local = location != null && model.local && model.home?.contains(location) == true
             if (points.isEmpty()) null
             else SourceForecast(
                 sourceId = "$ID:${model.apiName}",
@@ -120,6 +142,7 @@ class OpenMeteoProvider(
                 fetchedAt = fetchedAt,
                 hourly = points.sortedBy { it.time },
                 timeZone = zone,
+                localUntil = if (!local) null else model.localHours?.let { fetchedAt + it * 3600L } ?: Long.MAX_VALUE,
             )
         }
     }
@@ -138,14 +161,38 @@ class OpenMeteoProvider(
             "weather_code",
         )
 
+        /**
+         * How long the "seamless" models stay high-detail at home: GFS blends in HRRR over the US, ICON has ICON-D2
+         * over Germany, Météo-France AROME, UK Met Office UKV, GEM HRDPS over Canada, JMA MSM over Japan. Those
+         * nests run about two days ahead; after that it is the same model's global run.
+         */
+        private const val NEST_HOURS = 48
+
+        /** The global models, asked for everywhere (and the only ones the map grid uses). */
         val DEFAULT_MODELS = listOf(
             Model("ecmwf_ifs025", "ECMWF"),
-            Model("gfs_seamless", "GFS"),
-            Model("icon_seamless", "ICON"),
-            Model("meteofrance_seamless", "Météo-France"),
-            Model("ukmo_seamless", "UK Met Office"),
-            Model("gem_seamless", "GEM"),
-            Model("jma_seamless", "JMA"),
+            Model("gfs_seamless", "GFS", Region.US, NEST_HOURS),
+            Model("icon_seamless", "ICON", Region.GERMANY, NEST_HOURS),
+            Model("meteofrance_seamless", "Météo-France", Region.FRANCE, NEST_HOURS),
+            Model("ukmo_seamless", "UK Met Office", Region.UK_IRELAND, NEST_HOURS),
+            Model("gem_seamless", "GEM", Region.CANADA, NEST_HOURS),
+            Model("jma_seamless", "JMA", Region.JAPAN, NEST_HOURS),
+        )
+
+        /**
+         * National models that only cover their own region, each asked for only at home. Checked against the API on
+         * 2026-12-17: KMA (Korea), BOM ACCESS (Australia) and GeoSphere AROME (Austria) are listed by Open-Meteo but
+         * returned no data, so they are not here yet.
+         */
+        val REGIONAL_MODELS = listOf(
+            Model("ncep_nbm_conus", "NBM (NOAA)", Region.US, onlyHome = true),
+            Model("knmi_harmonie_arome_europe", "KNMI Harmonie", Region.BENELUX, onlyHome = true),
+            Model("dmi_harmonie_arome_europe", "DMI Harmonie", Region.DENMARK_ICELAND, onlyHome = true),
+            Model("meteoswiss_icon_seamless", "MeteoSwiss ICON-CH", Region.SWITZERLAND, onlyHome = true),
+            Model("italia_meteo_arpae_icon_2i", "ItaliaMeteo ICON-2I", Region.ITALY, onlyHome = true),
+            Model("chmi_aladin_central_europe_2km", "CHMI ALADIN", Region.CZECHIA, onlyHome = true),
+            // A global model, no more detailed than ECMWF: China's own view, but it does not count double.
+            Model("cma_grapes_global", "CMA GRAPES", Region.CHINA, onlyHome = true, local = false),
         )
     }
 }

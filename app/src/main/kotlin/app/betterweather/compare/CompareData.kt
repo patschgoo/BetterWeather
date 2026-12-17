@@ -8,8 +8,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** One source's values along a chart's x axis; null where the source has no value. */
-data class Series(val sourceId: String, val values: List<Double?>)
+/**
+ * One source's values along a chart's x axis; null where the source has no value. [weights] (same length, when
+ * given) say how much each value counts in the median: more where the source is a local model.
+ */
+data class Series(val sourceId: String, val values: List<Double?>, val weights: List<Double>? = null)
 
 /** What one chart draws: the x positions (epoch seconds) and one series per source. */
 data class ChartData(val times: List<Long>, val series: List<Series>) {
@@ -17,7 +20,10 @@ data class ChartData(val times: List<Long>, val series: List<Series>) {
 
     /** Median and band of every source that has a value, per x position; null where none has. */
     val consensus: List<Stat?> by lazy {
-        times.indices.map { i -> Stats.of(series.mapNotNull { it.values.getOrNull(i) }) }
+        times.indices.map { i ->
+            val with = series.mapNotNull { s -> s.values.getOrNull(i)?.let { it to (s.weights?.getOrNull(i) ?: 1.0) } }
+            Stats.of(with.map { it.first }, weights = with.map { it.second })
+        }
     }
 
     /** How many sources have at least one value in this chart. */
@@ -49,7 +55,7 @@ object CompareBuilder {
         val lookup = sorted.associate { f -> f.sourceId to f.hourly.associateBy { it.time } }
         fun chart(pick: (HourlyPoint) -> Double?) = ChartData(
             times,
-            sorted.map { f -> Series(f.sourceId, times.map { t -> lookup.getValue(f.sourceId)[t]?.let(pick) }) },
+            sorted.map { f -> Series(f.sourceId, times.map { t -> lookup.getValue(f.sourceId)[t]?.let(pick) }, times.map(f::weightAt)) },
         )
         return CompareData(
             sources = sorted.map { SourceLine(it.sourceId, it.label) },
@@ -83,7 +89,8 @@ object CompareBuilder {
         }
         fun chart(agg: (List<HourlyPoint>) -> Double?) = ChartData(
             times,
-            sorted.map { f -> Series(f.sourceId, dates.map { d -> byDay.getValue(f.sourceId)[d]?.let(agg) }) },
+            sorted.map { f -> Series(f.sourceId, dates.map { d -> byDay.getValue(f.sourceId)[d]?.let(agg) },
+                times.map { t -> f.weightAt(t + 12 * 3600) }) },
         )
         return CompareData(
             sources = sorted.map { SourceLine(it.sourceId, it.label) },

@@ -352,4 +352,6 @@ internal val CS_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather aktualizován",
     "Now on version %s" to "Nyní verze %s",
     "The install didn't finish. Try again." to "Instalace se nedokončila. Zkuste to znovu.",
+    "Only in %s" to "Jen: %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Regionální modely, používané jen ve své zemi: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

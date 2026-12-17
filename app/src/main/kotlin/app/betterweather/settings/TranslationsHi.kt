@@ -352,4 +352,6 @@ internal val HI_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather अपडेट हुआ",
     "Now on version %s" to "अब संस्करण %s",
     "The install didn't finish. Try again." to "इंस्टॉल पूरा नहीं हुआ। फिर से कोशिश करें।",
+    "Only in %s" to "केवल %s में",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "क्षेत्रीय मॉडल, केवल अपने देश में: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )
