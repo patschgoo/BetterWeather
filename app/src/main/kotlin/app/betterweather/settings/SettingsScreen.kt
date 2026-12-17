@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -139,7 +140,10 @@ fun SettingsRoute() {
             SourcesAccuracy(home.name, service.accuracy(home))
         }.getOrNull()
     }
-    SettingsScreen(values, page, onPage = { page = it }, version = remember { versionName(context) }, accuracy = accuracy, onChange = { change ->
+    // Today's light at your place, for the previews in the "Sun on Today" choice.
+    val sunPreview = remember { runCatching { app.betterweather.places.Places.home(context) }.getOrNull()
+        ?.let { app.betterweather.today.SunDay.of(it.latitude, it.longitude, java.time.ZoneId.systemDefault()) } }
+    SettingsScreen(values, page, onPage = { page = it }, version = remember { versionName(context) }, accuracy = accuracy, sunPreview = sunPreview, onChange = { change ->
         val before = AppSettings.current
         AppSettings.update(context, change)
         val after = AppSettings.current
@@ -177,9 +181,11 @@ fun SettingsScreen(
     onCheckUpdate: () -> Unit = {},
     onUpdate: (app.betterweather.update.Release) -> Unit = {},
     accuracy: SourcesAccuracy? = null,
+    /** The light shown in the sun style previews; Munich today when the place isn't known. */
+    sunPreview: app.betterweather.today.SunDay? = null,
 ) {
     when (page) {
-        SettingsPage.MAIN -> MainPage(values, onPage, onChange, version) {
+        SettingsPage.MAIN -> MainPage(values, onPage, onChange, version, sunPreview) {
             app.betterweather.update.AppUpdatesRows(update, lastCheck, values.updateCheck, onCheckUpdate, onUpdate) { on -> onChange { it.copy(updateCheck = on) } }
         }
         SettingsPage.NOTIFICATIONS -> SubPage("Notifications", { onPage(SettingsPage.MAIN) }) { NotificationsPage(values, onChange) }
@@ -247,7 +253,7 @@ private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -
 
 @Composable
 private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onChange: ((SettingsValues) -> SettingsValues) -> Unit, version: String,
-    updates: @Composable () -> Unit = {}) {
+    sunPreview: app.betterweather.today.SunDay? = null, updates: @Composable () -> Unit = {}) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Title("Settings")
@@ -259,6 +265,7 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
                     Row2("Language", onClick = { dialog = "language" }) {
                         Value(if (values.language == "en") Lang.EN.label else t("Phone language (%s)", I18n.phone().label))
                     }
+                    Row2("Sun on Today", values.sunStyle.label, onClick = { dialog = "sun" }) { Chevron() }
                 }
             }
             item { Group("Widgets") { WidgetDefaults(values, onChange) } }
@@ -304,8 +311,53 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
             { dialog = null }) { u -> onChange { it.copy(rain = u) } }
         "language" -> Choice("Language", listOf(t("Phone language (%s)", I18n.phone().label) to "phone", Lang.EN.label to "en"), values.language,
             { dialog = null }) { l -> onChange { it.copy(language = l) } }
+        "sun" -> SunStyleChoice(values.sunStyle, sunPreview ?: app.betterweather.today.SunDay.of(48.1372, 11.5761, java.time.ZoneId.of("Europe/Berlin")),
+            { dialog = null }) { st -> onChange { it.copy(sunStyle = st) } }
         "time" -> Choice("Time", listOf("24-hour (14:30)" to true, "12-hour (2:30 PM)" to false), values.clock24,
             { dialog = null }) { u -> onChange { it.copy(clock24 = u) } }
+    }
+}
+
+/** The four sun styles, each with a real preview of how it looks on Today (closed). */
+@Composable
+private fun SunStyleChoice(current: SunStyle, day: app.betterweather.today.SunDay, onDismiss: () -> Unit, onPick: (SunStyle) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+        title = { Text(t("Sun on Today")) },
+        text = { SunStyleList(current, day, Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { onPick(it); onDismiss() } },
+    )
+}
+
+/** The dialog's list: each style with its name and a preview. */
+@Composable
+internal fun SunStyleList(current: SunStyle, day: app.betterweather.today.SunDay, modifier: Modifier = Modifier, onPick: (SunStyle) -> Unit) {
+    val now = System.currentTimeMillis() / 1000
+    Column(modifier) {
+        SunStyle.entries.forEach { st ->
+            Row(Modifier.fillMaxWidth().selectable(selected = st == current, role = Role.RadioButton) { onPick(st) }
+                .padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+                RadioButton(selected = st == current, onClick = null)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    app.betterweather.ui.WrapFitText(t(st.label) + if (st == SunStyle.LINE) " · " + t("Default") else "",
+                        style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+                    Spacer(Modifier.height(6.dp))
+                    // Not tappable itself: a tap anywhere on the row picks the style.
+                    Box(Modifier.fillMaxWidth()) {
+                        if (st == SunStyle.LINE) {
+                            val ink = if (LocalDarkTheme.current) Color.White else MaterialTheme.colorScheme.onSurface
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF4F8FD8), Color(0xFF2C5E9E)).map { it.copy(alpha = 0.45f) }))
+                                .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                app.betterweather.today.SunLine(day.light, day.zone, false, ink, ink.copy(alpha = 0.72f), {})
+                            }
+                        } else app.betterweather.today.SunCard(st, day, now, false, {})
+                        Box(Modifier.matchParentSize().selectable(selected = st == current, role = Role.RadioButton) { onPick(st) })
+                    }
+                }
+            }
+        }
     }
 }
 

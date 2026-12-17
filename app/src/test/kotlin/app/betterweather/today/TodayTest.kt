@@ -9,6 +9,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.betterweather.core.model.Location
@@ -46,12 +48,40 @@ class TodayTest {
         assertEquals(data.flags.map { it.date }.toSet(), data.days.filter { !it.agree }.map { it.date }.toSet())
     }
 
-    private fun render(name: String, theme: ThemeChoice, actions: TodayActions = TodayActions()) {
+    /** Wednesday noon at Munich's coordinates: sunset and sunrise within the hours, and the day's light. */
+    private val sunNow = WidgetSample.start + 18 * 3600L
+    private val withSun = TodayBuilder.build("Munich", WidgetSample.forecasts(), sunNow, WidgetSample.zone, where = munich)
+
+    @Test fun lightTimesForThePlace() {
+        val l = withSun.light!!
+        assertTrue(l.firstLight!! < l.light!! && l.light!! < l.sunrise!! && l.sunrise!! < l.sunset!!)
+        assertTrue(l.sunset!! < l.dark!! && l.dark!! < l.fullyDark!!)
+        assertEquals(listOf(false, true), withSun.sunEvents.map { it.sunrise })
+        assertEquals(24 * 3600L, withSun.dayLength)
+    }
+
+    @Test fun tappingTheSunLineOpensIt() {
+        var taps = 0
+        render("today-sun-line", ThemeChoice.NAVY, TodayActions(onSunToggle = { taps++ }), withSun, SunView(app.betterweather.settings.SunStyle.LINE))
+        // The sky card comes before the hours (whose sunset marker shows the same time).
+        rule.onAllNodesWithText(app.betterweather.settings.Fmt.time(withSun.light!!.sunset!!, WidgetSample.zone), useUnmergedTree = true).onFirst().performClick()
+        assertEquals(1, taps)
+    }
+
+    @Test fun sunStyles() {
+        // One picture per style, open, on the navy theme (as on the person's phone).
+        render("today-sun-line-open", ThemeChoice.NAVY, data = withSun, sun = SunView(app.betterweather.settings.SunStyle.LINE, true))
+    }
+    @Test fun sunBar() = render("today-sun-bar-open", ThemeChoice.NAVY, data = withSun, sun = SunView(app.betterweather.settings.SunStyle.BAR, true))
+    @Test fun sunArc() = render("today-sun-arc", ThemeChoice.NAVY, data = withSun, sun = SunView(app.betterweather.settings.SunStyle.ARC, false))
+    @Test fun sunCards() = render("today-sun-cards-open", ThemeChoice.NAVY, data = withSun, sun = SunView(app.betterweather.settings.SunStyle.TILES, true))
+
+    private fun render(name: String, theme: ThemeChoice, actions: TodayActions = TodayActions(), data: TodayData = this.data, sun: SunView = SunView()) {
         rule.setContent {
             BetterWeatherTheme(theme) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Box(Modifier.size(390.dp, 844.dp)) { TodayScreen(TodayUiState(munich, loading = false, data = data,
-                        labels = WidgetSample.forecasts().associate { it.sourceId to it.label }, zone = WidgetSample.zone), actions) }
+                        labels = WidgetSample.forecasts().associate { it.sourceId to it.label }, zone = WidgetSample.zone), actions, sun, sunNow) }
                 }
             }
         }

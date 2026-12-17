@@ -34,22 +34,69 @@ object Sun {
     data class Event(val time: Long, val sunrise: Boolean)
 
     /** Sunrises and sunsets in [from, until), to the minute. Empty in polar day or night. */
-    fun events(from: Long, until: Long, latitude: Double, longitude: Double): List<Event> {
-        val out = mutableListOf<Event>()
+    fun events(from: Long, until: Long, latitude: Double, longitude: Double): List<Event> =
+        crossings(from, until, latitude, longitude, HORIZON_DEG).map { Event(it.first, it.second) }
+
+    /** Times in [from, until) when the sun passes [degrees] (true: rising), to about half a minute. */
+    fun crossings(from: Long, until: Long, latitude: Double, longitude: Double, degrees: Double): List<Pair<Long, Boolean>> {
+        val out = mutableListOf<Pair<Long, Boolean>>()
         val step = 600L
+        val above = { t: Long -> elevation(t, latitude, longitude) >= degrees }
         var t = from
-        var up = !isNight(t, latitude, longitude)
+        var up = above(t)
         while (t < until) {
             val next = minOf(t + step, until)
-            val nextUp = !isNight(next, latitude, longitude)
+            val nextUp = above(next)
             if (nextUp != up) {
                 var lo = t; var hi = next
-                while (hi - lo > 30) { val mid = (lo + hi) / 2; if (!isNight(mid, latitude, longitude) == up) lo = mid else hi = mid }
-                out += Event(hi, sunrise = nextUp)
+                while (hi - lo > 30) { val mid = (lo + hi) / 2; if (above(mid) == up) lo = mid else hi = mid }
+                out += hi to nextUp
                 up = nextUp
             }
             t = next
         }
         return out
+    }
+
+    /** Where civil, nautical and astronomical twilight end: the sun this far below the horizon. */
+    const val CIVIL_DEG = -6.0
+    const val NAUTICAL_DEG = -12.0
+    const val ASTRONOMICAL_DEG = -18.0
+
+    /**
+     * One day's light, as epoch seconds (null when it doesn't happen that day, as in polar summer or winter):
+     * first light (astronomical dawn), light (civil dawn), sunrise, sunset, dark (end of civil dusk) and fully dark
+     * (end of astronomical dusk), plus nautical dawn and dusk for completeness. [daylightSeconds] is sunrise to sunset,
+     * or the whole day when the sun never sets.
+     */
+    data class Light(
+        val firstLight: Long?, val nauticalDawn: Long?, val light: Long?, val sunrise: Long?,
+        val sunset: Long?, val dark: Long?, val nauticalDusk: Long?, val fullyDark: Long?,
+        val daylightSeconds: Long,
+    )
+
+    /** The light of the local day [startOfDay, startOfDay + [length]), at [latitude], [longitude]. */
+    fun light(startOfDay: Long, latitude: Double, longitude: Double, length: Long = 86_400L): Light {
+        val end = startOfDay + length
+        fun at(deg: Double, rising: Boolean) = crossings(startOfDay, end, latitude, longitude, deg).firstOrNull { it.second == rising }?.first
+        val rise = at(HORIZON_DEG, true)
+        val set = at(HORIZON_DEG, false)
+        val daylight = when {
+            rise != null && set != null && set > rise -> set - rise
+            rise != null -> end - rise
+            set != null -> set - startOfDay
+            else -> if (!isNight(startOfDay + length / 2, latitude, longitude)) length else 0L
+        }
+        return Light(at(ASTRONOMICAL_DEG, true), at(NAUTICAL_DEG, true), at(CIVIL_DEG, true), rise,
+            set, at(CIVIL_DEG, false), at(NAUTICAL_DEG, false), at(ASTRONOMICAL_DEG, false), daylight)
+    }
+
+    /**
+     * How dark it is at [epochSeconds]: 0 in daylight, rising through the three twilights to 1 once the sun is 18°
+     * below the horizon. For shading hours.
+     */
+    fun darkness(epochSeconds: Long, latitude: Double, longitude: Double): Float {
+        val e = elevation(epochSeconds, latitude, longitude)
+        return ((HORIZON_DEG - e) / (HORIZON_DEG - ASTRONOMICAL_DEG)).toFloat().coerceIn(0f, 1f)
     }
 }
