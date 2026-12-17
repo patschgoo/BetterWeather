@@ -34,14 +34,20 @@ interface ForecastCacheDao {
     suspend fun deleteOlderThan(epochSeconds: Long)
 }
 
-@Database(entities = [ForecastCacheEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [ForecastCacheEntity::class, app.betterweather.core.data.accuracy.AccuracyEntity::class,
+        app.betterweather.core.data.accuracy.ForecastLogEntity::class],
+    version = 2, exportSchema = true,
+)
 abstract class BetterWeatherDatabase : RoomDatabase() {
     abstract fun forecastCacheDao(): ForecastCacheDao
+    abstract fun accuracyDao(): app.betterweather.core.data.accuracy.AccuracyDao
 
     companion object {
         fun create(context: Context): BetterWeatherDatabase =
             Room.databaseBuilder(context, BetterWeatherDatabase::class.java, "betterweather.db")
-                // The cache only holds re-fetchable data, so a schema change may simply drop it.
+                // The cache only holds re-fetchable data and the accuracy log refills within days, so a schema
+                // change may simply drop it.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }

@@ -1,5 +1,6 @@
 package app.betterweather.core.data
 
+import app.betterweather.core.data.accuracy.AccuracyService
 import app.betterweather.core.data.cache.CachedForecast
 import app.betterweather.core.data.cache.ForecastCache
 import app.betterweather.core.data.providers.WeatherProvider
@@ -57,6 +58,8 @@ class ForecastRepository(
     private val cache: ForecastCache,
     private val maxAgeSeconds: Long = DEFAULT_MAX_AGE_SECONDS,
     private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
+    /** Measures each source against a nearby station and weights the sources by it; null keeps the fixed rule. */
+    private val accuracy: AccuracyService? = null,
 ) {
     suspend fun load(
         location: Location,
@@ -66,10 +69,21 @@ class ForecastRepository(
         val active = providers.filter {
             it.covers(location) && (enabledProviderIds == null || it.id in enabledProviderIds)
         }
+        // Runs beside the forecasts, at most every few hours per place, and never fails the load.
+        val scoring = accuracy?.let { a -> async { a.refreshIfDue(location) } }
         val results = active.map { provider ->
             async { loadOne(provider, location, forceRefresh) }
         }.awaitAll()
-        ForecastBundle(location, results)
+        if (accuracy == null) return@coroutineScope ForecastBundle(location, results)
+        accuracy.record(location, results.filterIsInstance<ProviderResult.Success>().filter { !it.fromCache }.flatMap { it.forecasts })
+        scoring?.await()
+        val weights = accuracy.weights(location)
+        ForecastBundle(location, results.map { r ->
+            when (r) {
+                is ProviderResult.Success -> r.copy(forecasts = AccuracyService.weigh(r.forecasts, weights))
+                is ProviderResult.Failure -> r.copy(stale = r.stale?.let { it.copy(forecasts = AccuracyService.weigh(it.forecasts, weights)) })
+            }
+        })
     }
 
     private suspend fun loadOne(
