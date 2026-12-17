@@ -26,8 +26,14 @@ data class TodayData(
     val flags: List<Disagreement>,
     /** Each day's consensus and per-source summary, for the note's detail line. */
     val consensusDays: List<ConsensusDay>,
-    /** Sunrises and sunsets within the hour tiles, shown as tiles of their own. */
+    /** Sunrises and sunsets within the hour tiles, shown as thin markers between them. */
     val sunEvents: List<app.betterweather.core.model.Sun.Event> = emptyList(),
+    /** Today's light at the place (twilights, sunrise, sunset), when its coordinates are known. */
+    val light: app.betterweather.core.model.Sun.Light? = null,
+    /** Local midnight that starts today, for the 24-hour light bar. */
+    val dayStart: Long = 0L,
+    /** Length of today in seconds (23 or 25 hours on clock-change days). */
+    val dayLength: Long = 86_400L,
 )
 
 /** Builds [TodayData] from all sources. Pure, unit tested. */
@@ -57,6 +63,9 @@ object TodayBuilder {
                 WidgetForecastBuilder.conditionAt(at(noon - Math.floorMod(noon, 3600L)), (d.rain?.median ?: 0.0) >= 1.0), d.date !in flagged)
         }
         val sun = where?.let { w -> tiles.lastOrNull()?.let { app.betterweather.core.model.Sun.events(now, it.time + 3600, w.latitude, w.longitude) } }.orEmpty()
-        return TodayData(summary, tiles, rows, flags, daily, sun)
+        val dayStart = today.atStartOfDay(zone).toEpochSecond()
+        val dayLength = today.plusDays(1).atStartOfDay(zone).toEpochSecond() - dayStart
+        val light = where?.let { app.betterweather.core.model.Sun.light(dayStart, it.latitude, it.longitude, dayLength) }
+        return TodayData(summary, tiles, rows, flags, daily, sun, light, dayStart, dayLength)
     }
 }

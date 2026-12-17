@@ -28,6 +28,11 @@ data class NoteSettings(
     val onCount: Int get() = listOf(statusBar, rainSoon, eveningDisagree, morning).count { it }
 }
 
+/** How sunrise, sunset and the twilights show on Today: a line in the weather card, or a card of their own. */
+enum class SunStyle(val label: String) {
+    LINE("Line in the weather card"), BAR("Light bar"), ARC("Sun arc"), TILES("Morning and evening"),
+}
+
 /** Everything on the Settings tab. Kept on the phone in plain preferences, so widgets can read it too. */
 data class SettingsValues(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
@@ -49,6 +54,10 @@ data class SettingsValues(
     val language: String = "phone",
     /** Sources count by how accurate they were near the place; off: the fixed rule (local models count double). */
     val measuredWeights: Boolean = true,
+    /** How sunrise and sunset show on Today. */
+    val sunStyle: SunStyle = SunStyle.LINE,
+    /** Whether the sun times on Today are open (all six times) or closed (sunrise and sunset); remembered. */
+    val sunOpen: Boolean = false,
 )
 
 object AppSettings {
@@ -84,6 +93,8 @@ object AppSettings {
             notes = notes,
             language = p.getString("language", "phone") ?: "phone",
             measuredWeights = p.getBoolean("measured_weights", true),
+            sunStyle = enumOf(SunStyle.entries.toTypedArray(), "sun_style", SunStyle.LINE),
+            sunOpen = p.getBoolean("sun_open", false),
         )
         I18n.follow(current.language)
     }
@@ -108,6 +119,8 @@ object AppSettings {
         if (after.updateCheck != before.updateCheck) e.putBoolean("update_check", after.updateCheck)
         if (after.language != before.language) e.putString("language", after.language)
         if (after.measuredWeights != before.measuredWeights) e.putBoolean("measured_weights", after.measuredWeights)
+        if (after.sunStyle != before.sunStyle) e.putString("sun_style", after.sunStyle.name)
+        if (after.sunOpen != before.sunOpen) e.putBoolean("sun_open", after.sunOpen)
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)

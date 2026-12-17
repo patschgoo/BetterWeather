@@ -46,6 +46,8 @@ import app.betterweather.settings.NoteSettings
 import app.betterweather.settings.SettingsPage
 import app.betterweather.settings.SettingsScreen
 import app.betterweather.settings.SettingsValues
+import app.betterweather.settings.SunStyle
+import app.betterweather.today.SunView
 import app.betterweather.today.TodayActions
 import app.betterweather.today.TodayBuilder
 import app.betterweather.today.TodayScreen
@@ -85,7 +87,8 @@ class TextFitTest {
     private val sample = WidgetSample.widget()
 
     /** Wednesday noon: the next 24 hours hold both a sunset and a sunrise. */
-    private val today = TodayBuilder.build("Munich", WidgetSample.forecasts(), WidgetSample.start + 18 * 3600L, WidgetSample.zone)
+    private val todayNow = WidgetSample.start + 18 * 3600L
+    private val today = TodayBuilder.build("Munich", WidgetSample.forecasts(), todayNow, WidgetSample.zone, where = munich)
     private fun todayState() = TodayUiState(munich, loading = false, data = today,
         labels = WidgetSample.forecasts().associate { it.sourceId to it.label }, zone = WidgetSample.zone)
 
@@ -110,7 +113,14 @@ class TextFitTest {
                 }
             }
         },
-        "Today" to { TodayScreen(todayState(), TodayActions()) { UpdateBannerCard(release, {}, {}) } },
+        "Today" to { TodayScreen(todayState(), TodayActions(), now = todayNow) { UpdateBannerCard(release, {}, {}) } },
+        // The sun times in each style, open (all six times) and closed.
+        "Today sun line open" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.LINE, open = true), todayNow) },
+        "Today sun bar" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.BAR), todayNow) },
+        "Today sun bar open" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.BAR, open = true), todayNow) },
+        "Today sun arc open" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.ARC, open = true), todayNow) },
+        "Today sun cards" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.TILES), todayNow) },
+        "Today sun cards open" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.TILES, open = true), todayNow) },
         "Compare 48 h" to { CompareScreen(CompareSample.state(Span.HOURS_48), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
         "Compare 10 days" to { CompareScreen(CompareSample.state(Span.DAYS_10), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
         "Compare day" to {
@@ -127,6 +137,10 @@ class TextFitTest {
         "Places allow" to { PlacesScreen(places().copy(locationAllowed = false, here = null), PlacesActions()) },
         "Places search" to { PlacesScreen(places().copy(query = "Lisb", results = listOf(PlaceResult(lisbon, "Lisbon District, Portugal"))), PlacesActions()) },
         "Settings" to { SettingsScreen(settings, SettingsPage.MAIN, onPage = {}, onChange = {}, version = "1.2.0") },
+        // The sun style choice (shown in a dialog about 280 dp wide).
+        "Settings sun style" to { Box(Modifier.padding(horizontal = 40.dp, vertical = 24.dp)) {
+            app.betterweather.settings.SunStyleList(SunStyle.LINE, app.betterweather.today.SunDay.of(munich.latitude, munich.longitude, WidgetSample.zone, todayNow)) {}
+        } },
         "Settings notifications" to { SettingsScreen(settings, SettingsPage.NOTIFICATIONS, onPage = {}, onChange = {}, version = "1.2.0") },
         "Settings sources" to { SettingsScreen(settings, SettingsPage.SOURCES, onPage = {}, onChange = {}, version = "1.2.0") },
         "Settings sources measured" to { SettingsScreen(settings, SettingsPage.SOURCES, onPage = {}, onChange = {}, version = "1.2.0",
@@ -222,7 +236,7 @@ class TextFitTest {
                     if (sizes.size > 1) found += "${lang.code} · $name · labels in different sizes: $sizes"
                 }
                 if (name == "tab bar") bars += tabBar()
-                if (lang == Lang.DE && name in setOf("Today", "Compare 48 h", "Compare day table", "Settings")) save("fit-de-" + name.replace(' ', '-').lowercase())
+                if (lang == Lang.DE && (name.startsWith("Today") || name in setOf("Compare 48 h", "Compare day table", "Settings", "Settings sun style"))) save("fit-de-" + name.replace(' ', '-').lowercase())
             }
         }
         saveBars(bars)
