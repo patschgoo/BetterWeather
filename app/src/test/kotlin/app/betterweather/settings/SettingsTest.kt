@@ -23,6 +23,7 @@ import app.betterweather.ui.theme.BetterWeatherTheme
 import app.betterweather.ui.theme.ThemeChoice
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,14 +65,15 @@ class SettingsTest {
         assertEquals("never empty", all.size, AppSettings.keep(all).size)
     }
 
-    private fun render(name: String, start: SettingsValues, page: SettingsPage, theme: ThemeChoice = ThemeChoice.DARK_GREY) {
+    private fun render(name: String, start: SettingsValues, page: SettingsPage, theme: ThemeChoice = ThemeChoice.DARK_GREY,
+                       accuracy: SourcesAccuracy? = null) {
         rule.setContent {
             var values by androidx.compose.runtime.remember { mutableStateOf(start) }
             var p by androidx.compose.runtime.remember { mutableStateOf(page) }
             BetterWeatherTheme(theme) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Box(Modifier.size(390.dp, 844.dp)) {
-                        SettingsScreen(values, p, onPage = { p = it }, onChange = { f -> values = f(values) }, version = "0.12")
+                        SettingsScreen(values, p, onPage = { p = it }, onChange = { f -> values = f(values) }, version = "0.12", accuracy = accuracy)
                     }
                 }
             }
@@ -101,6 +103,26 @@ class SettingsTest {
     @Test fun lastSourceStaysOn() {
         render("settings-sources-one", example.copy(sourcesOff = SOURCES.map { it.first }.toSet() - "met-norway"), SettingsPage.SOURCES)
         rule.onNodeWithContentDescription("MET Norway").assertIsNotEnabled()
+    }
+
+    @Test fun sourcesMeasured() {
+        AppSettings.setForTest(example)
+        render("settings-sources-measured", example, SettingsPage.SOURCES, accuracy = SettingsSamples.accuracy)
+        rule.onNodeWithText("±0.8° · rain right 9 of 10 · counts fully").assertExists()
+        rule.onNodeWithText("±1.9° · rain right 7 of 10 · counts less").assertExists()
+        rule.onNodeWithText("Still measuring · 2 of 3 days").assertExists()
+        rule.onNodeWithText("Each source is checked", substring = true).assertExists()
+        // Switched off: back to the fixed rule, no accuracy lines.
+        rule.onNodeWithContentDescription("Count accurate sources more").performClick()
+        rule.onNodeWithText("±0.8° · rain right 9 of 10 · counts fully").assertDoesNotExist()
+    }
+
+    @Test fun measuredWeightsOffDropsThem() {
+        val all = app.betterweather.widget.WidgetSample.forecasts().map { it.copy(skillWeight = 0.5) }
+        AppSettings.setForTest(SettingsValues())
+        assertEquals(0.5, AppSettings.keep(all).first().weightAt(0), 1e-9)
+        AppSettings.setForTest(SettingsValues(measuredWeights = false))
+        assertTrue(AppSettings.keep(all).all { it.skillWeight == null })
     }
 
     @Test fun about() = render("settings-about", example, SettingsPage.ABOUT)

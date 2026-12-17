@@ -48,8 +48,17 @@ object DataModule {
     fun placeSearch(client: HttpClient): app.betterweather.core.data.places.PlaceSearch = app.betterweather.core.data.places.PlaceSearch(client)
 
     @Provides @Singleton
+    fun accuracy(db: BetterWeatherDatabase, client: HttpClient): app.betterweather.core.data.accuracy.AccuracyService =
+        app.betterweather.core.data.accuracy.AccuracyService(
+            app.betterweather.core.data.accuracy.RoomAccuracyStore(db.accuracyDao()),
+            app.betterweather.core.data.accuracy.ObservationClient(client),
+            app.betterweather.core.data.accuracy.PastForecastClient(client),
+        )
+
+    @Provides @Singleton
     fun repository(
         providers: List<@JvmSuppressWildcards WeatherProvider>,
         cache: ForecastCache,
-    ): ForecastRepository = ForecastRepository(providers, cache)
+        accuracy: app.betterweather.core.data.accuracy.AccuracyService,
+    ): ForecastRepository = ForecastRepository(providers, cache, accuracy = accuracy)
 }

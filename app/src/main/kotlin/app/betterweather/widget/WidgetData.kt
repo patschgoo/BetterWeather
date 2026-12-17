@@ -21,6 +21,7 @@ import app.betterweather.core.model.placeZone
 @InstallIn(SingletonComponent::class)
 interface WidgetEntryPoint {
     fun forecastRepository(): ForecastRepository
+    fun accuracy(): app.betterweather.core.data.accuracy.AccuracyService
     fun radarClient(): app.betterweather.core.data.maps.RadarClient
     fun gridClient(): app.betterweather.core.data.maps.ForecastGridClient
     fun reverseGeocoder(): app.betterweather.core.data.maps.ReverseGeocoder

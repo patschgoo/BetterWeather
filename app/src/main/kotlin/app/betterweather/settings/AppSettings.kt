@@ -47,6 +47,8 @@ data class SettingsValues(
     val notes: NoteSettings = NoteSettings(),
     /** "phone": the phone's language (German, French or English); "en": always English. */
     val language: String = "phone",
+    /** Sources count by how accurate they were near the place; off: the fixed rule (local models count double). */
+    val measuredWeights: Boolean = true,
 )
 
 object AppSettings {
@@ -81,6 +83,7 @@ object AppSettings {
             updateCheck = p.getBoolean("update_check", true),
             notes = notes,
             language = p.getString("language", "phone") ?: "phone",
+            measuredWeights = p.getBoolean("measured_weights", true),
         )
         I18n.follow(current.language)
     }
@@ -104,6 +107,7 @@ object AppSettings {
         if (after.appIcon != before.appIcon) e.putString("app_icon", after.appIcon)
         if (after.updateCheck != before.updateCheck) e.putBoolean("update_check", after.updateCheck)
         if (after.language != before.language) e.putString("language", after.language)
+        if (after.measuredWeights != before.measuredWeights) e.putBoolean("measured_weights", after.measuredWeights)
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)
@@ -113,11 +117,15 @@ object AppSettings {
     /** For tests: start from given values without touching storage. */
     fun setForTest(values: SettingsValues) { _state.value = values; I18n.follow(values.language) }
 
-    /** The forecasts the consensus should use: those from sources that are on. */
+    /**
+     * The forecasts the consensus should use: those from sources that are on, weighted by measured accuracy unless
+     * that is switched off.
+     */
     fun keep(forecasts: List<SourceForecast>): List<SourceForecast> {
+        val weighed = if (current.measuredWeights) forecasts else forecasts.map { if (it.skillWeight == null) it else it.copy(skillWeight = null) }
         val off = current.sourcesOff
-        if (off.isEmpty()) return forecasts
-        return forecasts.filter { it.sourceId !in off }.ifEmpty { forecasts }
+        if (off.isEmpty()) return weighed
+        return weighed.filter { it.sourceId !in off }.ifEmpty { weighed }
     }
 }
 

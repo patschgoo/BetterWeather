@@ -129,6 +129,8 @@ class TextFitTest {
         "Settings" to { SettingsScreen(settings, SettingsPage.MAIN, onPage = {}, onChange = {}, version = "1.2.0") },
         "Settings notifications" to { SettingsScreen(settings, SettingsPage.NOTIFICATIONS, onPage = {}, onChange = {}, version = "1.2.0") },
         "Settings sources" to { SettingsScreen(settings, SettingsPage.SOURCES, onPage = {}, onChange = {}, version = "1.2.0") },
+        "Settings sources measured" to { SettingsScreen(settings, SettingsPage.SOURCES, onPage = {}, onChange = {}, version = "1.2.0",
+            accuracy = app.betterweather.settings.SettingsSamples.accuracy) },
         "Settings about" to { SettingsScreen(settings, SettingsPage.ABOUT, onPage = {}, onChange = {}, version = "1.2.0") },
     )
 

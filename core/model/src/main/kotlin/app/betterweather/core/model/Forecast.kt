@@ -46,9 +46,15 @@ data class SourceForecast(
      * median. Null: an ordinary source everywhere.
      */
     val localUntil: Long? = null,
+    /**
+     * How much this source counts at this place, measured: how close its past forecasts came to what a nearby weather
+     * station really recorded (see PlaceAccuracy). 1 for the most accurate ones, down to 0.25. When set it replaces
+     * the fixed [localUntil] rule for every hour. Null: not measured here, the fixed rule applies.
+     */
+    val skillWeight: Double? = null,
 ) {
     /** How much this source's value at [time] counts in the median. */
-    fun weightAt(time: Long): Double = if (localUntil != null && time < localUntil) LOCAL_WEIGHT else 1.0
+    fun weightAt(time: Long): Double = skillWeight ?: if (localUntil != null && time < localUntil) LOCAL_WEIGHT else 1.0
 
     companion object {
         /** A local model's vote in the median counts this many times. The band and the "agree" counts stay one per source. */
