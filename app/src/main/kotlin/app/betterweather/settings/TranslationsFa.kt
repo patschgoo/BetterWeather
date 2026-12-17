@@ -352,4 +352,6 @@ internal val FA_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather به‌روز شد",
     "Now on version %s" to "اکنون نسخهٔ %s",
     "The install didn't finish. Try again." to "نصب کامل نشد. دوباره امتحان کنید.",
+    "Only in %s" to "فقط در %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "مدل‌های منطقه‌ای، فقط در کشور خودشان: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

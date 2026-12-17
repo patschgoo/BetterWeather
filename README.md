@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Android 8.0 and newer &nbsp;·&nbsp; 9 forecast sources &nbsp;·&nbsp; 5 smart home screen widgets &nbsp;·&nbsp; Rain radar and maps &nbsp;·&nbsp; Rain alerts &nbsp;·&nbsp; No account, no ads, no trackers</sub>
+  <sub>Android 8.0 and newer &nbsp;·&nbsp; 9 to 11 forecast sources &nbsp;·&nbsp; 5 smart home screen widgets &nbsp;·&nbsp; Rain radar and maps &nbsp;·&nbsp; Rain alerts &nbsp;·&nbsp; No account, no ads, no trackers</sub>
 </p>
 
 <br>
@@ -26,7 +26,7 @@
 
 ## Why BetterWeather
 
-Every weather app shows one forecast and hides how sure it is. BetterWeather loads nine forecasts at once, puts them side by side and tells you plainly when they agree and when they don't: **will it really rain tomorrow, or is it just one model saying so?**
+Every weather app shows one forecast and hides how sure it is. BetterWeather loads nine or more forecasts at once, puts them side by side and tells you plainly when they agree and when they don't: **will it really rain tomorrow, or is it just one model saying so?**
 
 <table>
   <tr>
@@ -107,6 +107,8 @@ The app opens on Today: what the weather is doing now and whether the sources ag
 One screen with every source on the same charts, so you see at a glance whether they tell the same story.
 
 - Nine sources: ECMWF, GFS, ICON, Météo-France, UK Met Office, GEM and JMA through Open-Meteo, plus MET Norway and DWD station forecasts (through Bright Sky, wherever a DWD station with a full forecast is within reach: all of Germany and many cities worldwide)
+- Local models on top where a country has its own: NOAA NBM in the US, KNMI Harmonie in the Benelux, DMI Harmonie in Denmark and Iceland, MeteoSwiss ICON-CH in Switzerland, ItaliaMeteo ICON-2I in Italy, CHMI ALADIN in Czechia and CMA GRAPES in China
+- A country's own detailed forecast counts double in the median for the hours it is detailed: JMA in Japan, HRRR (in GFS) and NBM in the US, ICON-D2 and DWD stations in Germany, AROME in France, UKV in the UK, HRDPS in Canada, MET Nordic in the Nordic countries and the regional models above. Where no country model exists, such as Uganda, the global models share the vote equally
 - 48 hours hour by hour, or 10 days with highs and lows
 - Charts stacked one under the other: temperature, rain, rain chance and wind
 - Each source has its own colour, with a colour key at the top

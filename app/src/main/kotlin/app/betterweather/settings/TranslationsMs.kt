@@ -352,4 +352,6 @@ internal val MS_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather dikemas kini",
     "Now on version %s" to "Kini versi %s",
     "The install didn't finish. Try again." to "Pemasangan tidak selesai. Cuba lagi.",
+    "Only in %s" to "Hanya di %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Model serantau, hanya digunakan di negara sendiri: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

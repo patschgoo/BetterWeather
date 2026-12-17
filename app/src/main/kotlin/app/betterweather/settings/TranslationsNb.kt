@@ -352,4 +352,6 @@ internal val NB_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather oppdatert",
     "Now on version %s" to "Nå versjon %s",
     "The install didn't finish. Try again." to "Installasjonen ble ikke fullført. Prøv igjen.",
+    "Only in %s" to "Bare i %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Regionale modeller, brukes bare i sitt eget land: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

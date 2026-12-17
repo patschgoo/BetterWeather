@@ -352,4 +352,6 @@ internal val TR_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather güncellendi",
     "Now on version %s" to "Artık sürüm %s",
     "The install didn't finish. Try again." to "Yükleme tamamlanmadı. Tekrar dene.",
+    "Only in %s" to "Yalnızca: %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Bölgesel modeller, yalnızca kendi ülkelerinde kullanılır: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

@@ -352,4 +352,6 @@ internal val ZH_HANT_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather 已更新",
     "Now on version %s" to "目前版本 %s",
     "The install didn't finish. Try again." to "安裝未完成。請再試一次。",
+    "Only in %s" to "僅限%s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "區域模型，僅在本國使用：NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA。",
 )

@@ -352,4 +352,6 @@ internal val RU_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather обновлён",
     "Now on version %s" to "Теперь версия %s",
     "The install didn't finish. Try again." to "Установка не завершилась. Попробуйте ещё раз.",
+    "Only in %s" to "Только: %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Региональные модели, только в своей стране: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

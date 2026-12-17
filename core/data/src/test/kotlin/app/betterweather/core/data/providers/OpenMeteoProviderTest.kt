@@ -172,4 +172,33 @@ class OpenMeteoProviderTest {
         val ua = server.takeRequest().headers["User-Agent"]!!
         assertTrue(ua, ua.startsWith("BetterWeather/") && ua.contains("github.com/patschgoo/BetterWeather"))
     }
+
+    @Test fun regionalModelsOnlyAtHome() {
+        val p = OpenMeteoProvider(HttpClientFactory.create())
+        fun extra(place: Location) = p.modelsFor(place).map { it.apiName } - OpenMeteoProvider.DEFAULT_MODELS.map { it.apiName }.toSet()
+        assertEquals(emptyList<String>(), extra(Location("Kampala", 0.3476, 32.5825, "UG")))
+        assertEquals(emptyList<String>(), extra(Location("Tokyo", 35.6762, 139.6503, "JP")))
+        assertEquals(emptyList<String>(), extra(munich))
+        assertEquals(listOf("ncep_nbm_conus"), extra(Location("New York", 40.7128, -74.006, "US")))
+        assertEquals(listOf("meteoswiss_icon_seamless"), extra(Location("Zürich", 47.3769, 8.5417, "CH")))
+        assertEquals(listOf("knmi_harmonie_arome_europe"), extra(Location("Amsterdam", 52.37, 4.89, null)))
+        assertEquals(listOf("cma_grapes_global"), extra(Location("Beijing", 39.9, 116.4, "CN")))
+        // Inside the US box but in Canada.
+        assertEquals(emptyList<String>(), extra(Location("Toronto", 43.65, -79.38, "CA")))
+    }
+
+    @Test fun nationalModelIsLocalAtHomeForTwoDays() {
+        val body = """
+            {"hourly":{"time":[1765843200],
+              "temperature_2m_ecmwf_ifs025":[1.0],
+              "temperature_2m_jma_seamless":[2.0]}}
+        """.trimIndent()
+        val models = listOf(OpenMeteoProvider.DEFAULT_MODELS[0], OpenMeteoProvider.DEFAULT_MODELS.first { it.apiName == "jma_seamless" })
+        val p = provider(models)
+        val tokyo = p.parse(body, models, Location("Tokyo", 35.6762, 139.6503, "JP"))
+        assertNull(tokyo.first { it.label == "ECMWF" }.localUntil)
+        assertEquals(now + 48 * 3600L, tokyo.first { it.label == "JMA" }.localUntil)
+        val kampala = p.parse(body, models, Location("Kampala", 0.3476, 32.5825, "UG"))
+        assertTrue(kampala.all { it.localUntil == null })
+    }
 }

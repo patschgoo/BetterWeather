@@ -4,6 +4,7 @@ import app.betterweather.core.data.net.HttpClientFactory
 import app.betterweather.core.model.Condition
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
+import app.betterweather.core.model.Region
 import app.betterweather.core.model.SourceForecast
 import app.betterweather.core.model.Units
 import io.ktor.client.HttpClient
@@ -64,7 +65,9 @@ class BrightSkyProvider(
         val forecasts = parse(response.bodyAsText())
         // Some stations abroad (New York, Sydney, Reykjavik) have no rain amounts at all. Half a forecast would
         // look like a dry source disagreeing with everyone, so such a station is left out.
-        return forecasts.filter { f -> f.hourly.count { it.precipitationMm != null } * 2 >= f.hourly.size }
+        val kept = forecasts.filter { f -> f.hourly.count { it.precipitationMm != null } * 2 >= f.hourly.size }
+        // In Germany this is DWD's own forecast for a nearby station: a local source for every hour.
+        return if (Region.GERMANY.contains(location)) kept.map { it.copy(localUntil = Long.MAX_VALUE) } else kept
     }
 
     /** Visible for tests. */

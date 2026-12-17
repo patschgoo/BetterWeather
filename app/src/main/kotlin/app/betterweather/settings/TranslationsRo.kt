@@ -352,4 +352,6 @@ internal val RO_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather actualizat",
     "Now on version %s" to "Acum versiunea %s",
     "The install didn't finish. Try again." to "Instalarea nu s-a terminat. Încearcă din nou.",
+    "Only in %s" to "Doar în %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Modele regionale, folosite doar în țara lor: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

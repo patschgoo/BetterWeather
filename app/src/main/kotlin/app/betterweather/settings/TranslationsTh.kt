@@ -352,4 +352,6 @@ internal val TH_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "อัปเดต BetterWeather แล้ว",
     "Now on version %s" to "ตอนนี้เป็นเวอร์ชัน %s",
     "The install didn't finish. Try again." to "การติดตั้งไม่เสร็จ ลองอีกครั้ง",
+    "Only in %s" to "เฉพาะใน %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "แบบจำลองระดับภูมิภาค ใช้เฉพาะในประเทศของตน: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA",
 )

@@ -352,4 +352,6 @@ internal val VI_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "Đã cập nhật BetterWeather",
     "Now on version %s" to "Hiện là phiên bản %s",
     "The install didn't finish. Try again." to "Chưa cài xong. Hãy thử lại.",
+    "Only in %s" to "Chỉ ở %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Mô hình khu vực, chỉ dùng tại nước của chúng: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

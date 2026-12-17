@@ -352,4 +352,6 @@ internal val HU_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather frissítve",
     "Now on version %s" to "Most: %s verzió",
     "The install didn't finish. Try again." to "A telepítés nem fejeződött be. Próbáld újra.",
+    "Only in %s" to "Csak: %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Regionális modellek, csak a saját országukban: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

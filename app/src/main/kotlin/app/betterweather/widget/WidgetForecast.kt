@@ -1,7 +1,7 @@
 package app.betterweather.widget
 
 import app.betterweather.core.consensus.Consensus
-import app.betterweather.core.consensus.Stats
+import app.betterweather.core.consensus.HourPoints
 import app.betterweather.core.model.Condition
 import app.betterweather.core.model.SourceForecast
 import java.time.Instant
@@ -103,16 +103,17 @@ object WidgetForecastBuilder {
         where: app.betterweather.core.model.Location? = null,
     ): WidgetForecast {
         val hourStart = now - Math.floorMod(now, 3600L)
-        val byTime = forecasts.map { f -> f.hourly.associateBy { it.time } }
-        fun at(t: Long) = byTime.mapNotNull { it[t] }
+        val atHour = HourPoints.index(forecasts)
+        fun at(t: Long) = atHour(t)
 
         val hours = (0 until 24).map { i ->
             val t = hourStart + i * 3600L
-            val pts = at(t)
-            val temp = Stats.of(pts.mapNotNull { it.temperatureC })
-            val rain = Stats.of(pts.mapNotNull { it.precipitationMm })
-            val wind = Stats.of(pts.mapNotNull { it.windSpeedMs })
-            val gust = Stats.of(pts.mapNotNull { it.windGustMs })
+            val hp = at(t)
+            val pts = hp.points
+            val temp = hp.stat { it.temperatureC }
+            val rain = hp.stat { it.precipitationMm }
+            val wind = hp.stat { it.windSpeedMs }
+            val gust = hp.stat { it.windGustMs }
             WidgetHour(t, temp?.median, temp?.bandLow, temp?.bandHigh, rain?.median ?: 0.0,
                 pts.count { (it.precipitationMm ?: 0.0) >= WET_MM },
                 windKmh = wind?.median?.times(3.6), gustKmh = gust?.median?.times(3.6), windFromDeg = windFrom(pts))
@@ -166,7 +167,7 @@ object WidgetForecastBuilder {
     }
 
     /** Night 00–06, morning 06–12, noon 12–18, evening 18–24; the next four, starting with the current one. */
-    private fun parts(hourStart: Long, zone: ZoneId, where: app.betterweather.core.model.Location?, at: (Long) -> List<app.betterweather.core.model.HourlyPoint>): List<DayPart> {
+    private fun parts(hourStart: Long, zone: ZoneId, where: app.betterweather.core.model.Location?, at: (Long) -> HourPoints): List<DayPart> {
         val names = listOf("Night" to 3, "Morning" to 9, "Noon" to 14, "Evening" to 20)
         val local = Instant.ofEpochSecond(hourStart).atZone(zone)
         var index = local.hour / 6
@@ -174,10 +175,10 @@ object WidgetForecastBuilder {
         return (0 until 4).map {
             val (name, hour) = names[index]
             val t = date.atTime(hour, 0).atZone(zone).toEpochSecond().let { t -> if (t < hourStart) hourStart else t }
-            val pts = at(t)
-            val temp = Stats.of(pts.mapNotNull { p -> p.temperatureC })
-            val wet = (Stats.of(pts.mapNotNull { p -> p.precipitationMm })?.median ?: 0.0) >= WET_MM
-            val part = DayPart(name, t, temp?.median, conditionAt(pts, wet), isNight(t, zone, where))
+            val hp = at(t)
+            val temp = hp.stat { p -> p.temperatureC }
+            val wet = (hp.stat { p -> p.precipitationMm }?.median ?: 0.0) >= WET_MM
+            val part = DayPart(name, t, temp?.median, conditionAt(hp, wet), isNight(t, zone, where))
             index += 1
             if (index == 4) { index = 0; date = date.plusDays(1) }
             part
@@ -185,15 +186,21 @@ object WidgetForecastBuilder {
     }
 
     /** The most common condition among sources; when they give none, derived from rain and cloud. */
-    internal fun conditionAt(points: List<app.betterweather.core.model.HourlyPoint>, wet: Boolean): Condition {
-        val given = points.mapNotNull { it.condition }
-        if (given.isNotEmpty()) {
-            val mode = given.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key
+    internal fun conditionAt(points: List<app.betterweather.core.model.HourlyPoint>, wet: Boolean): Condition =
+        conditionAt(HourPoints(points, points.map { 1.0 }), wet)
+
+    /** The condition most sources give, a local model's vote counting more; when they give none, from rain and cloud. */
+    internal fun conditionAt(at: HourPoints, wet: Boolean): Condition {
+        val points = at.points
+        val votes = LinkedHashMap<Condition, Double>()
+        points.forEachIndexed { i, p -> p.condition?.let { votes[it] = (votes[it] ?: 0.0) + at.weights[i] } }
+        if (votes.isNotEmpty()) {
+            val mode = votes.maxByOrNull { it.value }!!.key
             // Never show a dry icon when the median expects rain, or rain when it doesn't.
             if (wet == mode.isWet()) return mode
         }
         if (wet) return Condition.RAIN
-        val cloud = Stats.of(points.mapNotNull { it.cloudCoverPct })?.median ?: return Condition.PARTLY_CLOUDY
+        val cloud = at.stat { it.cloudCoverPct }?.median ?: return Condition.PARTLY_CLOUDY
         return when {
             cloud < 25 -> Condition.CLEAR
             cloud < 75 -> Condition.PARTLY_CLOUDY

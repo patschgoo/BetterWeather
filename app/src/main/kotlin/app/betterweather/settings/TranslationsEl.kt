@@ -352,4 +352,6 @@ internal val EL_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "Το BetterWeather ενημερώθηκε",
     "Now on version %s" to "Τώρα έκδοση %s",
     "The install didn't finish. Try again." to "Η εγκατάσταση δεν ολοκληρώθηκε. Δοκίμασε ξανά.",
+    "Only in %s" to "Μόνο: %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Περιφερειακά μοντέλα, μόνο στη δική τους χώρα: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

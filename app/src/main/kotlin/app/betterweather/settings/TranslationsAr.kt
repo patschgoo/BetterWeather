@@ -352,4 +352,6 @@ internal val AR_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "تم تحديث BetterWeather",
     "Now on version %s" to "الإصدار الحالي %s",
     "The install didn't finish. Try again." to "لم يكتمل التثبيت. حاول مرة أخرى.",
+    "Only in %s" to "فقط في %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "نماذج إقليمية تُستخدم في بلدها فقط: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )

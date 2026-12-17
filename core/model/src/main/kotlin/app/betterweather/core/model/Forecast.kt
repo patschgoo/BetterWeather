@@ -40,7 +40,21 @@ data class SourceForecast(
     val hourly: List<HourlyPoint>,
     /** The place's time zone, e.g. "Europe/Lisbon", when the source says (Open-Meteo does). */
     val timeZone: String? = null,
-)
+    /**
+     * Until when (epoch seconds) this is a local high-detail forecast for the place: a national service's own model
+     * in its home area, such as JMA's in Japan or ICON-D2 in Germany. Those hours count [LOCAL_WEIGHT] times in the
+     * median. Null: an ordinary source everywhere.
+     */
+    val localUntil: Long? = null,
+) {
+    /** How much this source's value at [time] counts in the median. */
+    fun weightAt(time: Long): Double = if (localUntil != null && time < localUntil) LOCAL_WEIGHT else 1.0
+
+    companion object {
+        /** A local model's vote in the median counts this many times. The band and the "agree" counts stay one per source. */
+        const val LOCAL_WEIGHT = 2.0
+    }
+}
 
 /**
  * The time zone of the place these forecasts are for, so "today", day and night and clock times are the place's own,

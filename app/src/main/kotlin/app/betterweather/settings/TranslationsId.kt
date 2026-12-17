@@ -352,4 +352,6 @@ internal val ID_TEXTS: Map<String, String> = hashMapOf(
     "BetterWeather updated" to "BetterWeather diperbarui",
     "Now on version %s" to "Sekarang versi %s",
     "The install didn't finish. Try again." to "Pemasangan tidak selesai. Coba lagi.",
+    "Only in %s" to "Hanya di %s",
+    "Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA." to "Model regional, hanya dipakai di negaranya sendiri: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA.",
 )
