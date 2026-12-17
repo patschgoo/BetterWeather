@@ -91,11 +91,14 @@ dependencies {
 
 // Robolectric's Android jar, fetched by Gradle (cached between CI runs) instead of by Robolectric itself, whose own
 // download from Maven Central is not cached and gets "429 Too Many Requests" on busy CI runners.
-val robolectricAndroid: Configuration by configurations.creating { isTransitive = false }
-dependencies {
-    // Android 15 (tests with @Config(sdk = [35])) and 16 (the default, targetSdk 36), as Robolectric 4.16 names them.
-    robolectricAndroid("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
-    robolectricAndroid("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
+// One configuration per jar: in a single one Gradle would keep only the newest version of the module.
+val robolectricAndroid = listOf(
+    "15-robolectric-13954326-i7", // tests with @Config(sdk = [35])
+    "16-robolectric-13921718-i7", // tests on the default SDK (targetSdk 36), as Robolectric 4.16 names it
+).mapIndexed { i, version ->
+    configurations.create("robolectricAndroid$i") { isTransitive = false }.also {
+        dependencies.add(it.name, "org.robolectric:android-all-instrumented:$version")
+    }
 }
 val robolectricJars = tasks.register<Sync>("robolectricJars") {
     from(robolectricAndroid)
