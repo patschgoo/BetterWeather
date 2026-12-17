@@ -109,6 +109,7 @@ One screen with every source on the same charts, so you see at a glance whether 
 - Nine sources: ECMWF, GFS, ICON, Météo-France, UK Met Office, GEM and JMA through Open-Meteo, plus MET Norway and DWD station forecasts (through Bright Sky, wherever a DWD station with a full forecast is within reach: all of Germany and many cities worldwide)
 - Local models on top where a country has its own: NOAA NBM in the US, KNMI Harmonie in the Benelux, DMI Harmonie in Denmark and Iceland, MeteoSwiss ICON-CH in Switzerland, ItaliaMeteo ICON-2I in Italy, CHMI ALADIN in Czechia and CMA GRAPES in China
 - A country's own detailed forecast counts double in the median for the hours it is detailed: JMA in Japan, HRRR (in GFS) and NBM in the US, ICON-D2 and DWD stations in Germany, AROME in France, UKV in the UK, HRDPS in Canada, MET Nordic in the Nordic countries and the regional models above. Where no country model exists, such as Uganda, the global models share the vote equally
+- Better still, sources count by how accurate they really were near you: every few hours the app checks each source's day-ahead forecasts of the last 7 days against the nearest weather station within 25 km (a DWD station in and around Germany, the nearest airport elsewhere). Sources within about 10 % of the best count fully, worse ones less. Settings → Sources shows each source's average miss, how often it got rain right and how much it counts, with a switch back to the fixed rule above (used anyway where there's no station nearby)
 - 48 hours hour by hour, or 10 days with highs and lows
 - Charts stacked one under the other: temperature, rain, rain chance and wind
 - Each source has its own colour, with a colour key at the top
@@ -204,7 +205,7 @@ All notifications start off. Switch on only the ones you want.
 - No ads, no trackers, no analytics and no Google services.
 - No account. Your places and settings stay on your phone.
 - Only rounded coordinates (about 1 km) go to the weather services.
-- The app goes online only to fetch forecasts, radar, map tiles and place names, straight from Open-Meteo, MET Norway, Bright Sky, OpenFreeMap and Nominatim.
+- The app goes online only to fetch forecasts, radar, map tiles and place names, straight from Open-Meteo, MET Norway, Bright Sky, OpenFreeMap and Nominatim, and for the accuracy check, station measurements from Bright Sky and NOAA's Aviation Weather Center. For the accuracy check only a point rounded to about 10 km is sent.
 
 ## Install
 
@@ -243,6 +244,7 @@ Requires JDK 17+ and the Android SDK (platform 36).
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Models: ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met Office, Environment Canada GEM, JMA.
 - Weather data from [MET Norway](https://api.met.no/) (the Norwegian Meteorological Institute), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Forecasts and radar from [Deutscher Wetterdienst](https://www.dwd.de/) via [Bright Sky](https://brightsky.dev/).
+- Airport weather reports (METAR) from NOAA's [Aviation Weather Center](https://aviationweather.gov/), and past forecasts from Open-Meteo's Previous Runs API, for the accuracy check.
 - Maps by [OpenFreeMap](https://openfreemap.org/), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 - Place search by [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) (GeoNames), town names for "where I am" by [Nominatim](https://nominatim.org/) (OpenStreetMap).
 

@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.produceState
+import app.betterweather.core.model.AccuracyRules
+import app.betterweather.core.model.PlaceAccuracy
+import app.betterweather.core.model.SourceScore
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -125,7 +130,16 @@ fun SettingsRoute() {
     val askNotes = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { app.betterweather.notes.Notes.sync(context) }
     BackHandler(page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
-    SettingsScreen(values, page, onPage = { page = it }, version = remember { versionName(context) }, onChange = { change ->
+    // The home place's accuracy scores, for the Sources page.
+    val accuracy by produceState<SourcesAccuracy?>(null, page) {
+        if (page == SettingsPage.SOURCES) value = runCatching {
+            val home = app.betterweather.places.Places.home(context)
+            val service = dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext,
+                app.betterweather.widget.WidgetEntryPoint::class.java).accuracy()
+            SourcesAccuracy(home.name, service.accuracy(home))
+        }.getOrNull()
+    }
+    SettingsScreen(values, page, onPage = { page = it }, version = remember { versionName(context) }, accuracy = accuracy, onChange = { change ->
         val before = AppSettings.current
         AppSettings.update(context, change)
         val after = AppSettings.current
@@ -137,8 +151,8 @@ fun SettingsRoute() {
                 askNotes.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        val widgetsShow = listOf(after.temperature, after.wind, after.rain, after.clock24, after.sourcesOff, after.widgetBackground, after.language)
-        if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground, before.language)) {
+        val widgetsShow = listOf(after.temperature, after.wind, after.rain, after.clock24, after.sourcesOff, after.widgetBackground, after.language, after.measuredWeights)
+        if (widgetsShow != listOf(before.temperature, before.wind, before.rain, before.clock24, before.sourcesOff, before.widgetBackground, before.language, before.measuredWeights)) {
             scope.launch { runCatching { WidgetRefresh.updateAll(context.applicationContext) } }
         }
     }, onOpenLink = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
@@ -162,13 +176,14 @@ fun SettingsScreen(
     lastCheck: Long = 0L,
     onCheckUpdate: () -> Unit = {},
     onUpdate: (app.betterweather.update.Release) -> Unit = {},
+    accuracy: SourcesAccuracy? = null,
 ) {
     when (page) {
         SettingsPage.MAIN -> MainPage(values, onPage, onChange, version) {
             app.betterweather.update.AppUpdatesRows(update, lastCheck, values.updateCheck, onCheckUpdate, onUpdate) { on -> onChange { it.copy(updateCheck = on) } }
         }
         SettingsPage.NOTIFICATIONS -> SubPage("Notifications", { onPage(SettingsPage.MAIN) }) { NotificationsPage(values, onChange) }
-        SettingsPage.SOURCES -> SubPage("Sources", { onPage(SettingsPage.MAIN) }) { SourcesPage(values, onChange) }
+        SettingsPage.SOURCES -> SubPage("Sources", { onPage(SettingsPage.MAIN) }) { SourcesPage(values, onChange, accuracy) }
         SettingsPage.ABOUT -> SubPage("About and privacy", { onPage(SettingsPage.MAIN) }) { AboutPage(version, onOpenLink) }
     }
 }
@@ -512,14 +527,34 @@ private fun NoteRow(
     }
 }
 
-/* ---------- Sources page: a switch per source ---------- */
+/* ---------- Sources page: a switch per source, with how accurate each was ---------- */
+
+/** What the Sources page shows about accuracy: the home place's name and its scores (null: none worked out yet). */
+data class SourcesAccuracy(val place: String, val accuracy: PlaceAccuracy?)
 
 @Composable
-private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit) {
+private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit, accuracy: SourcesAccuracy? = null) {
     val dark = LocalDarkTheme.current
     val onCount = SOURCES.count { it.first !in values.sourcesOff }
-    Text(t("The consensus (the median and how many agree) uses the sources that are on. At least one stays on."),
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+    val acc = accuracy?.accuracy
+    val station = acc?.station
+    val measured = values.measuredWeights && station != null
+    val intro = when {
+        !values.measuredWeights || accuracy == null ->
+            t("The consensus (the median and how many agree) uses the sources that are on. At least one stays on.")
+        station == null && acc == null -> t("Checking the sources against a weather station near %s. This takes a moment the first time.", accuracy.place)
+        station == null -> t("%s: no weather station within %s, so local models count double and the rest once.", accuracy.place, distance(AccuracyRules.MAX_STATION_KM))
+        else -> t("Each source is checked against what the weather station %s (%s away) really measured over the last %s days. The more accurate ones count more in the median.",
+            station.name, distance(station.distanceKm), AccuracyRules.DAYS)
+    }
+    Text(intro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+    Group(null) {
+        Row2("Count accurate sources more", "Off: local models count double, the rest once") {
+            Switch(checked = values.measuredWeights, onCheckedChange = { v -> onChange { it.copy(measuredWeights = v) } },
+                modifier = Modifier.semantics { contentDescription = t("Count accurate sources more") })
+        }
+    }
+    val scores = acc?.scores.orEmpty().associateBy { it.sourceId }
     Group(null) {
         SOURCES.forEach { (id, name) ->
             val on = id !in values.sourcesOff
@@ -528,17 +563,54 @@ private fun SourcesPage(values: SettingsValues, onChange: ((SettingsValues) -> S
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge)
-                    if (id == "bright-sky") Text(t("Where a DWD weather station is nearby"), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SOURCE_HOMES[id]?.let { homes ->
-                        Text(t("Only in %s", countryNames(homes)), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val score = scores[id]
+                    val line = if (!measured) null else when {
+                        score != null && !score.measuring -> scoreLine(score)
+                        // Open-Meteo keeps no past forecasts for some regional models: nothing to say about them.
+                        score == null && id.startsWith("open-meteo:") -> null
+                        else -> t("Still measuring · %s of %s days", (score?.hours ?: 0) / 24, AccuracyRules.MIN_HOURS / 24)
                     }
+                    val sub = line ?: when {
+                        id == "bright-sky" -> t("Where a DWD weather station is nearby")
+                        else -> SOURCE_HOMES[id]?.let { t("Only in %s", countryNames(it)) }
+                    }
+                    if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val score = scores[id]
+                if (measured && score != null && !score.measuring) {
+                    Spacer(Modifier.width(8.dp))
+                    WeightBar(score.weight)
+                    Spacer(Modifier.width(8.dp))
                 }
                 Switch(checked = on, enabled = !on || onCount > 1, modifier = Modifier.semantics { contentDescription = name },
                     onCheckedChange = { v -> onChange { s -> s.copy(sourcesOff = if (v) s.sourcesOff - id else s.sourcesOff + id) } })
             }
         }
+    }
+}
+
+/** "±1.1° · rain right 9 of 10 · counts fully", in the person's units. */
+private fun scoreLine(s: SourceScore): String = buildList {
+    s.tempErrorC?.let { add("±" + String.format(Fmt.locale, "%.1f°", it * if (AppSettings.current.temperature == app.betterweather.core.model.TemperatureUnit.FAHRENHEIT) 1.8 else 1.0)) }
+    s.rainRight?.let { add(t("rain right %s of %s", Math.round(it * 10), 10)) }
+    add(when {
+        s.weight >= 0.95 -> t("counts fully")
+        s.weight >= 0.6 -> t("counts a bit less")
+        else -> t("counts less")
+    })
+}.joinToString(" · ")
+
+/** Kilometres, or miles where the wind is in mph. */
+private fun distance(km: Double): String =
+    if (AppSettings.current.wind == app.betterweather.core.model.WindUnit.MILES_PER_HOUR) "${Math.round(km / 1.609)} mi" else "${Math.round(km)} km"
+
+/** How much a source counts, as a short bar (full: counts fully). */
+@Composable
+private fun WeightBar(weight: Double) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val fill = MaterialTheme.colorScheme.primary
+    Box(Modifier.width(34.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(weight.toFloat().coerceIn(0.05f, 1f)).clip(RoundedCornerShape(3.dp)).background(fill))
     }
 }
 
@@ -556,6 +628,7 @@ private fun AboutPage(version: String, onOpenLink: (String) -> Unit) {
             Text(t("Regional models, used only in their own country: NOAA NBM, KNMI, DMI, MeteoSwiss, ItaliaMeteo-ARPAE, CHMI, CMA."), style = MaterialTheme.typography.bodySmall)
             Text(t("MET Norway: weather data from the Norwegian Meteorological Institute (api.met.no), licensed under CC BY 4.0."), style = MaterialTheme.typography.bodySmall)
             Text(t("Bright Sky: data and rain radar from Deutscher Wetterdienst (DWD) via brightsky.dev."), style = MaterialTheme.typography.bodySmall)
+            Text(t("Accuracy check: measurements from DWD stations (via Bright Sky) and airport weather reports from NOAA's Aviation Weather Center (aviationweather.gov); past forecasts from Open-Meteo's Previous Runs API."), style = MaterialTheme.typography.bodySmall)
             Text(t("Maps: OpenFreeMap, © OpenStreetMap contributors. Place search: Open-Meteo geocoding (GeoNames)."), style = MaterialTheme.typography.bodySmall)
         }
     }
