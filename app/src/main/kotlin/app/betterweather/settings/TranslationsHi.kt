@@ -379,4 +379,13 @@ internal val HI_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "पूरा अंधेरा",
     "Morning: first light %s · bright %s" to "सुबह: पहली रोशनी %s · उजाला %s",
     "Evening: dark %s · fully dark %s" to "शाम: अंधेरा %s · पूरा अंधेरा %s",
+    "Far off: %s." to "बहुत अलग: %s।",
+    "%s (the others %s)" to "%s (बाकी %s)",
+    "Far off %s: %s." to "%s बहुत अलग: %s।",
+    "high %s" to "अधिकतम %s",
+    "low %s" to "न्यूनतम %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "चिह्नित: बाकी स्रोतों से बहुत दूर (▲ ज़्यादा, ▼ कम)",
+    "Marked: far from the other sources" to "चिह्नित: बाकी स्रोतों से बहुत दूर",
+    "Arrows on far-off values" to "अलग मानों पर तीर",
+    "Day table: ▲ more, ▼ less than the other sources" to "दिन की तालिका: ▲ ज़्यादा, ▼ कम, बाकी स्रोतों से",
 )

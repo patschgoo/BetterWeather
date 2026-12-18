@@ -45,6 +45,8 @@ data class CompareUiState(
     val days: List<ConsensusDay> = emptyList(),
     /** Where the sources clearly disagree, earliest first. */
     val flags: List<Disagreement> = emptyList(),
+    /** Days where only one or two sources are far off, for the quiet line under the banner. */
+    val farOff: List<app.betterweather.core.consensus.FarOffDay> = emptyList(),
     /** The day whose source table is open, or null. */
     val openDay: LocalDate? = null,
     /** The day picked in Places, shown hour by hour, and its charts. */
@@ -151,6 +153,7 @@ class CompareViewModel @Inject constructor(
                     sourceCount = forecasts.size,
                     days = days,
                     flags = flags,
+                    farOff = consensus.farOff(days, today),
                     failedSources = bundle.failures.map { f -> f.providerId },
                     error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: t("No forecast available") else null,
                 )

@@ -141,4 +141,24 @@ class ConsensusTest {
         // Thursday both have every hour, so both count.
         assertEquals(2, days[1].high!!.count)
     }
+
+    @Test fun oneFarOffSourceIsNoDisagreementButAQuietLine() {
+        // Six sources with a little rain on Wednesday, one with 8 mm.
+        val dry = (1..6).map { i -> source("s$i") { pt(it, temp = 5.0, rain = if (it == 10) 0.1 * (i % 3) else 0.0, wind = 3.0) } }
+        val wet = source("gfs") { pt(it, temp = 5.0, rain = if (it in 6..9) 2.0 else 0.0, wind = 3.0) }
+        val days = consensus.daily(dry + wet, zone)
+        assertTrue(consensus.disagreements(days, today).isEmpty())
+        val far = consensus.farOff(days, today)
+        assertEquals(1, far.size)
+        assertEquals("gfs", far.single().outliers.single().sourceId)
+        assertEquals(0.0 to 0.2, far.single().others.getValue(OutlierColumn.RAIN).let { (a, b) -> a to Math.round(b * 10) / 10.0 })
+    }
+
+    @Test fun realSplitStaysADisagreementWithoutQuietLine() {
+        val wet = (1..3).map { i -> source("w$i") { pt(it, temp = 5.0, rain = if (it in 6..9) 1.0 + i else 0.0) } }
+        val dry = (1..3).map { i -> source("d$i") { pt(it, temp = 5.0, rain = 0.0) } }
+        val days = consensus.daily(wet + dry, zone)
+        assertEquals(listOf(DisagreementKind.RAIN), consensus.disagreements(days, today).map { it.kind })
+        assertTrue(consensus.farOff(days, today).isEmpty())
+    }
 }

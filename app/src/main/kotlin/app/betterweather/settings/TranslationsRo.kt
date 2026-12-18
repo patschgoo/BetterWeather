@@ -379,4 +379,13 @@ internal val RO_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Întuneric deplin",
     "Morning: first light %s · bright %s" to "Dimineața: prima lumină %s · lumină %s",
     "Evening: dark %s · fully dark %s" to "Seara: întuneric %s · întuneric deplin %s",
+    "Far off: %s." to "Mult diferit: %s.",
+    "%s (the others %s)" to "%s (celelalte %s)",
+    "Far off %s: %s." to "Mult diferit %s: %s.",
+    "high %s" to "max. %s",
+    "low %s" to "min. %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Marcat: departe de celelalte surse (▲ mai mult, ▼ mai puțin)",
+    "Marked: far from the other sources" to "Marcat: departe de celelalte surse",
+    "Arrows on far-off values" to "Săgeți la valorile abătute",
+    "Day table: ▲ more, ▼ less than the other sources" to "Tabelul zilei: ▲ mai mult, ▼ mai puțin decât celelalte surse",
 )

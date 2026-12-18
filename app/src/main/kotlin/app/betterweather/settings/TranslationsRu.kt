@@ -379,4 +379,13 @@ internal val RU_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Совсем темно",
     "Morning: first light %s · bright %s" to "Утро: первый свет %s · светло %s",
     "Evening: dark %s · fully dark %s" to "Вечер: темно %s · совсем темно %s",
+    "Far off: %s." to "Сильно отличается: %s.",
+    "%s (the others %s)" to "%s (остальные %s)",
+    "Far off %s: %s." to "Сильно отличается %s: %s.",
+    "high %s" to "макс. %s",
+    "low %s" to "мин. %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Выделено: далеко от других источников (▲ больше, ▼ меньше)",
+    "Marked: far from the other sources" to "Выделено: далеко от других источников",
+    "Arrows on far-off values" to "Стрелки у выбросов",
+    "Day table: ▲ more, ▼ less than the other sources" to "Таблица дня: ▲ больше, ▼ меньше, чем у других источников",
 )

@@ -5,6 +5,7 @@ import app.betterweather.core.consensus.DisagreementKind
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.SourceForecast
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,9 +30,10 @@ class FlagTextTest {
         return FlagText.detail(flag, days.first { it.date == flag.date }, name = { it.uppercase() })
     }
 
-    @Test fun rainMajorityWetOneDry() {
-        val s = (1..8).map { src("s$it", 4.0 + it) } + src("gem", 0.1)
-        assertEquals("Eight sources expect 5 to 12 mm, GEM only 0.1 mm.", flagFor(s, DisagreementKind.RAIN))
+    @Test fun rainSplitNamesTheFarOffSource() {
+        // Three wet, three dry: a real split. The 20 mm source is far off and named on its own.
+        val s = listOf(src("a", 3.0), src("b", 4.0), src("c", 5.0), src("d", 0.0), src("e", 0.1), src("f", 0.0), src("gfs", 20.0))
+        assertEquals("Three sources expect 3 to 5 mm, D, F and E almost none. Far off: GFS 20.0 mm.", flagFor(s, DisagreementKind.RAIN))
     }
 
     @Test fun rainMajorityDryOneWet() {
@@ -54,10 +56,20 @@ class FlagTextTest {
         assertEquals("Strongest wind from 7 km/h (A) to 36 km/h (B).", flagFor(s, DisagreementKind.WIND))
     }
 
-    @Test fun outliersAreTheMinority() {
+    @Test fun loneDrySourceIsAQuietLineNotABanner() {
         val c = Consensus()
-        val s = (1..3).map { src("s$it", 5.0) } + src("gem", 0.0)
-        val day = c.daily(s, zone).first()
-        assertEquals(setOf("gem"), FlagText.rainOutliers(day))
+        val s = (1..8).map { src("s$it", 4.0 + it) } + src("gem", 0.1)
+        val days = c.daily(s, zone)
+        assertTrue(c.disagreements(days, today).none { it.kind == DisagreementKind.RAIN })
+        assertEquals(mapOf("gem" to mapOf(2 to false)), FlagText.outliers(days.first()))
+        assertEquals("Far off on Thursday: GEM 0.1 mm (the others 5.0 to 12.0 mm).", FlagText.farOff(c.farOff(days, today).single(), name = { it.uppercase() }))
+    }
+
+    @Test fun farOffWindAndRainOnOneLine() {
+        val c = Consensus()
+        val s = listOf(src("a", 0.5, windMs = 2.0), src("b", 0.4, windMs = 3.0), src("c", 0.0, windMs = 2.5), src("d", 0.3, windMs = 3.0),
+            src("e", 0.0, windMs = 2.0), src("gfs", 7.5, windMs = 7.0), src("ecmwf", 5.4, windMs = 3.0))
+        val line = FlagText.farOff(c.farOff(c.daily(s, zone), today).single(), name = { it.uppercase() })
+        assertEquals("Far off on Thursday: ECMWF 5.4 mm, GFS 7.5 mm (the others 0.0 to 0.5 mm); GFS 25 km/h (the others 7 to 11 km/h).", line)
     }
 }

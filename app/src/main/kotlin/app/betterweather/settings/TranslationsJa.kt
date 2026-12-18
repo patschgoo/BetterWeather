@@ -379,4 +379,13 @@ internal val JA_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "真っ暗",
     "Morning: first light %s · bright %s" to "朝: 最初の光 %s · 明るい %s",
     "Evening: dark %s · fully dark %s" to "夕方: 暗い %s · 真っ暗 %s",
+    "Far off: %s." to "大きく外れている: %s。",
+    "%s (the others %s)" to "%s（ほかは%s）",
+    "Far off %s: %s." to "%sの大きく外れた値: %s。",
+    "high %s" to "最高%s",
+    "low %s" to "最低%s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "マーク: ほかの予報元から大きく外れた値（▲多い、▼少ない）",
+    "Marked: far from the other sources" to "マーク: ほかの予報元から大きく外れた値",
+    "Arrows on far-off values" to "外れ値に矢印",
+    "Day table: ▲ more, ▼ less than the other sources" to "日別表: ▲ほかより多い、▼少ない",
 )

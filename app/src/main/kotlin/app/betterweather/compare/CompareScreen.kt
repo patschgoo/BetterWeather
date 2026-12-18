@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,6 +193,7 @@ private fun Charts(
         if (state.span != Span.DAY) state.flags.firstOrNull()?.let { flag ->
             item { FlagBanner(flag, state.flags.drop(1), state.days.firstOrNull { it.date == flag.date }, name) { onOpenDay(flag.date) } }
         }
+        if (state.span != Span.DAY && state.farOff.isNotEmpty()) item { FarOffNote(state.farOff, name, onOpenDay) }
         item {
             ChartCard(t("Temperature"), if (daily) t("Lows dashed · bold: median · shaded: spread") else "${if (Fmt.temp(0.0) == "0°") "°C" else "°F"} · ${consensusNote(data.temperature)}") {
                 LineChart(data.temperature, axis, color, state.selected, onSelect,
@@ -247,6 +249,25 @@ private fun Charts(
 private val AmberLight = Color(0xFFFFF1D6) to Color(0xFF6B4500)
 private val AmberDark = Color(0xFF3A2A0C) to Color(0xFFFFD58A)
 
+/** A quiet line for days where one or two sources are far off but the rest agree; a tap opens that day's table. */
+@Composable
+internal fun FarOffNote(days: List<app.betterweather.core.consensus.FarOffDay>, name: (String) -> String, onOpenDay: (LocalDate?) -> Unit) {
+    val (_, amberInk) = if (LocalDarkTheme.current) AmberDark else AmberLight
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 3.dp)) {
+            days.take(2).forEach { d ->
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = t("Open the day's source table")) { onOpenDay(d.date) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.padding(top = 5.dp).size(8.dp).background(if (LocalDarkTheme.current) amberInk.copy(alpha = .8f) else Color(0xFFE0A030), CircleShape))
+                    Spacer(Modifier.width(9.dp))
+                    Text(FlagText.farOff(d, name) + if (d === days.take(2).last() && days.size > 2) t(" and %s more", days.size - 2) else "",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
 /** Amber note above the charts when sources clearly disagree; a tap opens that day's table. */
 @Composable
 internal fun FlagBanner(flag: Disagreement, more: List<Disagreement>, day: ConsensusDay?, name: (String) -> String, onOpen: () -> Unit) {
@@ -283,8 +304,9 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
     val day = state.days.firstOrNull { it.date == date } ?: return
     val dark = LocalDarkTheme.current
     val (amberBg, amberInk) = if (dark) AmberDark else AmberLight
-    val rainFlag = state.flags.any { it.date == date && it.kind == app.betterweather.core.consensus.DisagreementKind.RAIN }
-    val outliers = if (rainFlag) FlagText.rainOutliers(day) else emptySet()
+    // Values far from the rest, in any column; ▲/▼ shows which way when that is switched on in Settings.
+    val outliers = remember(day) { FlagText.outliers(day) }
+    val arrows = app.betterweather.settings.AppSettings.state.collectAsState().value.outlierArrows
     val name = { id: String -> SourceColors.shortName(id, day.sources.firstOrNull { it.sourceId == id }?.label ?: id) }
     val kmh = { ms: Double? -> ms?.let { "${Fmt.windValue(it)}" } ?: "–" }
     val deg = { c: Double? -> Fmt.temp(c) }
@@ -309,16 +331,17 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
         val nameSize = app.betterweather.ui.rememberFitSize(sources.map { name(it.sourceId) }, nameStyle, cellW * 1.7f - 16.dp)
         val consensusSize = app.betterweather.ui.rememberFitSize(listOf(t("Consensus")), nameStyle, cellW * 1.7f)
         @Composable
-        fun Cells(first: @Composable () -> Unit, cells: List<String>, bold: Boolean = false, header: Boolean = false, highlight: Int = -1) {
+        fun Cells(first: @Composable () -> Unit, cells: List<String>, bold: Boolean = false, header: Boolean = false, highlight: Map<Int, Boolean> = emptyMap()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
                 Box(Modifier.weight(1.7f)) { first() }
                 cells.forEachIndexed { i, c ->
                     val style = if (header) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium
-                    val hl = i == highlight
+                    val hl = i in highlight
+                    val shown = if (hl && arrows) (if (highlight[i] == true) "▲\u2009" else "▼\u2009") + c else c
                     // "Viento km/h" puts the unit on a second line rather than being cut off.
                     if (header) app.betterweather.ui.WrapFitText(c, style = style.copy(fontSize = headSize), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(start = 4.dp), minSize = headSize)
-                    else Text(c, style = style, textAlign = TextAlign.End,
+                    else Text(shown, style = style, textAlign = TextAlign.End, maxLines = 1, softWrap = false,
                         fontWeight = if (bold || hl) FontWeight.Bold else null,
                         color = when { hl -> amberInk; header -> MaterialTheme.colorScheme.onSurfaceVariant; else -> Color.Unspecified },
                         modifier = Modifier.weight(1f).padding(start = 4.dp)
@@ -340,12 +363,18 @@ internal fun DayTable(state: CompareUiState, onOpenDay: (LocalDate?) -> Unit, on
                             fontWeight = if (focus) FontWeight.Bold else null), minSize = nameSize)
                     }
                 }, listOf(deg(s.highC), deg(s.lowC), mm(s.rainMm), kmh(s.maxWindMs)), bold = focus,
-                    highlight = if (s.sourceId in outliers) 2 else -1)
+                    highlight = outliers[s.sourceId].orEmpty())
             }
         }
         HorizontalDivider(thickness = 1.5.dp, color = MaterialTheme.colorScheme.onSurface)
         Cells({ app.betterweather.ui.FitText(t("Consensus"), style = nameStyle.copy(fontSize = minOf(nameSize.value, consensusSize.value).sp), minSize = app.betterweather.ui.MIN_TEXT) },
             listOf(deg(day.high?.median), deg(day.low?.median), mm(day.rain?.median), kmh(day.maxWind?.median)), bold = true)
+        if (outliers.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Box(Modifier.size(width = 16.dp, height = 12.dp).background(amberBg, RoundedCornerShape(3.dp)))
+            Spacer(Modifier.width(7.dp))
+            Text(if (arrows) t("Marked: far from the other sources (▲ more, ▼ less)") else t("Marked: far from the other sources"),
+                style = MaterialTheme.typography.bodySmall)
+        }
         Text(t("Consensus is the median of the sources. Highs, lows and wind are each source's own extremes for the day."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
     }

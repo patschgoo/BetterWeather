@@ -379,4 +379,13 @@ internal val AR_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "ظلام تام",
     "Morning: first light %s · bright %s" to "الصباح: أول ضوء %s · مضيء %s",
     "Evening: dark %s · fully dark %s" to "المساء: مظلم %s · ظلام تام %s",
+    "Far off: %s." to "بعيد جدًا: %s.",
+    "%s (the others %s)" to "%s (البقية %s)",
+    "Far off %s: %s." to "بعيد جدًا %s: %s.",
+    "high %s" to "العظمى %s",
+    "low %s" to "الصغرى %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "مميّز: بعيد عن المصادر الأخرى (▲ أكثر، ▼ أقل)",
+    "Marked: far from the other sources" to "مميّز: بعيد عن المصادر الأخرى",
+    "Arrows on far-off values" to "أسهم على القيم الشاذة",
+    "Day table: ▲ more, ▼ less than the other sources" to "جدول اليوم: ▲ أكثر، ▼ أقل من المصادر الأخرى",
 )

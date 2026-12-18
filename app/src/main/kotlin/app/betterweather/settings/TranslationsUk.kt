@@ -379,4 +379,13 @@ internal val UK_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Зовсім темно",
     "Morning: first light %s · bright %s" to "Ранок: перше світло %s · світло %s",
     "Evening: dark %s · fully dark %s" to "Вечір: темно %s · зовсім темно %s",
+    "Far off: %s." to "Сильно відрізняється: %s.",
+    "%s (the others %s)" to "%s (решта %s)",
+    "Far off %s: %s." to "Сильно відрізняється %s: %s.",
+    "high %s" to "макс. %s",
+    "low %s" to "мін. %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Виділено: далеко від інших джерел (▲ більше, ▼ менше)",
+    "Marked: far from the other sources" to "Виділено: далеко від інших джерел",
+    "Arrows on far-off values" to "Стрілки біля викидів",
+    "Day table: ▲ more, ▼ less than the other sources" to "Таблиця дня: ▲ більше, ▼ менше, ніж в інших джерел",
 )

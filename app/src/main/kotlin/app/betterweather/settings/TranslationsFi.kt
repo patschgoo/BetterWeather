@@ -379,4 +379,13 @@ internal val FI_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Täysin pimeää",
     "Morning: first light %s · bright %s" to "Aamu: ensivalo %s · valoisaa %s",
     "Evening: dark %s · fully dark %s" to "Ilta: pimeää %s · täysin pimeää %s",
+    "Far off: %s." to "Selvästi poikkeava: %s.",
+    "%s (the others %s)" to "%s (muut %s)",
+    "Far off %s: %s." to "Selvästi poikkeava %s: %s.",
+    "high %s" to "ylin %s",
+    "low %s" to "alin %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Merkitty: kaukana muista lähteistä (▲ enemmän, ▼ vähemmän)",
+    "Marked: far from the other sources" to "Merkitty: kaukana muista lähteistä",
+    "Arrows on far-off values" to "Nuolet poikkeaville arvoille",
+    "Day table: ▲ more, ▼ less than the other sources" to "Päivän taulukko: ▲ enemmän, ▼ vähemmän kuin muut lähteet",
 )

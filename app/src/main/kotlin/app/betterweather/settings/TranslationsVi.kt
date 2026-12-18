@@ -379,4 +379,13 @@ internal val VI_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Tối hẳn",
     "Morning: first light %s · bright %s" to "Sáng: ánh sáng đầu %s · sáng %s",
     "Evening: dark %s · fully dark %s" to "Tối: tối %s · tối hẳn %s",
+    "Far off: %s." to "Lệch xa: %s.",
+    "%s (the others %s)" to "%s (các nguồn khác %s)",
+    "Far off %s: %s." to "Lệch xa %s: %s.",
+    "high %s" to "cao %s",
+    "low %s" to "thấp %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Đánh dấu: lệch xa các nguồn khác (▲ nhiều hơn, ▼ ít hơn)",
+    "Marked: far from the other sources" to "Đánh dấu: lệch xa các nguồn khác",
+    "Arrows on far-off values" to "Mũi tên ở giá trị lệch",
+    "Day table: ▲ more, ▼ less than the other sources" to "Bảng ngày: ▲ nhiều hơn, ▼ ít hơn các nguồn khác",
 )

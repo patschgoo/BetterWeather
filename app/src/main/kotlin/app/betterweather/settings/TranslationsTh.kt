@@ -379,4 +379,13 @@ internal val TH_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "มืดสนิท",
     "Morning: first light %s · bright %s" to "เช้า: แสงแรก %s · สว่าง %s",
     "Evening: dark %s · fully dark %s" to "ค่ำ: มืด %s · มืดสนิท %s",
+    "Far off: %s." to "ต่างมาก: %s",
+    "%s (the others %s)" to "%s (แหล่งอื่น %s)",
+    "Far off %s: %s." to "ต่างมาก%s: %s",
+    "high %s" to "สูงสุด %s",
+    "low %s" to "ต่ำสุด %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "ที่ทำเครื่องหมาย: ห่างจากแหล่งอื่นมาก (▲ มากกว่า, ▼ น้อยกว่า)",
+    "Marked: far from the other sources" to "ที่ทำเครื่องหมาย: ห่างจากแหล่งอื่นมาก",
+    "Arrows on far-off values" to "ลูกศรที่ค่าที่ต่างมาก",
+    "Day table: ▲ more, ▼ less than the other sources" to "ตารางรายวัน: ▲ มากกว่า, ▼ น้อยกว่าแหล่งอื่น",
 )

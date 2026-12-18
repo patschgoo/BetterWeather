@@ -379,4 +379,13 @@ internal val FA_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "کاملاً تاریک",
     "Morning: first light %s · bright %s" to "صبح: نخستین نور %s · روشن %s",
     "Evening: dark %s · fully dark %s" to "عصر: تاریک %s · کاملاً تاریک %s",
+    "Far off: %s." to "بسیار متفاوت: %s.",
+    "%s (the others %s)" to "%s (بقیه %s)",
+    "Far off %s: %s." to "بسیار متفاوت %s: %s.",
+    "high %s" to "بیشینه %s",
+    "low %s" to "کمینه %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "علامت‌دار: دور از منابع دیگر (▲ بیشتر، ▼ کمتر)",
+    "Marked: far from the other sources" to "علامت‌دار: دور از منابع دیگر",
+    "Arrows on far-off values" to "پیکان کنار مقادیر پرت",
+    "Day table: ▲ more, ▼ less than the other sources" to "جدول روز: ▲ بیشتر، ▼ کمتر از منابع دیگر",
 )

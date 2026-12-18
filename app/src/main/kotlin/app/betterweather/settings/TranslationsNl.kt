@@ -379,4 +379,13 @@ internal val NL_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Helemaal donker",
     "Morning: first light %s · bright %s" to "Ochtend: eerste licht %s · licht %s",
     "Evening: dark %s · fully dark %s" to "Avond: donker %s · helemaal donker %s",
+    "Far off: %s." to "Ver afwijkend: %s.",
+    "%s (the others %s)" to "%s (de rest %s)",
+    "Far off %s: %s." to "Ver afwijkend %s: %s.",
+    "high %s" to "max %s",
+    "low %s" to "min %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Gemarkeerd: ver van de andere bronnen (▲ meer, ▼ minder)",
+    "Marked: far from the other sources" to "Gemarkeerd: ver van de andere bronnen",
+    "Arrows on far-off values" to "Pijlen bij afwijkende waarden",
+    "Day table: ▲ more, ▼ less than the other sources" to "Dagtabel: ▲ meer, ▼ minder dan de andere bronnen",
 )

@@ -379,4 +379,13 @@ internal val MS_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Gelap gelita",
     "Morning: first light %s · bright %s" to "Pagi: cahaya pertama %s · cerah %s",
     "Evening: dark %s · fully dark %s" to "Petang: gelap %s · gelap gelita %s",
+    "Far off: %s." to "Jauh berbeza: %s.",
+    "%s (the others %s)" to "%s (yang lain %s)",
+    "Far off %s: %s." to "Jauh berbeza %s: %s.",
+    "high %s" to "maks %s",
+    "low %s" to "min %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Ditanda: jauh daripada sumber lain (▲ lebih, ▼ kurang)",
+    "Marked: far from the other sources" to "Ditanda: jauh daripada sumber lain",
+    "Arrows on far-off values" to "Anak panah pada nilai terpencil",
+    "Day table: ▲ more, ▼ less than the other sources" to "Jadual hari: ▲ lebih, ▼ kurang daripada sumber lain",
 )

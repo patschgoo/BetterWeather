@@ -23,6 +23,19 @@ data class ConsensusConfig(
     /** Daily maximum wind: "disagree" when the band is wider than this. */
     val windSpreadMs: Double = 5.0,
 
+    /**
+     * Far-off values (see [Outliers]): at least [outlierFactor] times the median absolute deviation from the median,
+     * never less than the floor, and at least the minimum distance. Needs [outlierMinSources] values.
+     */
+    val outlierFactor: Double = 3.0,
+    val outlierMinSources: Int = 4,
+    val outlierRainFloorMm: Double = 0.25,
+    val outlierRainMinMm: Double = 2.0,
+    val outlierTempFloorC: Double = 0.5,
+    val outlierTempMinC: Double = 3.0,
+    val outlierWindFloorMs: Double = 1.0,
+    val outlierWindMinMs: Double = 3.0,
+
     /** Spread at which agreement for a variable drops to 0 (linear from 0 spread = 100). */
     val agreementZeroSpread: Map<Variable, Double> = mapOf(
         Variable.TEMPERATURE to 8.0,
