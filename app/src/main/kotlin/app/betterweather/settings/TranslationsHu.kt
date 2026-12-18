@@ -379,4 +379,13 @@ internal val HU_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Teljes sötét",
     "Morning: first light %s · bright %s" to "Reggel: első fény %s · világos %s",
     "Evening: dark %s · fully dark %s" to "Este: sötét %s · teljes sötét %s",
+    "Far off: %s." to "Nagyon eltér: %s.",
+    "%s (the others %s)" to "%s (a többi %s)",
+    "Far off %s: %s." to "Nagyon eltér %s: %s.",
+    "high %s" to "max. %s",
+    "low %s" to "min. %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Jelölve: messze a többi forrástól (▲ több, ▼ kevesebb)",
+    "Marked: far from the other sources" to "Jelölve: messze a többi forrástól",
+    "Arrows on far-off values" to "Nyilak az eltérő értékeknél",
+    "Day table: ▲ more, ▼ less than the other sources" to "Napi táblázat: ▲ több, ▼ kevesebb, mint a többi forrás",
 )

@@ -379,4 +379,13 @@ internal val TR_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Zifiri karanlık",
     "Morning: first light %s · bright %s" to "Sabah: ilk ışık %s · aydınlık %s",
     "Evening: dark %s · fully dark %s" to "Akşam: karanlık %s · zifiri karanlık %s",
+    "Far off: %s." to "Çok farklı: %s.",
+    "%s (the others %s)" to "%s (diğerleri %s)",
+    "Far off %s: %s." to "Çok farklı %s: %s.",
+    "high %s" to "en yüksek %s",
+    "low %s" to "en düşük %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "İşaretli: diğer kaynaklardan uzak (▲ daha çok, ▼ daha az)",
+    "Marked: far from the other sources" to "İşaretli: diğer kaynaklardan uzak",
+    "Arrows on far-off values" to "Aykırı değerlerde oklar",
+    "Day table: ▲ more, ▼ less than the other sources" to "Gün tablosu: ▲ diğer kaynaklardan çok, ▼ az",
 )

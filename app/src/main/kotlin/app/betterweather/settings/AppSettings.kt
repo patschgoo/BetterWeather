@@ -58,6 +58,8 @@ data class SettingsValues(
     val sunStyle: SunStyle = SunStyle.LINE,
     /** Whether the sun times on Today are open (all six times) or closed (sunrise and sunset); remembered. */
     val sunOpen: Boolean = false,
+    /** ▲ or ▼ beside far-off values in the day table, saying which way they are off. */
+    val outlierArrows: Boolean = false,
 )
 
 object AppSettings {
@@ -95,6 +97,7 @@ object AppSettings {
             measuredWeights = p.getBoolean("measured_weights", true),
             sunStyle = enumOf(SunStyle.entries.toTypedArray(), "sun_style", SunStyle.LINE),
             sunOpen = p.getBoolean("sun_open", false),
+            outlierArrows = p.getBoolean("outlier_arrows", false),
         )
         I18n.follow(current.language)
     }
@@ -121,6 +124,7 @@ object AppSettings {
         if (after.measuredWeights != before.measuredWeights) e.putBoolean("measured_weights", after.measuredWeights)
         if (after.sunStyle != before.sunStyle) e.putString("sun_style", after.sunStyle.name)
         if (after.sunOpen != before.sunOpen) e.putBoolean("sun_open", after.sunOpen)
+        if (after.outlierArrows != before.outlierArrows) e.putBoolean("outlier_arrows", after.outlierArrows)
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)

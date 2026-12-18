@@ -162,7 +162,9 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
      * [today] decides whether a day is called "today", "tomorrow" or by its weekday.
      */
     fun disagreements(days: List<ConsensusDay>, today: LocalDate, locale: Locale = Locale.ENGLISH): List<Disagreement> =
-        days.flatMap { day ->
+        days.flatMap { all ->
+            // One or two far-off sources alone are not a disagreement (see [farOff]); judge the rest.
+            val day = trimmed(all)
             val name = dayName(day.date, today, locale)
             val ahead = java.time.temporal.ChronoUnit.DAYS.between(today, day.date)
             buildList {
@@ -189,6 +191,36 @@ class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
                 }
             }
         }
+
+    /** [day] without its far-off values, with the high, low and wind recomputed from the rest. */
+    fun trimmed(day: ConsensusDay): ConsensusDay {
+        val outliers = Outliers.of(day, config)
+        if (outliers.isEmpty()) return day
+        val s = Outliers.without(day.sources, outliers)
+        return day.copy(
+            high = weighted(s, DailySummary::highC), low = weighted(s, DailySummary::lowC),
+            rain = weighted(s, DailySummary::rainMm), rainChance = weighted(s, DailySummary::maxRainChancePct),
+            maxWind = weighted(s, DailySummary::maxWindMs), sources = s,
+        )
+    }
+
+    /**
+     * Days where one or two sources are far off while the rest agree: no disagreement, but worth a quiet line.
+     * Outliers in a column whose kind is already a disagreement that day are left to the banner.
+     */
+    fun farOff(days: List<ConsensusDay>, today: LocalDate): List<FarOffDay> {
+        val flagged = disagreements(days, today).map { it.date to it.kind }.toSet()
+        return days.mapNotNull { day ->
+            val out = Outliers.of(day, config).filter { (day.date to it.column.kind) !in flagged }
+            if (out.isEmpty()) return@mapNotNull null
+            val others = out.map { it.column }.distinct().associateWith { col ->
+                val ids = out.filter { it.column == col }.map { it.sourceId }.toSet()
+                val v = day.sources.filter { it.sourceId !in ids }.mapNotNull { col.of(it) }
+                v.min() to v.max()
+            }
+            FarOffDay(day.date, java.time.temporal.ChronoUnit.DAYS.between(today, day.date), out, others)
+        }
+    }
 
     /**
      * Only whole days are compared. A source that covers part of a day (MET Norway and Bright Sky start at the current

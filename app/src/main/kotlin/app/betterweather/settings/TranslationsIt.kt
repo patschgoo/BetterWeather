@@ -379,4 +379,13 @@ internal val IT_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Buio pieno",
     "Morning: first light %s · bright %s" to "Mattina: prima luce %s · chiaro %s",
     "Evening: dark %s · fully dark %s" to "Sera: buio %s · buio pieno %s",
+    "Far off: %s." to "Molto diverso: %s.",
+    "%s (the others %s)" to "%s (le altre %s)",
+    "Far off %s: %s." to "Molto diverso %s: %s.",
+    "high %s" to "max %s",
+    "low %s" to "min %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Evidenziato: lontano dalle altre fonti (▲ di più, ▼ di meno)",
+    "Marked: far from the other sources" to "Evidenziato: lontano dalle altre fonti",
+    "Arrows on far-off values" to "Frecce sui valori fuori norma",
+    "Day table: ▲ more, ▼ less than the other sources" to "Tabella del giorno: ▲ di più, ▼ di meno delle altre fonti",
 )

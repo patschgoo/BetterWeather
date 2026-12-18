@@ -379,4 +379,13 @@ internal val CS_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Úplná tma",
     "Morning: first light %s · bright %s" to "Ráno: první světlo %s · světlo %s",
     "Evening: dark %s · fully dark %s" to "Večer: tma %s · úplná tma %s",
+    "Far off: %s." to "Výrazně mimo: %s.",
+    "%s (the others %s)" to "%s (ostatní %s)",
+    "Far off %s: %s." to "Výrazně mimo %s: %s.",
+    "high %s" to "max. %s",
+    "low %s" to "min. %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Označeno: daleko od ostatních zdrojů (▲ více, ▼ méně)",
+    "Marked: far from the other sources" to "Označeno: daleko od ostatních zdrojů",
+    "Arrows on far-off values" to "Šipky u odlehlých hodnot",
+    "Day table: ▲ more, ▼ less than the other sources" to "Tabulka dne: ▲ více, ▼ méně než ostatní zdroje",
 )

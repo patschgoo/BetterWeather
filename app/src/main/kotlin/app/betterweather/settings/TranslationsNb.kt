@@ -379,4 +379,13 @@ internal val NB_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Helt mørkt",
     "Morning: first light %s · bright %s" to "Morgen: første lys %s · lyst %s",
     "Evening: dark %s · fully dark %s" to "Kveld: mørkt %s · helt mørkt %s",
+    "Far off: %s." to "Langt unna: %s.",
+    "%s (the others %s)" to "%s (de øvrige %s)",
+    "Far off %s: %s." to "Langt unna %s: %s.",
+    "high %s" to "maks %s",
+    "low %s" to "min %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Markert: langt fra de øvrige kildene (▲ mer, ▼ mindre)",
+    "Marked: far from the other sources" to "Markert: langt fra de øvrige kildene",
+    "Arrows on far-off values" to "Piler ved avvikende verdier",
+    "Day table: ▲ more, ▼ less than the other sources" to "Dagstabell: ▲ mer, ▼ mindre enn de øvrige kildene",
 )

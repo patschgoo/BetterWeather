@@ -379,4 +379,13 @@ internal val DE_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Ganz dunkel",
     "Morning: first light %s · bright %s" to "Morgen: erstes Licht %s · hell %s",
     "Evening: dark %s · fully dark %s" to "Abend: dunkel %s · ganz dunkel %s",
+    "Far off: %s." to "Weit abweichend: %s.",
+    "%s (the others %s)" to "%s (die übrigen %s)",
+    "Far off %s: %s." to "Weit abweichend %s: %s.",
+    "high %s" to "Hoch %s",
+    "low %s" to "Tief %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Markiert: weit weg von den übrigen Quellen (▲ mehr, ▼ weniger)",
+    "Marked: far from the other sources" to "Markiert: weit weg von den übrigen Quellen",
+    "Arrows on far-off values" to "Pfeile bei Ausreißern",
+    "Day table: ▲ more, ▼ less than the other sources" to "Tagestabelle: ▲ mehr, ▼ weniger als die übrigen Quellen",
 )

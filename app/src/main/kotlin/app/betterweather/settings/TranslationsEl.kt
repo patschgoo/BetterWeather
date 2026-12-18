@@ -379,4 +379,13 @@ internal val EL_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Πλήρες σκοτάδι",
     "Morning: first light %s · bright %s" to "Πρωί: πρώτο φως %s · φωτεινά %s",
     "Evening: dark %s · fully dark %s" to "Βράδυ: σκοτάδι %s · πλήρες σκοτάδι %s",
+    "Far off: %s." to "Πολύ διαφορετικό: %s.",
+    "%s (the others %s)" to "%s (οι υπόλοιπες %s)",
+    "Far off %s: %s." to "Πολύ διαφορετικό %s: %s.",
+    "high %s" to "μέγ. %s",
+    "low %s" to "ελάχ. %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Σημειωμένο: μακριά από τις άλλες πηγές (▲ περισσότερο, ▼ λιγότερο)",
+    "Marked: far from the other sources" to "Σημειωμένο: μακριά από τις άλλες πηγές",
+    "Arrows on far-off values" to "Βέλη σε τιμές που ξεφεύγουν",
+    "Day table: ▲ more, ▼ less than the other sources" to "Πίνακας ημέρας: ▲ περισσότερο, ▼ λιγότερο από τις άλλες πηγές",
 )

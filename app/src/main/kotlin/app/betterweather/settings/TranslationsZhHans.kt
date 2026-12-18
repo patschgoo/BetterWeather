@@ -379,4 +379,13 @@ internal val ZH_HANS_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "全黑",
     "Morning: first light %s · bright %s" to "早晨：第一缕光 %s · 天亮 %s",
     "Evening: dark %s · fully dark %s" to "傍晚：天黑 %s · 全黑 %s",
+    "Far off: %s." to "明显偏离：%s。",
+    "%s (the others %s)" to "%s（其他%s）",
+    "Far off %s: %s." to "%s明显偏离：%s。",
+    "high %s" to "最高%s",
+    "low %s" to "最低%s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "标记：与其他来源相差很远（▲偏多，▼偏少）",
+    "Marked: far from the other sources" to "标记：与其他来源相差很远",
+    "Arrows on far-off values" to "偏离值显示箭头",
+    "Day table: ▲ more, ▼ less than the other sources" to "每日表格：▲比其他来源多，▼少",
 )

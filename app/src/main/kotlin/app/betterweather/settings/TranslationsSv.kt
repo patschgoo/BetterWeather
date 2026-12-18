@@ -379,4 +379,13 @@ internal val SV_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Helt mörkt",
     "Morning: first light %s · bright %s" to "Morgon: första ljus %s · ljust %s",
     "Evening: dark %s · fully dark %s" to "Kväll: mörkt %s · helt mörkt %s",
+    "Far off: %s." to "Långt ifrån: %s.",
+    "%s (the others %s)" to "%s (övriga %s)",
+    "Far off %s: %s." to "Långt ifrån %s: %s.",
+    "high %s" to "max %s",
+    "low %s" to "min %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Markerat: långt från övriga källor (▲ mer, ▼ mindre)",
+    "Marked: far from the other sources" to "Markerat: långt från övriga källor",
+    "Arrows on far-off values" to "Pilar vid avvikande värden",
+    "Day table: ▲ more, ▼ less than the other sources" to "Dagstabell: ▲ mer, ▼ mindre än övriga källor",
 )

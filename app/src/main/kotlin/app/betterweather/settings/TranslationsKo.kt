@@ -379,4 +379,13 @@ internal val KO_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "완전히 어두움",
     "Morning: first light %s · bright %s" to "아침: 첫 빛 %s · 밝음 %s",
     "Evening: dark %s · fully dark %s" to "저녁: 어두움 %s · 완전히 어두움 %s",
+    "Far off: %s." to "크게 벗어남: %s.",
+    "%s (the others %s)" to "%s(나머지 %s)",
+    "Far off %s: %s." to "%s 크게 벗어남: %s.",
+    "high %s" to "최고 %s",
+    "low %s" to "최저 %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "표시: 다른 출처와 크게 다름(▲ 많음, ▼ 적음)",
+    "Marked: far from the other sources" to "표시: 다른 출처와 크게 다름",
+    "Arrows on far-off values" to "벗어난 값에 화살표",
+    "Day table: ▲ more, ▼ less than the other sources" to "일별 표: 다른 출처보다 ▲ 많음, ▼ 적음",
 )

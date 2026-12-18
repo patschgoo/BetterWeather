@@ -266,6 +266,11 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
                         Value(if (values.language == "en") Lang.EN.label else t("Phone language (%s)", I18n.phone().label))
                     }
                     Row2("Sun on Today", values.sunStyle.label, onClick = { dialog = "sun" }) { Chevron() }
+                    Row2("Arrows on far-off values", "Day table: ▲ more, ▼ less than the other sources",
+                        onClick = { onChange { it.copy(outlierArrows = !it.outlierArrows) } }) {
+                        Switch(checked = values.outlierArrows, onCheckedChange = { v -> onChange { it.copy(outlierArrows = v) } },
+                            modifier = Modifier.semantics { contentDescription = t("Arrows on far-off values") })
+                    }
                 }
             }
             item { Group("Widgets") { WidgetDefaults(values, onChange) } }

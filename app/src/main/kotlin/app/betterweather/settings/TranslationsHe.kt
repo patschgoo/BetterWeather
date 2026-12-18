@@ -379,4 +379,13 @@ internal val HE_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "חשוך לגמרי",
     "Morning: first light %s · bright %s" to "בוקר: אור ראשון %s · מואר %s",
     "Evening: dark %s · fully dark %s" to "ערב: חשוך %s · חשוך לגמרי %s",
+    "Far off: %s." to "חריג מאוד: %s.",
+    "%s (the others %s)" to "%s (השאר %s)",
+    "Far off %s: %s." to "חריג מאוד %s: %s.",
+    "high %s" to "מקס׳ %s",
+    "low %s" to "מינ׳ %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "מסומן: רחוק משאר המקורות (▲ יותר, ▼ פחות)",
+    "Marked: far from the other sources" to "מסומן: רחוק משאר המקורות",
+    "Arrows on far-off values" to "חצים ליד ערכים חריגים",
+    "Day table: ▲ more, ▼ less than the other sources" to "טבלת היום: ▲ יותר, ▼ פחות משאר המקורות",
 )

@@ -379,4 +379,13 @@ internal val ID_TEXTS: Map<String, String> = hashMapOf(
     "Fully dark" to "Gelap total",
     "Morning: first light %s · bright %s" to "Pagi: cahaya pertama %s · terang %s",
     "Evening: dark %s · fully dark %s" to "Malam: gelap %s · gelap total %s",
+    "Far off: %s." to "Jauh berbeda: %s.",
+    "%s (the others %s)" to "%s (yang lain %s)",
+    "Far off %s: %s." to "Jauh berbeda %s: %s.",
+    "high %s" to "maks %s",
+    "low %s" to "min %s",
+    "Marked: far from the other sources (▲ more, ▼ less)" to "Ditandai: jauh dari sumber lain (▲ lebih, ▼ kurang)",
+    "Marked: far from the other sources" to "Ditandai: jauh dari sumber lain",
+    "Arrows on far-off values" to "Panah pada nilai menyimpang",
+    "Day table: ▲ more, ▼ less than the other sources" to "Tabel hari: ▲ lebih, ▼ kurang dari sumber lain",
 )
