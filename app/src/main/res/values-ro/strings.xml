@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Redimensionează-l: cerc vânt, busolă, apoi bandă vânt</string>
     <string name="widget_places_description">Unde ești și locurile tale unul lângă altul (4 × 1)</string>
     <string name="label_widget_place">Locul widgetului</string>
+    <string name="widget_changes_description">Ce s-a schimbat de ieri: părți ale zilei marcate și cea mai mare schimbare (4 × 2)</string>
     <string name="label_widget_settings">Setări widget</string>
     <string name="label_weather">Vreme</string>
     <string name="label_clock">Ceas</string>
     <string name="label_radar">Radar de precipitații</string>
     <string name="label_wind">Vânt</string>
     <string name="label_places">Locuri</string>
+    <string name="label_changes">Schimbări de prognoză</string>
 </resources>

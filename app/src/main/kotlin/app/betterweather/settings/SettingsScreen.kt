@@ -149,9 +149,9 @@ fun SettingsRoute() {
         val after = AppSettings.current
         if (after.refreshMinutes != before.refreshMinutes) WidgetRefresh.reschedule(context)
         if (after.appIcon != before.appIcon) AppIcon.apply(context, after.appIcon)
-        if (after.notes != before.notes || (after.notes.onCount > 0 && (after.temperature != before.temperature || after.sourcesOff != before.sourcesOff || after.language != before.language))) {
+        if (after.notes != before.notes || after.changes != before.changes || (app.betterweather.notes.Notes.anyOn() && (after.temperature != before.temperature || after.sourcesOff != before.sourcesOff || after.language != before.language))) {
             app.betterweather.notes.Notes.sync(context)
-            if (after.notes.onCount > before.notes.onCount && !app.betterweather.notes.Notes.allowed(context) && android.os.Build.VERSION.SDK_INT >= 33) {
+            if ((after.notes.onCount > before.notes.onCount || (after.changes.on && !before.changes.on)) && !app.betterweather.notes.Notes.allowed(context) && android.os.Build.VERSION.SDK_INT >= 33) {
                 askNotes.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
         }
@@ -278,8 +278,9 @@ private fun MainPage(values: SettingsValues, onPage: (SettingsPage) -> Unit, onC
                 Group("Notifications") {
                     val n = values.notes
                     val names = listOfNotNull(t("status bar").takeIf { n.statusBar }, t("rain heads-up").takeIf { n.rainSoon },
-                        t("evening note").takeIf { n.eveningDisagree }, t("morning note").takeIf { n.morning })
-                    Row2(t("%s of 4 on", n.onCount), if (names.isEmpty()) t("All off") else names.joinToString(", ").replaceFirstChar { it.uppercase(Fmt.locale) },
+                        t("evening note").takeIf { n.eveningDisagree }, t("morning note").takeIf { n.morning },
+                        t("forecast changes").takeIf { values.changes.on })
+                    Row2(t("%s of 5 on", n.onCount + if (values.changes.on) 1 else 0), if (names.isEmpty()) t("All off") else names.joinToString(", ").replaceFirstChar { it.uppercase(Fmt.locale) },
                         onClick = { onPage(SettingsPage.NOTIFICATIONS) }) { Chevron() }
                 }
             }
@@ -540,8 +541,10 @@ private fun NotificationsPage(values: SettingsValues, onChange: ((SettingsValues
         NoteRow("Morning note on days that need it", "Rain, frost, strong wind or a big disagreement", n.morning, Fmt.clock(n.morningAt),
             { pickTime(n.morningAt) { t -> setNotes { it.copy(morningAt = t) } } },
             t("Frost tonight, rain from %s", Fmt.clock(10 * 60)), t("%s at %s", Fmt.temp(-3.0), Fmt.clock(6 * 60)) + " · " + t("%s/%s agree", 8, 9)) { v -> setNotes { it.copy(morning = v) } }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        ChangeRows(values, onChange, pickTime)
     }
-    if (n.onCount > 0 && !app.betterweather.notes.Notes.allowed(context)) {
+    if ((n.onCount > 0 || values.changes.on) && !app.betterweather.notes.Notes.allowed(context)) {
         Text(t("Notifications are blocked for BetterWeather. Tap here to allow them in the phone's settings."),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.clickable(role = Role.Button) {
@@ -582,6 +585,107 @@ private fun NoteRow(
             }
         }
     }
+}
+
+/* ---------- "When the forecast changes": a switch, three choices and the plans ---------- */
+
+@Composable
+private fun ChangeRows(values: SettingsValues, onChange: ((SettingsValues) -> SettingsValues) -> Unit, pickTime: (Int, (Int) -> Unit) -> Unit) {
+    val c = values.changes
+    val set = { f: (app.betterweather.changes.ChangeSettings) -> app.betterweather.changes.ChangeSettings -> onChange { it.copy(changes = f(it.changes)) } }
+    NoteRow("When the forecast changes", "Next 12 hours right away, later days at", c.on, Fmt.clock(c.eveningAt),
+        { pickTime(c.eveningAt) { m -> set { it.copy(eveningAt = m) } } },
+        t("%s: rain now", t("Tomorrow")), t("Yesterday: %s. Now from %s, about %s", t("dry"), Fmt.clock(12 * 60), Fmt.rain(2.5)) + " · " + t("%s of %s sources agree", 6, 9)) { v -> set { it.copy(on = v) } }
+    if (!c.on) return
+    Choice("What counts", listOf(app.betterweather.changes.ChangeLevel.RAIN_SNOW to "Rain, snow", app.betterweather.changes.ChangeLevel.WEATHER to "Weather type",
+        app.betterweather.changes.ChangeLevel.EVERYTHING to "Everything"), c.level) { v -> set { it.copy(level = v) } }
+    Text(when (c.level) {
+        app.betterweather.changes.ChangeLevel.RAIN_SNOW -> t("Rain or snow comes or goes.")
+        app.betterweather.changes.ChangeLevel.WEATHER -> t("Rain, snow, thunder, frost or strong wind comes or goes.")
+        app.betterweather.changes.ChangeLevel.EVERYTHING -> t("Also the high moving 5° or more, or rain doubling.")
+    }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp))
+    Choice("How far ahead", listOf(2 to t("%s days", 2), 3 to t("%s days", 3), 7 to t("%s days", 7)), c.days) { v -> set { it.copy(days = v) } }
+    Choice("Good news too", listOf(true to "Yes", false to "No"), c.better) { v -> set { it.copy(better = v) } }
+    Plans(c.plans, onAdd = { p -> set { it.copy(plans = (it.plans + p).sortedWith(compareBy({ x -> x.date }, { x -> x.fromMin }))) } },
+        onRemove = { p -> set { it.copy(plans = it.plans - p) } })
+}
+
+/** A label and a row of choices, as small segmented buttons. */
+@Composable
+private fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp)) {
+        Text(t(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val labels = options.map { t(it.second) }
+        val size = app.betterweather.ui.rememberFitSize(labels, MaterialTheme.typography.labelLarge,
+            (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 64.dp) / options.size - 32.dp)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            options.forEachIndexed { i, (v, _) ->
+                SegmentedButton(selected = v == selected, onClick = { onPick(v) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) {
+                    app.betterweather.ui.FitText(labels[i], style = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = size), minSize = size)
+                }
+            }
+        }
+    }
+}
+
+/** Plans: a time window on a day, watched closely; every change for it is told, also small ones. */
+@Composable
+private fun Plans(plans: List<app.betterweather.changes.Plan>, onAdd: (app.betterweather.changes.Plan) -> Unit, onRemove: (app.betterweather.changes.Plan) -> Unit) {
+    var adding by remember { mutableStateOf(false) }
+    val today = java.time.LocalDate.now()
+    Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+        Text(t("Plans"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("Every change for these hours is told, also small ones, and a note comes the evening before."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        plans.filter { !it.date.isBefore(today) }.forEach { p ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(p.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(app.betterweather.changes.ChangeNotes.dayName(p.date, today) + ", " +
+                        p.date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT).withLocale(Fmt.locale)) +
+                        " · ${Fmt.clock(p.fromMin)}–${Fmt.clock(p.untilMin)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = { onRemove(p) }) { Text(t("Remove")) }
+            }
+        }
+        TextButton(onClick = { adding = true }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("+ " + t("Add a plan")) }
+    }
+    if (adding) PlanDialog(onDone = { p -> adding = false; p?.let(onAdd) })
+}
+
+@Composable
+private fun PlanDialog(onDone: (app.betterweather.changes.Plan?) -> Unit) {
+    val context = LocalContext.current
+    var name by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(java.time.LocalDate.now().plusDays(1)) }
+    var from by remember { mutableStateOf(14 * 60) }
+    var until by remember { mutableStateOf(16 * 60) }
+    val clock24 = AppSettings.current.clock24
+    AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text(t("Add a plan")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                androidx.compose.material3.OutlinedTextField(name, { name = it.take(40) }, label = { Text(t("What")) }, singleLine = true)
+                TextButton(onClick = {
+                    android.app.DatePickerDialog(context, { _, y, m, d -> date = java.time.LocalDate.of(y, m + 1, d) }, date.year, date.monthValue - 1, date.dayOfMonth)
+                        .apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
+                }) { Text(t("Day") + ": " + date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(Fmt.locale))) }
+                Row {
+                    TextButton(onClick = { android.app.TimePickerDialog(context, { _, h, m -> from = h * 60 + m; if (until <= from) until = minOf(from + 60, 24 * 60 - 1) }, from / 60, from % 60, clock24).show() }) {
+                        Text(t("From") + " " + Fmt.clock(from)) }
+                    TextButton(onClick = { android.app.TimePickerDialog(context, { _, h, m -> until = h * 60 + m }, until / 60, until % 60, clock24).show() }) {
+                        Text(t("Until") + " " + Fmt.clock(until)) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = until > from, onClick = {
+                onDone(app.betterweather.changes.Plan(java.util.UUID.randomUUID().toString().take(8), name.trim().ifEmpty { t("Plan") }, date, from, until))
+            }) { Text(t("Add")) }
+        },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text(t("Cancel")) } },
+    )
 }
 
 /* ---------- Sources page: a switch per source, with how accurate each was ---------- */

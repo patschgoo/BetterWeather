@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Boyutlandırın: rüzgâr dairesi, pusula, sonra rüzgâr şeridi</string>
     <string name="widget_places_description">Bulunduğunuz yer ve yerleriniz yan yana (4 × 1)</string>
     <string name="label_widget_place">Widget yeri</string>
+    <string name="widget_changes_description">Dünden beri ne değişti: işaretli gün bölümleri ve en büyük değişiklik (4 × 2)</string>
     <string name="label_widget_settings">Widget ayarları</string>
     <string name="label_weather">Hava durumu</string>
     <string name="label_clock">Saat</string>
     <string name="label_radar">Yağış radarı</string>
     <string name="label_wind">Rüzgâr</string>
     <string name="label_places">Yerler</string>
+    <string name="label_changes">Tahmin değişiklikleri</string>
 </resources>

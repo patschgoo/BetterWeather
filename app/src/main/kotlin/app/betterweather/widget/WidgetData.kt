@@ -48,8 +48,13 @@ object WidgetData {
                 .getOrDefault(false)
             val forecasts = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (forecasts.isEmpty()) null
-            else WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, bundle.forecasts.placeZone(), where = p.location)
-                .copy(followsYou = p.followsYou, warning = warned)
+            else {
+                val zone = bundle.forecasts.placeZone()
+                // Kept for "what changed since yesterday" (notes, Today, Compare and the changes widget).
+                val changes = runCatching { app.betterweather.changes.ChangeStore.record(context, p.location, forecasts, zone) }.getOrNull()
+                WidgetForecastBuilder.build(p.location.name, forecasts, System.currentTimeMillis() / 1000, zone, where = p.location)
+                    .copy(followsYou = p.followsYou, warning = warned, changes = changes)
+            }
         }.getOrNull()
     }
 

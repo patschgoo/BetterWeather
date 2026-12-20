@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Redimensione: círculo de vento, bússola e depois faixa de vento</string>
     <string name="widget_places_description">Onde está e seus locais lado a lado (4 × 1)</string>
     <string name="label_widget_place">Local do widget</string>
+    <string name="widget_changes_description">O que mudou desde ontem: períodos marcados e a maior mudança a seguir (4 × 2)</string>
     <string name="label_widget_settings">Configurações do widget</string>
     <string name="label_weather">Tempo</string>
     <string name="label_clock">Relógio</string>
     <string name="label_radar">Radar de chuva</string>
     <string name="label_wind">Vento</string>
     <string name="label_places">Locais</string>
+    <string name="label_changes">Mudanças na previsão</string>
 </resources>

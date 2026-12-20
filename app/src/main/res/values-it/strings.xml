@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Ridimensionalo: cerchio vento, bussola, poi striscia vento</string>
     <string name="widget_places_description">La tua posizione e i tuoi luoghi affiancati (4 × 1)</string>
     <string name="label_widget_place">Luogo del widget</string>
+    <string name="widget_changes_description">Cosa è cambiato da ieri: momenti segnati e il cambio più grande in arrivo (4 × 2)</string>
     <string name="label_widget_settings">Impostazioni widget</string>
     <string name="label_weather">Meteo</string>
     <string name="label_clock">Orologio</string>
     <string name="label_radar">Radar pioggia</string>
     <string name="label_wind">Vento</string>
     <string name="label_places">Luoghi</string>
+    <string name="label_changes">Cambi di previsione</string>
 </resources>

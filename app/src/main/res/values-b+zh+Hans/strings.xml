@@ -6,10 +6,12 @@
     <string name="widget_wind_description">调整大小：风圆形、罗盘，然后是风条</string>
     <string name="widget_places_description">你所在的位置和你的地点并排显示（4 × 1）</string>
     <string name="label_widget_place">小组件地点</string>
+    <string name="widget_changes_description">自昨天以来的变化：标出的时段和最大的变化（4 × 2）</string>
     <string name="label_widget_settings">小组件设置</string>
     <string name="label_weather">天气</string>
     <string name="label_clock">时钟</string>
     <string name="label_radar">降雨雷达</string>
     <string name="label_wind">风</string>
     <string name="label_places">地点</string>
+    <string name="label_changes">预报变化</string>
 </resources>

@@ -131,6 +131,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_places" />
         </receiver>
+        <receiver
+            android:name=".widget.ChangesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/label_changes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_changes" />
+        </receiver>
         <!-- Morning and evening notes: an alarm at the set time runs the check (see Notes.armAlarms). -->
         <receiver
             android:name=".notes.NotesAlarm"

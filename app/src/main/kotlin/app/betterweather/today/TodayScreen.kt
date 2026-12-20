@@ -123,7 +123,7 @@ private fun Content(state: TodayUiState, d: TodayData, actions: TodayActions, su
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         state.warnings.firstOrNull()?.let { w -> item { WarningCard(w, state.warnings.size - 1, state.zone) } }
         val line = sun.style == app.betterweather.settings.SunStyle.LINE
-        item { SkyCard(d, state.zone, if (line) sun.open else null, actions.onSunToggle) }
+        item { SkyCard(d, state.zone, if (line) sun.open else null, actions.onSunToggle, state.changes) { date -> actions.onDay(state.location, date) } }
         d.flags.firstOrNull()?.let { flag ->
             item { FlagBanner(flag, d.flags.drop(1), d.consensusDays.firstOrNull { it.date == flag.date }, name) { actions.onFlag(flag.date) } }
         }
@@ -138,7 +138,8 @@ private fun Content(state: TodayUiState, d: TodayData, actions: TodayActions, su
 
 /** The sky card: night blue, sunny blue or rainy grey, kept see-through so it sits lightly on the page. */
 @Composable
-private fun SkyCard(d: TodayData, zone: java.time.ZoneId, sunOpen: Boolean?, onSunToggle: () -> Unit) {
+private fun SkyCard(d: TodayData, zone: java.time.ZoneId, sunOpen: Boolean?, onSunToggle: () -> Unit,
+                    changes: app.betterweather.changes.ChangeView? = null, onChanges: (LocalDate) -> Unit = {}) {
     val f = d.now
     val colors = when (f.sky) {
         Sky.NIGHT -> listOf(Color(0xFF2A4170), Color(0xFF14203A))
@@ -162,6 +163,8 @@ private fun SkyCard(d: TodayData, zone: java.time.ZoneId, sunOpen: Boolean?, onS
             modifier = Modifier.padding(top = 10.dp))
         // The sun line (the default style): sunrise and sunset; a tap shows the twilights too.
         if (sunOpen != null && d.light != null) SunLine(d.light, zone, sunOpen, ink, muted, onSunToggle, Modifier.padding(top = 6.dp))
+        // What changed since yesterday, when something did: a tap opens Compare on that day with the list.
+        if (changes != null && changes.changes.isNotEmpty()) app.betterweather.changes.ChangeLine(changes, muted, onChanges, Modifier.padding(top = 6.dp))
     }
 }
 

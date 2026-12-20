@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Wijzig het formaat: windcirkel, kompas, daarna windstrook</string>
     <string name="widget_places_description">Waar je bent en je plaatsen naast elkaar (4 × 1)</string>
     <string name="label_widget_place">Widgetplaats</string>
+    <string name="widget_changes_description">Wat sinds gisteren veranderd is: gemarkeerde dagdelen en de grootste wijziging (4 × 2)</string>
     <string name="label_widget_settings">Widgetinstellingen</string>
     <string name="label_weather">Weer</string>
     <string name="label_clock">Klok</string>
     <string name="label_radar">Regenradar</string>
     <string name="label_wind">Wind</string>
     <string name="label_places">Plaatsen</string>
+    <string name="label_changes">Verwachtingswijzigingen</string>
 </resources>

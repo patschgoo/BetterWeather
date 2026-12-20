@@ -32,6 +32,8 @@ data class TodayUiState(
     val zone: ZoneId = ZoneId.systemDefault(),
     /** Official warnings for the place (DWD, Germany only). */
     val warnings: List<app.betterweather.core.data.warnings.Warning> = emptyList(),
+    /** What changed since yesterday, for the line in the weather card. */
+    val changes: app.betterweather.changes.ChangeView? = null,
 )
 
 /** Today shows your place: the first in the Places list. */
@@ -71,11 +73,13 @@ class TodayViewModel @Inject constructor(
             val f = app.betterweather.settings.AppSettings.keep(bundle.forecasts)
             if (f.isNotEmpty()) launch { widgets.update() }
             val zone = bundle.forecasts.placeZone()
+            val changes = if (f.isEmpty()) null else runCatching { app.betterweather.changes.ChangeStore.record(context, s.location, f, zone) }.getOrNull()
             _state.update {
                 it.copy(
                     loading = false,
                     zone = if (f.isEmpty()) it.zone else zone,
                     warnings = warnings,
+                    changes = changes ?: it.changes,
                     data = if (f.isEmpty()) it.data else TodayBuilder.build(s.location.name, f, System.currentTimeMillis() / 1000, zone, where = s.location),
                     labels = f.associate { x -> x.sourceId to x.label },
                     error = if (f.isEmpty()) bundle.failures.firstOrNull()?.message ?: t("No forecast available") else null,

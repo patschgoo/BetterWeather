@@ -74,6 +74,9 @@ enum class WidgetFamily(val title: String, val designs: List<Design>) {
         Design("wind_circle", "Wind circle", 1, 1, 120.dp, 120.dp) { WindCircleWidget() },
         Design("wind_dial", "Wind compass", 2, 2, 200.dp, 210.dp) { WindDialWidget() },
         Design("wind_strip", "Wind strip", 4, 1, maxH = 100.dp) { WindStripWidget() },
+    )),
+    CHANGES("Forecast changes", listOf(
+        Design("changes", "Changes since yesterday", 4, 2, maxH = 240.dp) { ChangesWidget() },
     ));
 
     /** Sizes that have more than one design, each with its designs; the first is the default. */
@@ -137,11 +140,13 @@ class WeatherWidget : SmartWidget(WidgetFamily.WEATHER)
 class ClockWidget : SmartWidget(WidgetFamily.CLOCK)
 class RadarWidgetSmart : SmartWidget(WidgetFamily.RADAR)
 class WindWidget : SmartWidget(WidgetFamily.WIND)
+class ChangesSmartWidget : SmartWidget(WidgetFamily.CHANGES)
 
 class WeatherWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = WeatherWidget() }
 class ClockWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = ClockWidget() }
 class RadarSmartReceiver : RadarWidgetReceiver() { override val glanceAppWidget = RadarWidgetSmart() }
 class WindWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = WindWidget() }
+class ChangesWidgetReceiver : BetterWeatherReceiver() { override val glanceAppWidget = ChangesSmartWidget() }
 
 /** The family a placed widget belongs to, from its receiver's class name. */
 fun familyOf(receiverClass: String): WidgetFamily? = when {
@@ -149,5 +154,6 @@ fun familyOf(receiverClass: String): WidgetFamily? = when {
     receiverClass.endsWith("ClockWidgetReceiver") -> WidgetFamily.CLOCK
     receiverClass.endsWith("RadarSmartReceiver") -> WidgetFamily.RADAR
     receiverClass.endsWith("WindWidgetReceiver") -> WidgetFamily.WIND
+    receiverClass.endsWith("ChangesWidgetReceiver") -> WidgetFamily.CHANGES
     else -> null
 }

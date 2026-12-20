@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Αλλάξτε το μέγεθος: κύκλος ανέμου, πυξίδα, μετά λωρίδα ανέμου</string>
     <string name="widget_places_description">Η θέση σας και τα μέρη σας δίπλα-δίπλα (4 × 1)</string>
     <string name="label_widget_place">Μέρος widget</string>
+    <string name="widget_changes_description">Τι άλλαξε από χθες: σημειωμένα μέρη της ημέρας και η μεγαλύτερη αλλαγή (4 × 2)</string>
     <string name="label_widget_settings">Ρυθμίσεις widget</string>
     <string name="label_weather">Καιρός</string>
     <string name="label_clock">Ρολόι</string>
     <string name="label_radar">Ραντάρ βροχής</string>
     <string name="label_wind">Άνεμος</string>
     <string name="label_places">Μέρη</string>
+    <string name="label_changes">Αλλαγές πρόγνωσης</string>
 </resources>

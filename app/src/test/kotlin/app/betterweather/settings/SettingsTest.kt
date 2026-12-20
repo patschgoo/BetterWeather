@@ -87,7 +87,7 @@ class SettingsTest {
 
     @Test fun mainPage() {
         render("settings-main", example, SettingsPage.MAIN)
-        rule.onNodeWithText("3 of 4 on").performClick()
+        rule.onNodeWithText("3 of 5 on").performClick()
         rule.onNodeWithText("Rain heads-up").assertExists()
     }
 

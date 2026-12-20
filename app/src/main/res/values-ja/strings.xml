@@ -6,10 +6,12 @@
     <string name="widget_wind_description">サイズを変更：風サークル、コンパス、そして風のストリップ</string>
     <string name="widget_places_description">現在地とあなたの場所を並べて表示（4 × 1）</string>
     <string name="label_widget_place">ウィジェットの場所</string>
+    <string name="widget_changes_description">昨日からの変化: 印の付いた時間帯と一番大きな変化（4 × 2）</string>
     <string name="label_widget_settings">ウィジェットの設定</string>
     <string name="label_weather">天気</string>
     <string name="label_clock">時計</string>
     <string name="label_radar">雨雲レーダー</string>
     <string name="label_wind">風</string>
     <string name="label_places">場所</string>
+    <string name="label_changes">予報の変化</string>
 </resources>

@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Đổi kích thước: vòng tròn gió, la bàn, rồi dải gió</string>
     <string name="widget_places_description">Nơi bạn đang ở và các địa điểm của bạn cạnh nhau (4 × 1)</string>
     <string name="label_widget_place">Địa điểm của tiện ích</string>
+    <string name="widget_changes_description">Những gì đã thay đổi từ hôm qua: các buổi được đánh dấu và thay đổi lớn nhất (4 × 2)</string>
     <string name="label_widget_settings">Cài đặt tiện ích</string>
     <string name="label_weather">Thời tiết</string>
     <string name="label_clock">Đồng hồ</string>
     <string name="label_radar">Radar mưa</string>
     <string name="label_wind">Gió</string>
     <string name="label_places">Địa điểm</string>
+    <string name="label_changes">Thay đổi dự báo</string>
 </resources>

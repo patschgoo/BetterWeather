@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Zmień rozmiar: koło wiatru, kompas, potem pasek wiatru</string>
     <string name="widget_places_description">Twoja lokalizacja i miejsca obok siebie (4 × 1)</string>
     <string name="label_widget_place">Miejsce widżetu</string>
+    <string name="widget_changes_description">Co się zmieniło od wczoraj: zaznaczone pory dnia i największa zmiana (4 × 2)</string>
     <string name="label_widget_settings">Ustawienia widżetu</string>
     <string name="label_weather">Pogoda</string>
     <string name="label_clock">Zegar</string>
     <string name="label_radar">Radar opadów</string>
     <string name="label_wind">Wiatr</string>
     <string name="label_places">Miejsca</string>
+    <string name="label_changes">Zmiany prognozy</string>
 </resources>

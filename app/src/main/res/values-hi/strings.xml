@@ -6,10 +6,12 @@
     <string name="widget_wind_description">आकार बदलें: हवा गोला, कम्पास, फिर हवा पट्टी</string>
     <string name="widget_places_description">आप जहाँ हैं और आपकी जगहें साथ-साथ (4 × 1)</string>
     <string name="label_widget_place">विजेट की जगह</string>
+    <string name="widget_changes_description">कल से क्या बदला: चिह्नित दिन के हिस्से और सबसे बड़ा बदलाव (4 × 2)</string>
     <string name="label_widget_settings">विजेट सेटिंग</string>
     <string name="label_weather">मौसम</string>
     <string name="label_clock">घड़ी</string>
     <string name="label_radar">बारिश रडार</string>
     <string name="label_wind">हवा</string>
     <string name="label_places">जगहें</string>
+    <string name="label_changes">पूर्वानुमान में बदलाव</string>
 </resources>

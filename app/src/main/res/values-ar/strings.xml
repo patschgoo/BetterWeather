@@ -6,10 +6,12 @@
     <string name="widget_wind_description">غيّر الحجم: دائرة الرياح، البوصلة، ثم شريط الرياح</string>
     <string name="widget_places_description">موقعك وأماكنك جنبًا إلى جنب (4 × 1)</string>
     <string name="label_widget_place">مكان الأداة</string>
+    <string name="widget_changes_description">ما الذي تغيّر منذ أمس: أجزاء اليوم المعلّمة وأكبر تغيّر قادم (4 × 2)</string>
     <string name="label_widget_settings">إعدادات الأداة</string>
     <string name="label_weather">الطقس</string>
     <string name="label_clock">ساعة</string>
     <string name="label_radar">رادار المطر</string>
     <string name="label_wind">الرياح</string>
     <string name="label_places">الأماكن</string>
+    <string name="label_changes">تغيّرات التوقعات</string>
 </resources>

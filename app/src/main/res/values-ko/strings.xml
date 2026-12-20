@@ -6,10 +6,12 @@
     <string name="widget_wind_description">크기 조정: 바람 원형, 나침반, 그다음 바람 막대</string>
     <string name="widget_places_description">현재 위치와 내 장소를 나란히 (4 × 1)</string>
     <string name="label_widget_place">위젯 장소</string>
+    <string name="widget_changes_description">어제부터 달라진 것: 표시된 시간대와 가장 큰 변경(4 × 2)</string>
     <string name="label_widget_settings">위젯 설정</string>
     <string name="label_weather">날씨</string>
     <string name="label_clock">시계</string>
     <string name="label_radar">강우 레이더</string>
     <string name="label_wind">바람</string>
     <string name="label_places">장소</string>
+    <string name="label_changes">예보 변경</string>
 </resources>
