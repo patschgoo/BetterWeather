@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Cambia su tamaño: círculo de viento, brújula y luego franja de viento</string>
     <string name="widget_places_description">Tu ubicación y tus lugares uno al lado del otro (4 × 1)</string>
     <string name="label_widget_place">Lugar del widget</string>
+    <string name="widget_changes_description">Qué cambió desde ayer: momentos marcados y el mayor cambio por venir (4 × 2)</string>
     <string name="label_widget_settings">Ajustes del widget</string>
     <string name="label_weather">Tiempo</string>
     <string name="label_clock">Reloj</string>
     <string name="label_radar">Radar de lluvia</string>
     <string name="label_wind">Viento</string>
     <string name="label_places">Lugares</string>
+    <string name="label_changes">Cambios de previsión</string>
 </resources>

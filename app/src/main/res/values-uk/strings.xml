@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Змініть розмір: коло вітру, компас, потім смуга вітру</string>
     <string name="widget_places_description">Ваше місцезнаходження й ваші місця поруч (4 × 1)</string>
     <string name="label_widget_place">Місце віджета</string>
+    <string name="widget_changes_description">Що змінилося від учора: позначені частини дня й найбільша зміна (4 × 2)</string>
     <string name="label_widget_settings">Налаштування віджета</string>
     <string name="label_weather">Погода</string>
     <string name="label_clock">Годинник</string>
     <string name="label_radar">Радар опадів</string>
     <string name="label_wind">Вітер</string>
     <string name="label_places">Місця</string>
+    <string name="label_changes">Зміни прогнозу</string>
 </resources>

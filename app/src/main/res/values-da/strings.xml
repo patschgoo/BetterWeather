@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Ændr størrelsen: vindcirkel, kompas, derefter vindstribe</string>
     <string name="widget_places_description">Hvor du er og dine steder side om side (4 × 1)</string>
     <string name="label_widget_place">Widgetsted</string>
+    <string name="widget_changes_description">Hvad der er ændret siden i går: markerede dagsdele og den største ændring (4 × 2)</string>
     <string name="label_widget_settings">Widgetindstillinger</string>
     <string name="label_weather">Vejr</string>
     <string name="label_clock">Ur</string>
     <string name="label_radar">Regnradar</string>
     <string name="label_wind">Vind</string>
     <string name="label_places">Steder</string>
+    <string name="label_changes">Prognoseændringer</string>
 </resources>

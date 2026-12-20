@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Измените размер: круг ветра, компас, затем полоса ветра</string>
     <string name="widget_places_description">Ваше местоположение и ваши места рядом (4 × 1)</string>
     <string name="label_widget_place">Место виджета</string>
+    <string name="widget_changes_description">Что изменилось со вчерашнего дня: отмеченные части дня и самое большое изменение (4 × 2)</string>
     <string name="label_widget_settings">Настройки виджета</string>
     <string name="label_weather">Погода</string>
     <string name="label_clock">Часы</string>
     <string name="label_radar">Радар осадков</string>
     <string name="label_wind">Ветер</string>
     <string name="label_places">Места</string>
+    <string name="label_changes">Изменения прогноза</string>
 </resources>

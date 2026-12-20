@@ -46,7 +46,7 @@ Every weather app shows one forecast and hides how sure it is. BetterWeather loa
     <td width="50%" valign="top"><a href="#user-content-maps"><b>🌡️ Temperature and wind maps</b></a><br><sub>Scrub through the hours with a time slider.</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="#user-content-settings"><b>🔔 Notifications</b></a><br><sub>Temperature in the status bar, a heads-up before rain, notes only on days that need them.</sub></td>
+    <td width="50%" valign="top"><a href="#user-content-settings"><b>🔔 Notifications</b></a><br><sub>Temperature in the status bar, a heads-up before rain, notes only on days that need them, and a note when the forecast changes.</sub></td>
     <td width="50%" valign="top"><a href="#user-content-settings"><b>🎨 Yours</b></a><br><sub>Six looks, your units, and which sources count.</sub></td>
   </tr>
   <tr>
@@ -164,13 +164,14 @@ See the rain coming, and how warm and windy it gets around you.
 
 The weather on your home screen without opening the app. Widgets refresh every 15 minutes, 30 minutes or hour (set in Settings), or when you tap ↻.
 
-There are five widgets. Resize one and it switches to the design made for that size; between two sizes the smaller design stays centred.
+There are six widgets. Resize one and it switches to the design made for that size; between two sizes the smaller design stays centred.
 
 - **Weather**: circle or agreement ring (1 × 1), pill (2 × 1, wider shows rain bars), square (2 × 2: now, high and low, a dot per source, the next 12 hours), rain strip (4 × 1), day at a glance (4 × 2: night, morning, noon, evening), then the forecast overview (4 × 3: an 18-hour curve with the sources' spread and 5 days)
 - **Clock**: clock line (3 × 1), clock bar (4 × 1), then clock and week on glass or transparent, or clock and rain (4 × 2)
 - **Rain radar**: the DWD radar around your place (2 × 2), then with rain timing or as three pictures (4 × 2)
 - **Wind**: circle (1 × 1), compass (2 × 2), then the next hours (4 × 1)
 - **Places** (4 × 1): where you are first, then up to two favourites
+- **Forecast changes** (4 × 2): now and the day's four parts, with the parts that changed since yesterday marked, and the biggest change ahead
 - Where a size has more than one design, pick it in the widget's settings (long-press the widget, then the pencil)
 - Tap the place name on a widget to switch between where you are and any of your places
 - Backgrounds: sky (changes with the weather and time of day), frosted glass or transparent
@@ -191,6 +192,7 @@ All notifications start off. Switch on only the ones you want.
 - **Rain heads-up:** about an hour before rain, when most sources agree
 - **Evening note:** only when the sources disagree about tomorrow's rain
 - **Morning note:** only on days with rain, frost, strong wind or a big disagreement
+- **Forecast changes:** when the forecast for the next days changed since yesterday (say dry became rain), with yesterday's and today's icons side by side. The next 12 hours come right away, later days in one note at 18:00, nothing at night. Choose what counts (rain and snow, weather type, or everything), how far ahead (2, 3 or 7 days) and whether good news counts too. Add plans (a walk Sunday 13–15) to hear about every change for those hours. Today shows one line when something changed; Compare shows yesterday's forecast dashed next to today's.
 - **Look:** System, light, soft light, dark grey, pure black for OLED screens, or navy, with your wallpaper's colours; and the app icon (forecast lines, sun and cloud, or agreement ring)
 - **Units:** °C or °F; km/h, m/s, mph, knots or Beaufort; mm or inches; 24- or 12-hour clock. The first start follows your phone's region.
 - **Sources:** switch any of the nine off, and the consensus uses the rest

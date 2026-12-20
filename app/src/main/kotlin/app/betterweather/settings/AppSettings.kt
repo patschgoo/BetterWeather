@@ -60,6 +60,8 @@ data class SettingsValues(
     val sunOpen: Boolean = false,
     /** ▲ or ▼ beside far-off values in the day table, saying which way they are off. */
     val outlierArrows: Boolean = false,
+    /** Notifications when the forecast changes, and the plans watched closely. */
+    val changes: app.betterweather.changes.ChangeSettings = app.betterweather.changes.ChangeSettings(),
 )
 
 object AppSettings {
@@ -98,6 +100,14 @@ object AppSettings {
             sunStyle = enumOf(SunStyle.entries.toTypedArray(), "sun_style", SunStyle.LINE),
             sunOpen = p.getBoolean("sun_open", false),
             outlierArrows = p.getBoolean("outlier_arrows", false),
+            changes = app.betterweather.changes.ChangeSettings(
+                on = p.getBoolean("change_on", false),
+                level = enumOf(app.betterweather.changes.ChangeLevel.entries.toTypedArray(), "change_level", app.betterweather.changes.ChangeLevel.WEATHER),
+                days = p.getInt("change_days", 3),
+                better = p.getBoolean("change_better", true),
+                eveningAt = p.getInt("change_evening_at", 18 * 60),
+                plans = app.betterweather.changes.ChangeStore.decodePlans(p.getString("change_plans", null)),
+            ),
         )
         I18n.follow(current.language)
     }
@@ -125,6 +135,10 @@ object AppSettings {
         if (after.sunStyle != before.sunStyle) e.putString("sun_style", after.sunStyle.name)
         if (after.sunOpen != before.sunOpen) e.putBoolean("sun_open", after.sunOpen)
         if (after.outlierArrows != before.outlierArrows) e.putBoolean("outlier_arrows", after.outlierArrows)
+        val c = after.changes
+        if (c != before.changes) e.putBoolean("change_on", c.on).putString("change_level", c.level.name).putInt("change_days", c.days)
+            .putBoolean("change_better", c.better).putInt("change_evening_at", c.eveningAt)
+            .putString("change_plans", app.betterweather.changes.ChangeStore.encodePlans(c.plans))
         val n = after.notes
         e.putBoolean("note_status", n.statusBar).putBoolean("note_rain", n.rainSoon).putBoolean("note_evening", n.eveningDisagree)
             .putBoolean("note_morning", n.morning).putInt("note_evening_at", n.eveningAt).putInt("note_morning_at", n.morningAt)
@@ -158,6 +172,8 @@ object Fmt {
 
     fun tempValue(celsius: Double): Double = Units.temperature(celsius, s.temperature)
     fun temp(celsius: Double?): String = celsius?.let { "${tempValue(it).roundToInt()}°" } ?: "–"
+    /** A difference in temperature, e.g. "5°" (9° in Fahrenheit). */
+    fun tempDelta(celsius: Double): String = "${(if (s.temperature == TemperatureUnit.FAHRENHEIT) celsius * 1.8 else celsius).roundToInt()}°"
 
     fun windValue(ms: Double): Int = Units.wind(ms, s.wind).roundToInt()
     val windUnit: String get() = when (s.wind) {

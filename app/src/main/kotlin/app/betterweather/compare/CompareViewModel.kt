@@ -54,6 +54,8 @@ data class CompareUiState(
     val dayData: CompareData? = null,
     /** True when a day was opened from Today or Places: a back arrow returns there. */
     val fromPlaces: Boolean = false,
+    /** What changed since yesterday at this place, for the card on a day. */
+    val changes: app.betterweather.changes.ChangeView? = null,
 ) {
     val data: CompareData? get() = when (span) {
         Span.HOURS_48 -> hourly
@@ -140,6 +142,7 @@ class CompareViewModel @Inject constructor(
             val today = LocalDate.now(zone)
             val days = consensus.daily(forecasts, zone).filter { !it.date.isBefore(today) }.take(10)
             val flags = consensus.disagreements(days, today)
+            val changes = if (forecasts.isEmpty()) null else runCatching { app.betterweather.changes.ChangeStore.record(context, s.location, forecasts, zone) }.getOrNull()
             _state.update {
                 it.copy(
                     loading = false,
@@ -154,6 +157,7 @@ class CompareViewModel @Inject constructor(
                     days = days,
                     flags = flags,
                     farOff = consensus.farOff(days, today),
+                    changes = changes,
                     failedSources = bundle.failures.map { f -> f.providerId },
                     error = if (forecasts.isEmpty()) bundle.failures.firstOrNull()?.message ?: t("No forecast available") else null,
                 )

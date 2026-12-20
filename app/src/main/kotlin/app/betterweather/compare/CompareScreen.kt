@@ -93,7 +93,7 @@ fun CompareRoute(landscape: Boolean, vm: CompareViewModel = hiltViewModel(), onB
     val state by vm.state.collectAsStateWithLifecycle()
     androidx.activity.compose.BackHandler(enabled = state.fromPlaces) { onBack() }
     CompareScreen(state, landscape, onRefresh = vm::refresh, onSpan = vm::setSpan, onSelect = vm::select,
-        onDayAt = vm::openDayAt, onOpenDay = vm::openDay, onBack = onBack)
+        onDayAt = vm::openDayAt, onOpenDay = vm::openDay, onBack = onBack, onChangedDay = { d -> vm.showDay(state.location, d) })
 }
 
 @Composable
@@ -106,6 +106,7 @@ fun CompareScreen(
     onDayAt: (Long) -> Unit = {},
     onOpenDay: (LocalDate?) -> Unit = {},
     onBack: () -> Unit = {},
+    onChangedDay: (LocalDate) -> Unit = {},
 ) {
     val data = state.data
     Column(Modifier.fillMaxSize()) {
@@ -113,7 +114,7 @@ fun CompareScreen(
         when {
             data == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             data == null -> ErrorState(state.error ?: t("No forecast available"), onRefresh)
-            else -> Charts(state, data, landscape, onSpan, onSelect, onDayAt, onOpenDay)
+            else -> Charts(state, data, landscape, onSpan, onSelect, onDayAt, onOpenDay, onChangedDay)
         }
     }
     if (state.openDay != null && state.days.isNotEmpty()) DaySheet(state, onOpenDay, onSelect)
@@ -174,7 +175,7 @@ private fun SpanToggle(state: CompareUiState, onSpan: (Span) -> Unit, modifier: 
 @Composable
 private fun Charts(
     state: CompareUiState, data: CompareData, landscape: Boolean, onSpan: (Span) -> Unit, onSelect: (String?) -> Unit,
-    onDayAt: (Long) -> Unit, onOpenDay: (LocalDate?) -> Unit,
+    onDayAt: (Long) -> Unit, onOpenDay: (LocalDate?) -> Unit, onChangedDay: (LocalDate) -> Unit = {},
 ) {
     val dark = LocalDarkTheme.current
     val color = { id: String -> SourceColors.color(id, dark) }
@@ -192,6 +193,11 @@ private fun Charts(
         item { Legend(data, name, color, state.selected, onSelect) }
         if (state.span != Span.DAY) state.flags.firstOrNull()?.let { flag ->
             item { FlagBanner(flag, state.flags.drop(1), state.days.firstOrNull { it.date == flag.date }, name) { onOpenDay(flag.date) } }
+        }
+        // A day (from Today, Places or a change note): what changed since yesterday, with yesterday's forecast dashed.
+        val changes = state.changes
+        if (state.span == Span.DAY && state.day != null && changes != null) item {
+            app.betterweather.changes.ChangesCard(changes, state.day, onChangedDay)
         }
         if (state.span != Span.DAY && state.farOff.isNotEmpty()) item { FarOffNote(state.farOff, name, onOpenDay) }
         item {

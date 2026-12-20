@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Muuta kokoa: tuuliympyrä, kompassi, sitten tuulipalkki</string>
     <string name="widget_places_description">Sijaintisi ja paikkasi rinnakkain (4 × 1)</string>
     <string name="label_widget_place">Widgetin paikka</string>
+    <string name="widget_changes_description">Mikä on muuttunut eilisestä: merkityt vuorokaudenajat ja suurin muutos (4 × 2)</string>
     <string name="label_widget_settings">Widgetin asetukset</string>
     <string name="label_weather">Sää</string>
     <string name="label_clock">Kello</string>
     <string name="label_radar">Sadetutka</string>
     <string name="label_wind">Tuuli</string>
     <string name="label_places">Paikat</string>
+    <string name="label_changes">Ennustemuutokset</string>
 </resources>

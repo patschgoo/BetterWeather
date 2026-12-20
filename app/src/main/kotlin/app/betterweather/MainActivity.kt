@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        takeDay(intent)
         setContent {
             val settings by app.betterweather.settings.AppSettings.state.collectAsState()
             // Right-to-left for Arabic, Hebrew and Persian, left-to-right when English is picked on such a phone.
@@ -68,10 +69,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        takeDay(intent)
+    }
+
+    /** A tap on a forecast-change note: Compare opens on that day. */
+    private fun takeDay(intent: android.content.Intent?) {
+        if (intent?.action != OPEN_DAY) return
+        openDay.value = intent.getStringExtra(EXTRA_DATE)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: java.time.LocalDate.now()
+        intent.action = null
+    }
+
+    companion object {
+        const val OPEN_DAY = "app.betterweather.OPEN_DAY"
+        const val EXTRA_DATE = "date"
+        /** The day a notification asked to open, until the app has opened it. */
+        val openDay = kotlinx.coroutines.flow.MutableStateFlow<java.time.LocalDate?>(null)
+    }
+
     /** Widgets set to "Where I am" get a fresh rough fix while the app is open (at most hourly). */
     override fun onResume() {
         super.onResume()
-        if (app.betterweather.settings.AppSettings.current.notes.onCount > 0) app.betterweather.notes.Notes.sync(this)
+        if (app.betterweather.notes.Notes.anyOn()) app.betterweather.notes.Notes.sync(this)
         runCatching { WidgetRefresh.reschedule(this) }
         lifecycleScope.launch { app.betterweather.update.Updater.checkDaily(this@MainActivity) }
         lifecycleScope.launch {
@@ -127,6 +147,12 @@ private fun App() {
         openFlag = { day -> compare.showHome(); compare.setSpan(app.betterweather.compare.Span.DAYS_10); compare.openDay(day); tab = Tab.COMPARE },
         places = { tab = Tab.PLACES },
     )
+    // A tap on a change notification (or on the change line on Today): Compare on that day.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val asked by MainActivity.openDay.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(asked) {
+        asked?.let { links.openDay(Places.home(context), it); MainActivity.openDay.value = null }
+    }
     // Screens read units and the clock while drawing: redraw them when those change.
     val s by app.betterweather.settings.AppSettings.state.collectAsState()
     val unitsKey = listOf(s.temperature, s.wind, s.rain, s.clock24)

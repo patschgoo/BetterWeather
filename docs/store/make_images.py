@@ -261,6 +261,7 @@ def widgets():
 PREVIEWS = {
     "square": "widget-square-glass.png", "big_clock_glass": "widget-clock-big-glass.png", "wind_dial": "widget-wind-dial.png",
     "places": "widget-places-strip-glass.png", "radar_small": "widget-radar-small-glass.png",
+    "changes": "widget-changes-glass.png",
 }
 
 

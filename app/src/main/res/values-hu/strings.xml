@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Méretezd át: szélkör, iránytű, majd szélsáv</string>
     <string name="widget_places_description">Ahol vagy és a helyeid egymás mellett (4 × 1)</string>
     <string name="label_widget_place">Widget helye</string>
+    <string name="widget_changes_description">Mi változott tegnap óta: megjelölt napszakok és a legnagyobb változás (4 × 2)</string>
     <string name="label_widget_settings">Widget beállításai</string>
     <string name="label_weather">Időjárás</string>
     <string name="label_clock">Óra</string>
     <string name="label_radar">Csapadékradar</string>
     <string name="label_wind">Szél</string>
     <string name="label_places">Helyek</string>
+    <string name="label_changes">Előrejelzés-változások</string>
 </resources>

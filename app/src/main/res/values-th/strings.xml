@@ -6,10 +6,12 @@
     <string name="widget_wind_description">ปรับขนาด: วงกลมลม เข็มทิศ แล้วแถบลม</string>
     <string name="widget_places_description">ที่ที่คุณอยู่และสถานที่ของคุณเรียงกัน (4 × 1)</string>
     <string name="label_widget_place">สถานที่ของวิดเจ็ต</string>
+    <string name="widget_changes_description">สิ่งที่เปลี่ยนตั้งแต่เมื่อวาน: ช่วงของวันที่ทำเครื่องหมายและการเปลี่ยนแปลงใหญ่ที่สุด (4 × 2)</string>
     <string name="label_widget_settings">การตั้งค่าวิดเจ็ต</string>
     <string name="label_weather">สภาพอากาศ</string>
     <string name="label_clock">นาฬิกา</string>
     <string name="label_radar">เรดาร์ฝน</string>
     <string name="label_wind">ลม</string>
     <string name="label_places">สถานที่</string>
+    <string name="label_changes">การเปลี่ยนแปลงพยากรณ์</string>
 </resources>

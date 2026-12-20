@@ -61,6 +61,8 @@ data class WidgetForecast(
     val widgetId: Int = 0,
     /** An official warning is in force or coming (DWD, Germany only): a small ⚠ after the place name. */
     val warning: Boolean = false,
+    /** What changed since yesterday, for the changes widget; null before the app has a forecast from 24 hours ago. */
+    val changes: app.betterweather.changes.ChangeView? = null,
 ) {
     val windNow: Double? get() = hours.firstOrNull()?.windKmh
     val gustNow: Double? get() = hours.firstOrNull()?.gustKmh

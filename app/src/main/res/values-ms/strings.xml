@@ -6,10 +6,12 @@
     <string name="widget_wind_description">Tukar saiz: bulatan angin, kompas, kemudian jalur angin</string>
     <string name="widget_places_description">Lokasi anda dan tempat anda berdampingan (4 × 1)</string>
     <string name="label_widget_place">Tempat widget</string>
+    <string name="widget_changes_description">Apa yang berubah sejak semalam: bahagian hari yang ditanda dan perubahan terbesar (4 × 2)</string>
     <string name="label_widget_settings">Tetapan widget</string>
     <string name="label_weather">Cuaca</string>
     <string name="label_clock">Jam</string>
     <string name="label_radar">Radar hujan</string>
     <string name="label_wind">Angin</string>
     <string name="label_places">Tempat</string>
+    <string name="label_changes">Perubahan ramalan</string>
 </resources>

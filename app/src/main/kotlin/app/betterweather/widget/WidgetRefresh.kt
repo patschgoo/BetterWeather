@@ -25,9 +25,10 @@ object WidgetRefresh {
 
     val receivers = listOf(
         WeatherWidgetReceiver::class.java, ClockWidgetReceiver::class.java, WindWidgetReceiver::class.java, MultiPlaceWidgetReceiver::class.java,
+        ChangesWidgetReceiver::class.java,
     ) + radarReceivers
 
-    val widgets: List<BetterWeatherWidget> get() = listOf(WeatherWidget(), ClockWidget(), WindWidget(), MultiPlaceWidget(), RadarWidgetSmart())
+    val widgets: List<BetterWeatherWidget> get() = listOf(WeatherWidget(), ClockWidget(), WindWidget(), MultiPlaceWidget(), RadarWidgetSmart(), ChangesSmartWidget())
 
     /**
      * Refreshes widgets as often as set on the Settings tab (15 minutes is the shortest Android allows). Also runs on

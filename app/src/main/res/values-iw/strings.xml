@@ -6,10 +6,12 @@
     <string name="widget_wind_description">שנה גודל: עיגול רוח, מצפן, ואז פס רוח</string>
     <string name="widget_places_description">איפה שאתה והמקומות שלך זה לצד זה (4 × 1)</string>
     <string name="label_widget_place">מקום הווידג׳ט</string>
+    <string name="widget_changes_description">מה השתנה מאתמול: חלקי יום מסומנים והשינוי הגדול ביותר (4 × 2)</string>
     <string name="label_widget_settings">הגדרות הווידג׳ט</string>
     <string name="label_weather">מזג אוויר</string>
     <string name="label_clock">שעון</string>
     <string name="label_radar">מכ״ם גשם</string>
     <string name="label_wind">רוח</string>
     <string name="label_places">מקומות</string>
+    <string name="label_changes">שינויים בתחזית</string>
 </resources>
