@@ -1,8 +1,10 @@
 package app.betterweather.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -12,6 +14,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Refreshes all widgets once an hour, only with a network connection and not when the battery
@@ -89,6 +93,45 @@ object WidgetRefresh {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.REPLACE, request)
+    }
+
+    private fun placed(context: Context): List<Int> {
+        val manager = AppWidgetManager.getInstance(context)
+        return receivers.flatMap { manager.getAppWidgetIds(ComponentName(context, it)).toList() }
+    }
+
+    /**
+     * Makes sure every placed widget gets drawn. After a restart Android shows a spinner in each widget until the app
+     * draws it, and Glance gives up for good when the phone ends the app before that. This work is kept by Android, so
+     * it runs again until all are drawn.
+     */
+    fun drawSoon(context: Context) {
+        val request = androidx.work.OneTimeWorkRequestBuilder<DrawWorker>()
+            .setBackoffCriteria(androidx.work.BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("$WORK-draw", androidx.work.ExistingWorkPolicy.REPLACE, request)
+    }
+
+    class DrawWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result {
+            val ids = placed(applicationContext)
+            runCatching { widgets.forEach { it.updateAll(applicationContext) } }
+            // Staying here keeps the app running while Glance draws.
+            val all = withTimeoutOrNull(30_000) { WidgetData.drawn.first { it.containsAll(ids) } } != null
+            return if (all || runAttemptCount >= MAX_DRAW_TRIES) Result.success() else Result.retry()
+        }
+    }
+
+    private const val MAX_DRAW_TRIES = 5
+
+    /** After a restart: draw the widgets from what is saved, and fetch new forecasts once there is a connection. */
+    class BootReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != Intent.ACTION_BOOT_COMPLETED || placed(context).isEmpty()) return
+            drawSoon(context)
+            schedule(context)
+            reloadNow(context)
+        }
     }
 
     suspend fun updateAll(context: Context) {

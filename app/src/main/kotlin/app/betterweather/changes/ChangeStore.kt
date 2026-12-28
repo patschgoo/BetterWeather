@@ -47,13 +47,15 @@ object ChangeStore {
 
     /**
      * Keeps [forecasts] as the newest snapshot (unless one was kept less than 50 minutes ago) and returns the changes
-     * since 24 hours ago, with the person's settings for what counts.
+     * since 24 hours ago, with the person's settings for what counts. With [keep] off nothing is stored, for forecasts
+     * that may be old.
      */
-    fun record(context: Context, place: Location, forecasts: List<SourceForecast>, zone: ZoneId, now: Long = System.currentTimeMillis() / 1000): ChangeView? {
+    fun record(context: Context, place: Location, forecasts: List<SourceForecast>, zone: ZoneId, now: Long = System.currentTimeMillis() / 1000,
+               keep: Boolean = true): ChangeView? {
         if (forecasts.isEmpty()) return null
         val after = ChangeRules.snapshot(forecasts, now, zone)
         var snaps = load(context, place).filter { now - it.takenAt < KEEP_HOURS * 3600L }
-        if (snaps.none { now - it.takenAt < EVERY_MINUTES * 60L }) {
+        if (keep && snaps.none { now - it.takenAt < EVERY_MINUTES * 60L }) {
             snaps = (snaps + after).sortedBy { it.takenAt }
             save(context, place, snaps)
         }

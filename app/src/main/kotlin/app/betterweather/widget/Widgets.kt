@@ -2,9 +2,11 @@ package app.betterweather.widget
 
 import app.betterweather.settings.t
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +44,10 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** Base for all BetterWeather widgets: loads the shared forecast, reads the Background setting. */
@@ -49,31 +55,59 @@ abstract class BetterWeatherWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val loadedAt = WidgetData.version.value
-        val load = suspend {
-            WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
-                ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
+        show(context, id, load = { savedOnly -> loadFor(context, id, savedOnly) }) { forecast ->
+            Content(forecast, WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF]))
         }
-        val first = load()
+    }
+
+    protected suspend fun loadFor(context: Context, id: GlanceId, savedOnly: Boolean): WidgetForecast? =
+        WidgetData.load(context, WidgetData.placeOfOrNull(context, id), savedOnly = savedOnly)
+            ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
+
+    /**
+     * Draws [content] with what [load] gives. Until the first drawing after a restart, Android shows a spinner in the
+     * widget's place, so this never waits long for the network: after [FIRST_DRAW_MS] it draws what the phone has saved
+     * (load(true)) and swaps in the fresh data when it arrives.
+     */
+    protected suspend fun <T> show(context: Context, id: GlanceId, load: suspend (savedOnly: Boolean) -> T, content: @Composable (T) -> Unit) {
+        val loadedAt = WidgetData.version.value
+        val widgetId = WidgetData.appWidgetId(context, id)
+        val (first, pending) = firstData(load)
         provideContent {
-            val forecast = rememberFresh(first, loadedAt, load)
-            val bg = WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF])
-            Content(forecast, bg)
+            content(rememberFresh(first, loadedAt, pending) { load(false) })
+            SideEffect { WidgetData.drew(widgetId) }
         }
     }
 
     @Composable abstract fun Content(f: WidgetForecast?, bg: WidgetBackground)
 }
 
+/** How long a widget waits for fresh data before it draws the saved forecast. */
+internal const val FIRST_DRAW_MS = 2_000L
+
+/** What to draw first, and the load still running when that is only the saved data (null when it is done). */
+internal suspend fun <T> firstData(load: suspend (savedOnly: Boolean) -> T): Pair<T, Deferred<T>?> {
+    val fresh = WidgetData.loads.async { load(false) }
+    // Wrapped, because null is a possible answer.
+    val inTime = withTimeoutOrNull(FIRST_DRAW_MS) { listOf(fresh.await()) }
+    return if (inTime != null) inTime[0] to null else load(true) to fresh
+}
+
 /**
- * What a widget drew first, loaded again whenever [WidgetData.version] ticks while the widget is still running, so a
- * new place, a reload or fresh forecasts show at once instead of after the next scheduled refresh.
+ * What a widget drew first, replaced by [pending] when that arrives, and loaded again whenever [WidgetData.version]
+ * ticks while the widget is still running, so a new place, a reload or fresh forecasts show at once instead of after
+ * the next scheduled refresh.
  */
 @Composable
-internal fun <T> rememberFresh(first: T, loadedAt: Int, load: suspend () -> T): T {
+internal fun <T> rememberFresh(first: T, loadedAt: Int, pending: Deferred<T>? = null, load: suspend () -> T): T {
     val version by WidgetData.version.collectAsState()
     var value by remember { mutableStateOf(first) }
-    LaunchedEffect(version) { if (version != loadedAt) value = load() }
+    LaunchedEffect(version) {
+        val fresh = if (version != loadedAt) load() else (pending ?: return@LaunchedEffect).await()
+        // A newer tick has taken over: its data counts, not this one's.
+        ensureActive()
+        value = fresh
+    }
     return value
 }
 
@@ -349,6 +383,12 @@ class OverviewWidget : BetterWeatherWidget() {
 
 /* ---------- receivers ---------- */
 abstract class BetterWeatherReceiver : GlanceAppWidgetReceiver() {
+    /** Also called by Android after every restart, when the widget has nothing to show yet. */
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WidgetRefresh.drawSoon(context)
+    }
+
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         WidgetRefresh.schedule(context)
