@@ -101,6 +101,16 @@ class ForecastRepositoryTest {
         assertEquals(1, bundle.forecasts.size)
     }
 
+    @Test fun cachedGivesOldDataWithoutNetwork() = runTest {
+        val p = FakeProvider("a")
+        val repo = repo(p, FakeProvider("de", onlyCountry = "DE"))
+        assertTrue(repo.cached(oslo).forecasts.isEmpty())
+        repo.load(oslo)
+        now += 8 * 3600
+        assertEquals(1, repo.cached(oslo).forecasts.size)
+        assertEquals(1, p.calls)
+    }
+
     @Test fun skipsProvidersThatDoNotCoverTheLocation() = runTest {
         val germanOnly = FakeProvider("de", onlyCountry = "DE")
         val repo = repo(FakeProvider("world"), germanOnly)

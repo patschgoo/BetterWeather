@@ -86,6 +86,18 @@ class ForecastRepository(
         })
     }
 
+    /**
+     * What is already on the phone for [location], however old, without any network request. For showing something
+     * at once while [load] is still waiting for an answer.
+     */
+    suspend fun cached(location: Location): ForecastBundle {
+        val weights = accuracy?.weights(location).orEmpty()
+        return ForecastBundle(location, providers.filter { it.covers(location) }.mapNotNull { p ->
+            runCatching { cache.get(p.id, location.cacheKey) }.getOrNull()
+                ?.let { ProviderResult.Success(p.id, AccuracyService.weigh(it.forecasts, weights), it.fetchedAt, fromCache = true) }
+        })
+    }
+
     private suspend fun loadOne(
         provider: WeatherProvider,
         location: Location,

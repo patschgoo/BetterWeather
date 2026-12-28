@@ -86,6 +86,7 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.glance.appwidget.testing)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.work.testing)
     debugImplementation(libs.compose.ui.test.manifest)
 }
 

@@ -5,6 +5,8 @@
     <!-- Approximate location only, for widgets set to "Where I am". -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Widgets are empty after a restart until the app draws them again. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Settings → App updates: hands a downloaded update to Android's installer (asked for once). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Android 12+: later updates of BetterWeather itself install without a confirm tap. -->
@@ -141,6 +143,14 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_changes" />
+        </receiver>
+        <!-- After a restart: draws the widgets again (see WidgetRefresh.drawSoon). -->
+        <receiver
+            android:name=".widget.WidgetRefresh$BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
         </receiver>
         <!-- Morning and evening notes: an alarm at the set time runs the check (see Notes.armAlarms). -->
         <receiver

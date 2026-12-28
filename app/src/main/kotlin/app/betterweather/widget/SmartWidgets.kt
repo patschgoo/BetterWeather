@@ -11,7 +11,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
-import androidx.glance.appwidget.provideContent
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -102,16 +101,11 @@ enum class WidgetFamily(val title: String, val designs: List<Design>) {
 abstract class SmartWidget(val family: WidgetFamily) : BetterWeatherWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val radar = family == WidgetFamily.RADAR
-        val loadedAt = WidgetData.version.value
-        val load = suspend {
+        show(context, id, load = { savedOnly ->
             // Radar pictures follow the set place, like the radar widgets always have.
-            val forecast = if (radar) WidgetData.load(context) else WidgetData.load(context, WidgetData.placeOfOrNull(context, id))
-                ?.let { f -> f.copy(widgetId = WidgetData.appWidgetId(context, id).takeIf { it != 0 } ?: f.widgetId) }
+            val forecast = if (radar) WidgetData.load(context, savedOnly = savedOnly) else loadFor(context, id, savedOnly)
             forecast to (if (radar) RadarPictures.load(context) else null)
-        }
-        val first = load()
-        provideContent {
-            val (forecast, pictures) = rememberFresh(first, loadedAt, load)
+        }) { (forecast, pictures) ->
             val prefs = currentState<Preferences>()
             Smart(forecast, WidgetBackground.of(prefs[WidgetBackground.PREF]), WidgetFamily.chosen(prefs[WidgetFamily.LOOKS]), pictures)
         }

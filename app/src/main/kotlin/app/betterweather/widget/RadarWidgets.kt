@@ -15,7 +15,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -38,11 +37,7 @@ import kotlin.math.roundToInt
 
 abstract class RadarWidget : BetterWeatherWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val loadedAt = WidgetData.version.value
-        val load = suspend { WidgetData.load(context) to RadarPictures.load(context) }
-        val first = load()
-        provideContent {
-            val (forecast, pictures) = rememberFresh(first, loadedAt, load)
+        show(context, id, load = { savedOnly -> WidgetData.load(context, savedOnly = savedOnly) to RadarPictures.load(context) }) { (forecast, pictures) ->
             val bg = WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF])
             Radar(forecast, pictures, bg)
         }
