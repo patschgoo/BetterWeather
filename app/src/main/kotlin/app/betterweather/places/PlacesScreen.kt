@@ -84,6 +84,9 @@ fun PlacesRoute(
     vm: PlacesViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Back ends editing or a search first, and only then leaves the tab.
+    androidx.activity.compose.BackHandler(state.editing || state.query.isNotEmpty()) { vm.setEditing(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.locationAnswered(it) }
     PlacesScreen(
         state,
@@ -92,6 +95,12 @@ fun PlacesRoute(
             onMakeYourPlace = vm::makeYourPlace, onMove = vm::move,
             onAllow = { ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, onNotNow = vm::notNow,
             onOpenDay = onOpenDay, onOpenMap = onOpenMap,
+            onFind = { vm.find() },
+            onTurnOn = {
+                // Switched on meanwhile (quick settings): just look again.
+                if (Locator.on(context)) vm.find()
+                else runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            },
         ),
     )
 }
@@ -107,6 +116,10 @@ class PlacesActions(
     val onNotNow: () -> Unit = {},
     val onOpenDay: (Location, java.time.LocalDate) -> Unit = { _, _ -> },
     val onOpenMap: (Location) -> Unit = {},
+    /** Look for where you are again. */
+    val onFind: () -> Unit = {},
+    /** Location is off: open the phone's switch for it. */
+    val onTurnOn: () -> Unit = {},
 )
 
 @Composable
@@ -190,7 +203,15 @@ private fun PlaceList(state: PlacesUiState, actions: PlacesActions, open: String
         if (state.locationAllowed) item {
             val here = state.here
             if (here != null) Entry(here, followsYou = true, yourPlace = false)
-            else PlaceLine(t("Where I am"), null, followsYou = true, yourPlace = false, detail = t("Finding you…"))
+            else PlaceLine(t("Where I am"), null, followsYou = true, yourPlace = false, detail = when (state.hereProblem) {
+                null -> t("Finding you…")
+                HereProblem.OFF -> t("Location is off on the phone")
+                HereProblem.NOT_FOUND -> t("No position found")
+            }, button = when (state.hereProblem) {
+                null -> null
+                HereProblem.OFF -> t("Turn on") to actions.onTurnOn
+                HereProblem.NOT_FOUND -> t("Retry") to actions.onFind
+            })
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         } else if (!state.askedForLocation) item { AllowCard(actions) }
         items(state.favourites.size, key = { state.favourites[it].location.cacheKey }) { i ->
@@ -245,6 +266,7 @@ private val MapIcon: androidx.compose.ui.graphics.vector.ImageVector =
 private fun PlaceLine(
     name: String, f: WidgetForecast?, followsYou: Boolean, yourPlace: Boolean, detail: String? = null,
     onClick: (() -> Unit)? = null, inset: androidx.compose.ui.unit.Dp = 16.dp,
+    button: Pair<String, () -> Unit>? = null,
 ) {
     Row(Modifier.fillMaxWidth().height(64.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically,
@@ -265,6 +287,9 @@ private fun PlaceLine(
         if (f != null) {
             Text(Fmt.temp(f.tempNow), fontSize = 28.sp, fontWeight = FontWeight.Light)
             Image(painterResource(WidgetArt.icon(f.conditionNow, f.nightNow)), WidgetArt.describe(f.conditionNow), Modifier.size(32.dp))
+        }
+        button?.let { (label, tap) ->
+            androidx.compose.material3.OutlinedButton(onClick = tap, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(label, maxLines = 1) }
         }
     }
 }

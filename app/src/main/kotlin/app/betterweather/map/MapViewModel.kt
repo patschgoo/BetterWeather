@@ -17,12 +17,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import app.betterweather.core.model.Location
+import app.betterweather.core.model.placeZone
 import javax.inject.Inject
 
 @HiltViewModel
 class MapViewModel @Inject constructor(
     private val radarClient: RadarClient,
     private val gridClient: ForecastGridClient,
+    private val repository: app.betterweather.core.data.ForecastRepository,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
@@ -92,6 +94,20 @@ class MapViewModel @Inject constructor(
         val loc = _state.value.location
         val box = view ?: GeoBox.around(loc.latitude, loc.longitude, ForecastGridClient.HALF_LAT, ForecastGridClient.HALF_LON)
         ensure(box, force = true)
+        findZone(loc)
+    }
+
+    private var zoneJob: Job? = null
+
+    /** The place's time zone comes with its forecast: the saved one, or a new one for a place not seen yet. */
+    private fun findZone(loc: Location) {
+        zoneJob?.cancel()
+        zoneJob = viewModelScope.launch {
+            val phone = java.time.ZoneId.systemDefault()
+            var all = runCatching { repository.cached(loc).forecasts }.getOrDefault(emptyList())
+            if (all.none { it.timeZone != null }) all = repository.load(loc).forecasts
+            _state.update { if (it.location.cacheKey == loc.cacheKey) it.copy(zone = all.placeZone(phone), phoneZone = phone) else it }
+        }
     }
 
     /**

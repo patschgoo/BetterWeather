@@ -465,4 +465,13 @@ internal val ID_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "tadinya %s",
     "Changes show from tomorrow" to "Perubahan tampil mulai besok",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Yang berubah sejak kemarin: bagian hari yang ditandai dan perubahan terbesar (4 × 2)",
+    "As of %s" to "Data %s",
+    "Local time" to "Waktu setempat",
+    "Your time %s" to "Waktu Anda %s",
+    "No position found" to "Lokasi tidak ditemukan",
+    "Location is off on the phone" to "Lokasi di ponsel mati",
+    "Turn on" to "Aktifkan",
+    "Retry" to "Ulangi",
+    "median of %s models" to "median %s model",
+    "in/day" to "in/hari",
 )

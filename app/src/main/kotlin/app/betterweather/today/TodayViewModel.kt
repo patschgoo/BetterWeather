@@ -67,11 +67,25 @@ class TodayViewModel @Inject constructor(
 
     fun refresh() = load(force = true)
 
+    /** The forecast already on the phone, shown until [load] has the new one. Nothing when there is none. */
+    private suspend fun showSaved(location: Location) {
+        val all = runCatching { repository.cached(location).forecasts }.getOrDefault(emptyList())
+        val f = app.betterweather.settings.AppSettings.keep(all)
+        if (f.isEmpty()) return
+        val zone = all.placeZone()
+        val data = runCatching { TodayBuilder.build(location.name, f, System.currentTimeMillis() / 1000, zone, where = location) }.getOrNull() ?: return
+        _state.update {
+            if (it.data != null || it.location.cacheKey != location.cacheKey) it
+            else it.copy(data = data, zone = zone, labels = f.associate { x -> x.sourceId to x.label }, error = null)
+        }
+    }
+
     private fun load(force: Boolean) {
         loadedAt = System.currentTimeMillis()
         _state.update { it.copy(loading = true) }
         viewModelScope.launch {
             val s = _state.value
+            if (s.data == null) showSaved(s.location)
             val bundle = repository.load(s.location, forceRefresh = force)
             val warnings = warningClient.warnings(s.location.latitude, s.location.longitude, s.location.countryCode)
             if (_state.value.location.cacheKey != s.location.cacheKey) return@launch

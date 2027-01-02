@@ -465,4 +465,13 @@ internal val AR_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "كان %s",
     "Changes show from tomorrow" to "تظهر التغيّرات من الغد",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "ما الذي تغيّر منذ أمس: أجزاء اليوم المعلّمة وأكبر تغيّر قادم (4 × 2)",
+    "As of %s" to "بيانات %s",
+    "Local time" to "التوقيت المحلي",
+    "Your time %s" to "وقتك %s",
+    "No position found" to "لم يُعثر على موقع",
+    "Location is off on the phone" to "الموقع متوقف على الهاتف",
+    "Turn on" to "تشغيل",
+    "Retry" to "إعادة",
+    "median of %s models" to "وسيط %s نماذج",
+    "in/day" to "بوصة/يوم",
 )

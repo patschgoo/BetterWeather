@@ -57,6 +57,17 @@ class SettingsTest {
         assertEquals("14:30", Fmt.time(1_765_809_000L, ZoneId.of("UTC")))
     }
 
+    @Test fun rainKeyFollowsTheUnit() {
+        val scale = app.betterweather.compare.charts.RainScale.HOURLY
+        assertEquals(listOf("0.1", "0.5", "1", "2+"), scale.labels)
+        AppSettings.setForTest(SettingsValues(rain = PrecipitationUnit.INCHES))
+        assertEquals(listOf(".004", ".02", ".04", ".08+"), scale.labels)
+        // The labels say the same amounts as the steps.
+        listOf(scale, app.betterweather.compare.charts.RainScale.DAILY).forEach { s ->
+            s.thresholds.zip(s.labels).forEach { (mm, l) -> assertEquals(mm / 25.4, l.removeSuffix("+").toDouble(), mm / 25.4 * 0.06) }
+        }
+    }
+
     @Test fun keepsOnlySourcesThatAreOn() {
         val all = app.betterweather.widget.WidgetSample.forecasts()
         AppSettings.setForTest(SettingsValues(sourcesOff = setOf("open-meteo:jma_seamless")))

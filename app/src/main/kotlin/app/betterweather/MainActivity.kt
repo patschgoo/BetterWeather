@@ -148,6 +148,8 @@ private fun App() {
         openFlag = { day -> compare.showHome(); compare.setSpan(app.betterweather.compare.Span.DAYS_10); compare.openDay(day); tab = Tab.COMPARE },
         places = { tab = Tab.PLACES },
     )
+    // Before the screens, so their own Back (a Settings page, Compare for a day) goes first.
+    BackToToday(tab) { tab = Tab.TODAY }
     // A tap on a change notification (or on the change line on Today): Compare on that day.
     val context = androidx.compose.ui.platform.LocalContext.current
     val asked by MainActivity.openDay.collectAsState()
@@ -205,6 +207,12 @@ internal fun SideRail(tab: Tab, pick: (Tab) -> Unit) {
                 label = { app.betterweather.ui.FitText(labels[i], Modifier.padding(horizontal = 4.dp), style = style.copy(fontSize = size), minSize = size) })
         }
     }
+}
+
+/** Back on any other tab returns to Today; on Today it leaves the app. */
+@Composable
+internal fun BackToToday(tab: Tab, toToday: () -> Unit) {
+    androidx.activity.compose.BackHandler(enabled = tab != Tab.TODAY) { toToday() }
 }
 
 private class Links(

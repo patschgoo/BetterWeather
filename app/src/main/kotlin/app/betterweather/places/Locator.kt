@@ -26,6 +26,9 @@ object Locator {
     fun allowed(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether location is switched on for the phone as a whole. */
+    fun on(context: Context): Boolean = runCatching { LocationManagerCompat.isLocationEnabled(manager(context)) }.getOrDefault(true)
+
     /**
      * Updates the stored fix when it is older than an hour (or [force]) and returns it. Returns the
      * old fix when no new one comes, and null without permission. [quick] only reads the phone's

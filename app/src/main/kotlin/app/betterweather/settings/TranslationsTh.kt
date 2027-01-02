@@ -465,4 +465,13 @@ internal val TH_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "เดิม %s",
     "Changes show from tomorrow" to "การเปลี่ยนแปลงแสดงตั้งแต่พรุ่งนี้",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "สิ่งที่เปลี่ยนตั้งแต่เมื่อวาน: ช่วงของวันที่ทำเครื่องหมายและการเปลี่ยนแปลงใหญ่ที่สุด (4 × 2)",
+    "As of %s" to "ข้อมูลเมื่อ %s",
+    "Local time" to "เวลาท้องถิ่น",
+    "Your time %s" to "เวลาของคุณ %s",
+    "No position found" to "ไม่พบตำแหน่ง",
+    "Location is off on the phone" to "ตำแหน่งในโทรศัพท์ปิดอยู่",
+    "Turn on" to "เปิด",
+    "Retry" to "ลองใหม่",
+    "median of %s models" to "มัธยฐานของ %s แบบจำลอง",
+    "in/day" to "in/วัน",
 )

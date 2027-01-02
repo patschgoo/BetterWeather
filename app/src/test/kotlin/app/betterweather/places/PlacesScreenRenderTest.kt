@@ -77,6 +77,22 @@ class PlacesScreenRenderTest {
         assertEquals(true, allowed)
     }
 
+    @Test fun locationOffOffersTheSwitch() {
+        var tapped = false
+        render("places-location-off", list.copy(here = null, hereProblem = HereProblem.OFF), PlacesActions(onTurnOn = { tapped = true }))
+        rule.onNodeWithText("Location is off on the phone").assertExists()
+        rule.onNodeWithText("Turn on").performClick()
+        assertEquals(true, tapped)
+    }
+
+    @Test fun noPositionOffersRetry() {
+        var tapped = false
+        render("places-no-position", list.copy(here = null, hereProblem = HereProblem.NOT_FOUND), PlacesActions(onFind = { tapped = true }))
+        rule.onNodeWithText("No position found").assertExists()
+        rule.onNodeWithText("Retry").performClick()
+        assertEquals(true, tapped)
+    }
+
     @Test fun search() {
         val results = listOf(
             PlaceResult(lisbon, "Lisbon District, Portugal"),

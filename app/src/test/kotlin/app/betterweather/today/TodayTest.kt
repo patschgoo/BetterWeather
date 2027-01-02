@@ -17,6 +17,8 @@ import app.betterweather.core.model.Location
 import app.betterweather.ui.theme.BetterWeatherTheme
 import app.betterweather.ui.theme.ThemeChoice
 import app.betterweather.widget.WidgetSample
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,6 +39,41 @@ class TodayTest {
     private val munich = Location("Munich", 48.1372, 11.5761, "DE")
     /** Tuesday 22:00: rain from Thursday morning, which GEM misses. */
     private val data = TodayBuilder.build("Munich", WidgetSample.forecasts(), WidgetSample.start + 4 * 3600L, WidgetSample.zone)
+
+    @Test fun savedForecastSaysHowOldItIs() {
+        val at = WidgetSample.start
+        assertEquals("18:00", updatedLabel(at, at + 3600, WidgetSample.zone))
+        assertTrue(updatedLabel(at, at + 20 * 3600, WidgetSample.zone).let { it.endsWith(" 18:00") && it.length > 6 })
+    }
+
+    @Test fun savedForecastShowsWhileLoading() {
+        rule.setContent {
+            BetterWeatherTheme(ThemeChoice.NAVY) {
+                TodayScreen(TodayUiState(munich, loading = true, data = data, zone = WidgetSample.zone), TodayActions(), now = data.now.updatedAt)
+            }
+        }
+        rule.onNodeWithText("As of " + updatedLabel(data.now.updatedAt, data.now.updatedAt, WidgetSample.zone)).assertExists()
+        rule.onAllNodesWithText("Today").onFirst().assertExists()
+    }
+
+    @Test fun backReturnsToTodayAfterTheScreensOwnBack() {
+        var tab by androidx.compose.runtime.mutableStateOf(app.betterweather.Tab.MAP)
+        var inner by androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            app.betterweather.BackToToday(tab) { tab = app.betterweather.Tab.TODAY }
+            if (tab == app.betterweather.Tab.SETTINGS) androidx.activity.compose.BackHandler(inner) { inner = false }
+        }
+        fun back() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        back(); rule.waitForIdle()
+        assertEquals(app.betterweather.Tab.TODAY, tab)
+        tab = app.betterweather.Tab.SETTINGS; inner = true; rule.waitForIdle()
+        back(); rule.waitForIdle()
+        assertEquals(app.betterweather.Tab.SETTINGS, tab)
+        back(); rule.waitForIdle()
+        assertEquals(app.betterweather.Tab.TODAY, tab)
+        back(); rule.waitForIdle()
+        assertTrue(rule.activity.isFinishing)
+    }
 
     @Test fun buildsHoursDaysAndFlags() {
         assertEquals(24, data.hours.size)

@@ -465,4 +465,13 @@ internal val RU_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "было %s",
     "Changes show from tomorrow" to "Изменения появятся с завтрашнего дня",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Что изменилось со вчерашнего дня: отмеченные части дня и самое большое изменение (4 × 2)",
+    "As of %s" to "От %s",
+    "Local time" to "Местное время",
+    "Your time %s" to "У вас %s",
+    "No position found" to "Местоположение не найдено",
+    "Location is off on the phone" to "Геолокация выключена",
+    "Turn on" to "Включить",
+    "Retry" to "Повторить",
+    "median of %s models" to "медиана %s моделей",
+    "in/day" to "дюйм/день",
 )

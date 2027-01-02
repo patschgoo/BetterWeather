@@ -465,4 +465,13 @@ internal val MS_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "tadi %s",
     "Changes show from tomorrow" to "Perubahan dipaparkan mulai esok",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Apa yang berubah sejak semalam: bahagian hari yang ditanda dan perubahan terbesar (4 × 2)",
+    "As of %s" to "Data %s",
+    "Local time" to "Waktu tempatan",
+    "Your time %s" to "Waktu anda %s",
+    "No position found" to "Lokasi tidak ditemui",
+    "Location is off on the phone" to "Lokasi telefon dimatikan",
+    "Turn on" to "Hidupkan",
+    "Retry" to "Semula",
+    "median of %s models" to "median %s model",
+    "in/day" to "in/hari",
 )

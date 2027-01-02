@@ -465,4 +465,13 @@ internal val NL_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "was %s",
     "Changes show from tomorrow" to "Wijzigingen vanaf morgen",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Wat sinds gisteren veranderd is: gemarkeerde dagdelen en de grootste wijziging (4 × 2)",
+    "As of %s" to "Stand %s",
+    "Local time" to "Lokale tijd",
+    "Your time %s" to "Bij jou %s",
+    "No position found" to "Geen locatie gevonden",
+    "Location is off on the phone" to "Locatie staat uit op de telefoon",
+    "Turn on" to "Aanzetten",
+    "Retry" to "Opnieuw",
+    "median of %s models" to "mediaan van %s modellen",
+    "in/day" to "in/dag",
 )

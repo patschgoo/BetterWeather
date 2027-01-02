@@ -30,10 +30,15 @@ import javax.inject.Inject
 /** A place in the list with its weather now (null until loaded or when every source failed). */
 data class PlaceRow(val location: Location, val forecast: WidgetForecast? = null)
 
+/** Why there is no position for "Where I am". */
+enum class HereProblem { OFF, NOT_FOUND }
+
 data class PlacesUiState(
     val favourites: List<PlaceRow> = emptyList(),
     /** Where you are, when location is allowed and a fix exists. */
     val here: PlaceRow? = null,
+    /** Set when looking for you ended without a position; null while still looking. */
+    val hereProblem: HereProblem? = null,
     val locationAllowed: Boolean = false,
     /** The person said "Not now" to the location card. */
     val askedForLocation: Boolean = false,
@@ -59,6 +64,7 @@ class PlacesViewModel @Inject constructor(
 
     /** When the last load started (epoch ms). Before init, which sets it. */
     private var loadedAt = 0L
+    private var findJob: Job? = null
 
     init {
         reload()
@@ -66,6 +72,26 @@ class PlacesViewModel @Inject constructor(
             app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { reload() }
         }
         viewModelScope.launch { app.betterweather.AppResumed.stale { loadedAt }.collect { reload() } }
+        // Back from the phone's settings, where location or the permission may just have been switched on.
+        viewModelScope.launch {
+            app.betterweather.AppResumed.all.collect {
+                if (Locator.allowed(context) != _state.value.locationAllowed) reload()
+                find()
+            }
+        }
+        find()
+    }
+
+    /** Looks for where you are when that is allowed and not known yet, and says why when nothing comes. */
+    fun find(force: Boolean = false) {
+        if (findJob?.isActive == true || !Locator.allowed(context)) return
+        if (!force && Places.here(context) != null) { if (_state.value.here == null) reload(); return }
+        _state.update { it.copy(hereProblem = null) }
+        findJob = viewModelScope.launch {
+            val found = if (Locator.on(context)) Locator.update(context, force = true) else null
+            if (found != null) { reload(); widgets.update() }
+            else _state.update { it.copy(hereProblem = if (Locator.on(context)) HereProblem.NOT_FOUND else HereProblem.OFF) }
+        }
     }
 
     /** Reads the stored places and loads their weather (from the shared cache when fresh). */
@@ -144,11 +170,8 @@ class PlacesViewModel @Inject constructor(
     /** After the permission answer: find where you are and show it. */
     fun locationAnswered(granted: Boolean) {
         if (!granted) { notNow(); return }
-        viewModelScope.launch {
-            Locator.update(context, force = true)
-            reload()
-            widgets.update()
-        }
+        reload()
+        find(force = true)
     }
 
     fun notNow() {

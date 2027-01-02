@@ -158,7 +158,7 @@ private fun DayChart(view: ChangeView, before: Snapshot, date: LocalDate) {
         line(old, amber, true)
         line(now, primary, false)
     }
-    Text(t("Rain") + " (mm/h)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(t("Rain") + " (${Fmt.rainUnit}/h)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Canvas(Modifier.fillMaxWidth().height(56.dp)) {
         val w = size.width / hours
         drawLine(grid, Offset(0f, size.height), Offset(size.width, size.height))

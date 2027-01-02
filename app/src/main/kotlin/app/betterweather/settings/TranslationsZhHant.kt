@@ -465,4 +465,13 @@ internal val ZH_HANT_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "原為 %s",
     "Changes show from tomorrow" to "變化從明天開始顯示",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "自昨天以來的變化：標出的時段和最大的變化（4 × 2）",
+    "As of %s" to "%s 的資料",
+    "Local time" to "當地時間",
+    "Your time %s" to "你的時間 %s",
+    "No position found" to "找不到位置",
+    "Location is off on the phone" to "手機定位已關閉",
+    "Turn on" to "開啟",
+    "Retry" to "重試",
+    "median of %s models" to "%s 個模型的中位數",
+    "in/day" to "英寸/天",
 )

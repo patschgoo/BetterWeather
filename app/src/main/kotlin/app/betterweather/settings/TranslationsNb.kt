@@ -465,4 +465,13 @@ internal val NB_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "var %s",
     "Changes show from tomorrow" to "Endringer vises fra i morgen",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Hva som er endret siden i går: markerte deler av dagen og den største endringen (4 × 2)",
+    "As of %s" to "Fra %s",
+    "Local time" to "Lokal tid",
+    "Your time %s" to "Hos deg %s",
+    "No position found" to "Fant ingen posisjon",
+    "Location is off on the phone" to "Posisjon er av på telefonen",
+    "Turn on" to "Slå på",
+    "Retry" to "Igjen",
+    "median of %s models" to "median av %s modeller",
+    "in/day" to "in/dag",
 )

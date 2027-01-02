@@ -21,7 +21,10 @@ data class MapStep(val time: Long, val radarIndex: Int? = null, val hour: Int? =
 
 data class MapUiState(
     val location: Location,
+    /** The place's own time zone; all times on the map are in it. */
     val zone: ZoneId = ZoneId.systemDefault(),
+    /** The phone's, shown beside it when the two clocks differ. */
+    val phoneZone: ZoneId = ZoneId.systemDefault(),
     val layer: MapLayer = MapLayer.RAIN,
     val radar: Radar? = null,
     val grid: ForecastGrid? = null,

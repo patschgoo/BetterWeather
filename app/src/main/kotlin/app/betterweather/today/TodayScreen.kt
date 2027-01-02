@@ -95,15 +95,23 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions, sun: SunView = SunVi
     val d = state.data
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions.onPlaces).padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(state.location.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Filled.KeyboardArrowDown, t("Choose a place"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The name takes what the time and the button leave, so a long one can't push them out.
+            Box(Modifier.weight(1f)) {
+                Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions.onPlaces).padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    app.betterweather.ui.FitText(state.location.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall)
+                    Icon(Icons.Filled.KeyboardArrowDown, t("Choose a place"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Box(Modifier.weight(1f))
-            d?.let { Text(Fmt.time(it.now.updatedAt, state.zone),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, t("Refresh")) }
+            d?.let {
+                val at = updatedLabel(it.now.updatedAt, now, state.zone)
+                Text(if (state.loading) t("As of %s", at) else at, maxLines = 1,
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // While new data loads behind a forecast that is already shown, the button is a small spinner.
+            if (d != null && state.loading) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else IconButton(onClick = actions.onRefresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, t("Refresh")) }
         }
         banner()
         when {
@@ -115,6 +123,14 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions, sun: SunView = SunVi
             else -> Content(state, d, actions, sun, now)
         }
     }
+}
+
+/** When the forecast was fetched: "06:55", or "Fri 21:10" when that was another day. */
+internal fun updatedLabel(updatedAt: Long, now: Long, zone: java.time.ZoneId): String {
+    val day = Instant.ofEpochSecond(updatedAt).atZone(zone).toLocalDate()
+    val clock = Fmt.time(updatedAt, zone)
+    return if (day == Instant.ofEpochSecond(now).atZone(zone).toLocalDate()) clock
+    else day.dayOfWeek.getDisplayName(TextStyle.SHORT, Fmt.locale) + " " + clock
 }
 
 @Composable

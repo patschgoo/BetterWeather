@@ -465,4 +465,13 @@ internal val DA_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "var %s",
     "Changes show from tomorrow" to "Ændringer vises fra i morgen",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Hvad der er ændret siden i går: markerede dagsdele og den største ændring (4 × 2)",
+    "As of %s" to "Fra %s",
+    "Local time" to "Lokal tid",
+    "Your time %s" to "Hos dig %s",
+    "No position found" to "Ingen placering fundet",
+    "Location is off on the phone" to "Placering er slået fra på telefonen",
+    "Turn on" to "Slå til",
+    "Retry" to "Igen",
+    "median of %s models" to "median af %s modeller",
+    "in/day" to "in/dag",
 )

@@ -465,4 +465,13 @@ internal val CS_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "bylo %s",
     "Changes show from tomorrow" to "Změny uvidíte od zítřka",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Co se od včera změnilo: označené části dne a největší změna (4 × 2)",
+    "As of %s" to "Stav %s",
+    "Local time" to "Místní čas",
+    "Your time %s" to "U vás %s",
+    "No position found" to "Poloha nenalezena",
+    "Location is off on the phone" to "Poloha je v telefonu vypnutá",
+    "Turn on" to "Zapnout",
+    "Retry" to "Znovu",
+    "median of %s models" to "medián z %s modelů",
+    "in/day" to "in/den",
 )

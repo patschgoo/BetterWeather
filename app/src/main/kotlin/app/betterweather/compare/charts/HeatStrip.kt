@@ -34,14 +34,18 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.betterweather.compare.ChartData
+import app.betterweather.settings.Fmt
 
 /** Colour steps of the rain strip: below the first threshold a cell is empty. */
-class RainScale(val thresholds: List<Double>, val labels: List<String>) {
+class RainScale(val thresholds: List<Double>, private val mm: List<String>, private val inches: List<String>) {
+    /** The steps in the unit set in Settings; the steps themselves stay the same. */
+    val labels: List<String> get() = if (Fmt.inches) inches else mm
+
     fun step(v: Double?): Int = if (v == null) -1 else thresholds.indexOfLast { v >= it }
 
     companion object {
-        val HOURLY = RainScale(listOf(0.1, 0.5, 1.0, 2.0), listOf("0.1", "0.5", "1", "2+"))
-        val DAILY = RainScale(listOf(0.2, 2.0, 5.0, 10.0), listOf("0.2", "2", "5", "10+"))
+        val HOURLY = RainScale(listOf(0.1, 0.5, 1.0, 2.0), listOf("0.1", "0.5", "1", "2+"), listOf(".004", ".02", ".04", ".08+"))
+        val DAILY = RainScale(listOf(0.2, 2.0, 5.0, 10.0), listOf("0.2", "2", "5", "10+"), listOf(".008", ".08", ".2", ".4+"))
         val BLUES = listOf(Color(0xFFA9D4FF), Color(0xFF5AA6F0), Color(0xFF2575D0), Color(0xFF0B4A9A))
     }
 }
