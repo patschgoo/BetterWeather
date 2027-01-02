@@ -35,6 +35,7 @@ class BrightSkyProviderTest {
         assertEquals(1_797_354_000L, first.time)
         assertEquals(6.7, first.temperatureC!!, 0.0)
         assertEquals(3.7 / 3.6, first.windSpeedMs!!, 1e-9)
+        // Gusts and rain chance are the recording's next entry (18:00), which describes 17:00 to 18:00.
         assertEquals(9.3 / 3.6, first.windGustMs!!, 1e-9)
         assertEquals(49.0, first.cloudCoverPct!!, 0.0)
         assertEquals(1.0, first.precipitationProbabilityPct!!, 0.0)

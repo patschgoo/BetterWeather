@@ -5,9 +5,13 @@ import kotlinx.serialization.Serializable
 /**
  * One hour of forecast in fixed internal units. Any value a source does not provide is null.
  *
- * Units: temperature °C, precipitation mm (sum over the preceding hour), probabilities and
- * cloud cover in percent (0–100), wind speed m/s, wind direction degrees (meteorological,
- * where the wind comes from), time as epoch seconds UTC at the start of the hour.
+ * Units: temperature °C, precipitation mm, probabilities and cloud cover in percent (0–100),
+ * wind speed m/s, wind direction degrees (meteorological, where the wind comes from), time as
+ * epoch seconds UTC at the start of the hour.
+ *
+ * Rain, its probability, gusts and the condition are for the hour that *starts* at [time]: the
+ * point at 14:00 holds the rain from 14:00 to 15:00. Sources that report the hour before a time
+ * are moved over with [startingHours].
  */
 @Serializable
 data class HourlyPoint(
@@ -21,6 +25,24 @@ data class HourlyPoint(
     val cloudCoverPct: Double? = null,
     val condition: Condition? = null,
 )
+
+/**
+ * For sources whose rain, rain chance, gusts and condition at a time describe the hour *before* it (Open-Meteo, Bright
+ * Sky): moves them one point back, to the hour's start. Temperature, wind and cloud are values at the time itself and
+ * stay. The last point has no following one, so it keeps no rain.
+ */
+fun List<HourlyPoint>.startingHours(): List<HourlyPoint> {
+    val byTime = associateBy { it.time }
+    return map { p ->
+        val next = byTime[p.time + 3600]
+        p.copy(
+            precipitationProbabilityPct = next?.precipitationProbabilityPct,
+            precipitationMm = next?.precipitationMm,
+            windGustMs = next?.windGustMs,
+            condition = next?.condition ?: p.condition,
+        )
+    }
+}
 
 /**
  * The forecast of one source, e.g. one Open-Meteo model or MET Norway.

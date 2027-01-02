@@ -69,4 +69,13 @@ class UpdaterTest {
         view.draw(android.graphics.Canvas(bitmap))
         File(File("build/screenshots").apply { mkdirs() }, "update-parts.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    @Test fun aFoundUpdateIsStillThereAfterTheAppWasClosed() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        Updater.remember(context, release)
+        assertEquals(release, Updater.found(context, installed = 56))
+        assertNull("installed meanwhile", Updater.found(context, installed = 57))
+        Updater.remember(context, null)
+        assertNull(Updater.found(context, installed = 1))
+    }
 }

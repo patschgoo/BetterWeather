@@ -49,7 +49,7 @@ data class WidgetForecast(
     val rainStart: Long?,
     /** End of that rain spell (start of the first dry hour), or null. */
     val rainEnd: Long?,
-    /** Most sources expecting rain in any one of the next 12 hours. */
+    /** Most sources expecting rain in any one hour of that spell; without one, of the next 12 hours. */
     val rainSources: Int,
     val hours: List<WidgetHour>,
     val parts: List<DayPart>,
@@ -143,9 +143,8 @@ object WidgetForecastBuilder {
         val todayStats = daily.firstOrNull { it.date == today }
 
         val days = daily.filter { it.date.isAfter(today) }.take(5).map { d ->
-            val noon = d.date.atTime(13, 0).atZone(zone).toEpochSecond()
             WidgetDay(d.date, d.high?.median, d.low?.median, d.rain?.median,
-                conditionAt(at(noon - Math.floorMod(noon, 3600L)), d.rain?.median?.let { it >= 1.0 } ?: false), d.date !in flags)
+                dayCondition(::at, d.date, zone, d.rain?.median?.let { it >= 1.0 } ?: false), d.date !in flags)
         }
 
         return WidgetForecast(
@@ -160,7 +159,7 @@ object WidgetForecastBuilder {
             agreeNow = agree,
             rainStart = rainStart,
             rainEnd = rainEnd,
-            rainSources = next12.maxOfOrNull { it.wetSources } ?: 0,
+            rainSources = next12.filter { rainStart == null || (it.time >= rainStart && (rainEnd == null || it.time < rainEnd)) }.maxOfOrNull { it.wetSources } ?: 0,
             hours = hours,
             parts = parts(hourStart, zone, where, ::at),
             days = days,
@@ -176,7 +175,7 @@ object WidgetForecastBuilder {
         var date = local.toLocalDate()
         return (0 until 4).map {
             val (name, hour) = names[index]
-            val t = date.atTime(hour, 0).atZone(zone).toEpochSecond().let { t -> if (t < hourStart) hourStart else t }
+            val t = date.atTime(hour, 0).atZone(zone).toEpochSecond().let { t -> if (t < hourStart) hourStart else t - Math.floorMod(t, 3600L) }
             val hp = at(t)
             val temp = hp.stat { p -> p.temperatureC }
             val wet = (hp.stat { p -> p.precipitationMm }?.median ?: 0.0) >= WET_MM
@@ -185,6 +184,22 @@ object WidgetForecastBuilder {
             if (index == 4) { index = 0; date = date.plusDays(1) }
             part
         }
+    }
+
+    /**
+     * One picture for a whole day: on a dry day the sky at 13:00, on a wet one what falls in most of its wet hours, so
+     * a day with snow in the evening shows snow and not rain.
+     */
+    internal fun dayCondition(at: (Long) -> HourPoints, date: LocalDate, zone: ZoneId, wet: Boolean): Condition {
+        val noon = date.atTime(13, 0).atZone(zone).toEpochSecond().let { it - Math.floorMod(it, 3600L) }
+        if (wet) {
+            val start = date.atStartOfDay(zone).toEpochSecond().let { it + Math.floorMod(-it, 3600L) }
+            val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
+            val falling = (start until end step 3600L).map(at).filter { (it.stat { p -> p.precipitationMm }?.median ?: 0.0) >= WET_MM }
+                .groupingBy { conditionAt(it, wet = true) }.eachCount()
+            falling.maxByOrNull { it.value }?.let { return it.key }
+        }
+        return conditionAt(at(noon), wet)
     }
 
     /** The most common condition among sources; when they give none, derived from rain and cloud. */
@@ -201,7 +216,12 @@ object WidgetForecastBuilder {
             // Never show a dry icon when the median expects rain, or rain when it doesn't.
             if (wet == mode.isWet()) return mode
         }
-        if (wet) return Condition.RAIN
+        if (wet) {
+            // The sources that do see something falling decide what; without any, the temperature does.
+            votes.filterKeys { it.isWet() }.maxByOrNull { it.value }?.let { return it.key }
+            val temp = at.stat { it.temperatureC }?.median
+            return if (temp != null && temp <= 0.0) Condition.SNOW else Condition.RAIN
+        }
         val cloud = at.stat { it.cloudCoverPct }?.median ?: return Condition.PARTLY_CLOUDY
         return when {
             cloud < 25 -> Condition.CLEAR

@@ -85,4 +85,39 @@ class WidgetForecastBuilderTest {
         assertEquals("SW", compass(225.0))
         assertEquals("N", compass(355.0))
     }
+
+    @Test fun wetWithoutARainVoteTakesWhatTheWetSourcesSayOrTheTemperature() {
+        val cloudy = List(5) { HourlyPoint(0, temperatureC = -2.0, condition = Condition.CLOUDY) }
+        assertEquals(Condition.SNOW, WidgetForecastBuilder.conditionAt(cloudy, wet = true))
+        val mixed = cloudy.map { it.copy(temperatureC = 2.0) } + List(3) { HourlyPoint(0, temperatureC = 2.0, condition = Condition.SNOW) }
+        assertEquals(Condition.SNOW, WidgetForecastBuilder.conditionAt(mixed, wet = true))
+    }
+
+    @Test fun aDayWithSnowInTheEveningShowsSnow() {
+        val zone = WidgetSample.zone
+        val date = LocalDate.of(2026, 12, 16)
+        val start = date.atStartOfDay(zone).toEpochSecond()
+        // Above zero and cloudy at 13:00; snow from 18:00.
+        val f = app.betterweather.core.model.SourceForecast("a", "A", "a", 0, (0 until 24).map { h ->
+            val snow = h >= 18
+            HourlyPoint(start + h * 3600L, temperatureC = if (snow) -1.0 else 3.0, precipitationMm = if (snow) 0.5 else 0.0,
+                condition = if (snow) Condition.SNOW else Condition.CLOUDY)
+        })
+        val at = app.betterweather.core.consensus.HourPoints.index(listOf(f))
+        assertEquals(Condition.SNOW, WidgetForecastBuilder.dayCondition(at, date, zone, wet = true))
+        assertEquals(Condition.CLOUDY, WidgetForecastBuilder.dayCondition(at, date, zone, wet = false))
+    }
+
+    @Test fun partsHaveTemperaturesInHalfHourZones() {
+        val w = WidgetForecastBuilder.build("Delhi", WidgetSample.forecasts(), WidgetSample.start, java.time.ZoneId.of("Asia/Kolkata"))
+        assertTrue(w.parts.toString(), w.parts.all { it.tempC != null })
+    }
+
+    @Test fun placesNoWidgetShowsAreFetchedNowAndThen() {
+        val now = 1_800_000_000L
+        assertTrue("shown or never fetched", WidgetRefresh.needsRefresh(null, now))
+        assertFalse(WidgetRefresh.needsRefresh(now - 3600, now))
+        assertTrue(WidgetRefresh.needsRefresh(now - 6 * 3600, now))
+        assertTrue("clock set back", WidgetRefresh.needsRefresh(now + 3600, now))
+    }
 }

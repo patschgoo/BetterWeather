@@ -77,4 +77,27 @@ class NoteRulesTest {
         val notes = NoteRules.decide("Munich", forecasts, at(13, 10), lisbon, NoteSettings(morning = true), NoteMemory(), phone)
         assertTrue(notes.any { it.kind == NoteKind.MORNING })
     }
+
+    @Test fun theSameRainMovingByAnHourIsToldOnce() {
+        val s = NoteSettings(rainSoon = true)
+        val (now, note) = (0 until 60 * 4).map { at(0, it * 15) }.firstNotNullOf { now ->
+            decide(now, s).firstOrNull { it.kind == NoteKind.RAIN_SOON }?.let { now to it }
+        }
+        val start = note.key.substringAfter(':').toLong()
+        listOf(-2, -1, 1, 2).forEach { h ->
+            assertTrue("told for $h h off", decide(now, s, NoteMemory(rainKey = "rain:${start + h * 3600L}")).none { it.kind == NoteKind.RAIN_SOON })
+        }
+        assertTrue("new rain later", decide(now, s, NoteMemory(rainKey = "rain:${start - 6 * 3600L}")).any { it.kind == NoteKind.RAIN_SOON })
+    }
+
+    @Test fun aNoteSetJustBeforeMidnightComesOnce() {
+        val berlin = java.time.ZoneId.of("Europe/Berlin")
+        fun t(d: Int, h: Int, m: Int) = java.time.ZonedDateTime.of(2026, 12, d, h, m, 0, 0, berlin).toEpochSecond()
+        val set = 23 * 60 + 30
+        val evening = java.time.LocalDate.of(2026, 12, 16)
+        assertEquals(evening, NoteRules.windowDay(t(16, 23, 31), set, berlin))
+        assertEquals("still that evening", evening, NoteRules.windowDay(t(17, 0, 15), set, berlin))
+        assertEquals(null, NoteRules.windowDay(t(17, 0, 30), set, berlin))
+        assertEquals(null, NoteRules.windowDay(t(16, 23, 29), set, berlin))
+    }
 }

@@ -42,6 +42,8 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
             return runCatching {
                 val d = dir(context)
                 val meta = JSONObject(File(d, "meta.json").readText())
+                // Pictures around the place that was yours before: better none until the new ones are there.
+                if (!isFor(meta, Places.home(context))) return null
                 fun bmp(name: String) = File(d, name).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
                 val later = listOf("later1", "later2").mapNotNull { k ->
                     val t = meta.optLong("${k}Time", 0L).takeIf { it > 0 } ?: return@mapNotNull null
@@ -62,14 +64,16 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
             val d = dir(app)
             val base = baseMap(app, d, loc.latitude, loc.longitude) ?: return
             val metaFile = File(d, "meta.json")
-            val meta = runCatching { JSONObject(metaFile.readText()) }.getOrDefault(JSONObject())
+            val meta = runCatching { JSONObject(metaFile.readText()) }.getOrNull()?.takeIf { isFor(it, loc) } ?: JSONObject()
+            meta.put("lat", loc.latitude).put("lon", loc.longitude)
             val nowSec = System.currentTimeMillis() / 1000
 
-            runCatching { entry.radarClient().fetch(loc.latitude, loc.longitude) }.getOrNull()?.let { radar ->
-                val frame = radar.frames.minByOrNull { kotlin.math.abs(it.time - nowSec) } ?: return@let
+            val measured = runCatching { entry.radarClient().fetch(loc.latitude, loc.longitude) }.getOrNull()?.let { radar ->
+                val frame = radar.frames.minByOrNull { kotlin.math.abs(it.time - nowSec) } ?: return@let false
                 save(compose(base, MapArt.radar(frame), radar.quad), File(d, "now.png"))
                 meta.put("nowTime", frame.time)
-            }
+                true
+            } ?: false
             if (nowSec - meta.optLong("gridAt", 0L) > 3600) {
                 runCatching { entry.gridClient().fetch(loc.latitude, loc.longitude, variables = listOf(ForecastGridClient.RAIN)) }.getOrNull()?.let { grid ->
                     listOf("later1" to 3, "later2" to 6).forEach { (k, plus) ->
@@ -79,7 +83,8 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
                         meta.put("${k}Time", grid.times[h])
                     }
                     // Without radar (outside Germany) the "now" picture comes from the forecast too.
-                    if (!meta.has("nowTime") || nowSec - meta.optLong("nowTime") > 2 * 3600) {
+                    // A radar picture of the last half hour stays through a short outage.
+                    if (!measured && nowSec - meta.optLong("nowTime") > 1800) {
                         val h = grid.hourAt(nowSec)
                         save(compose(base, MapArt.field(grid, grid.rainMm[h], MapArt.RAIN, 230, transparentBelow = 0.1), grid.quad), File(d, "now.png"))
                         meta.put("nowTime", grid.times[h])
@@ -89,6 +94,10 @@ class RadarPictures(val now: Bitmap?, val nowTime: Long?, val later: List<Pair<L
             }
             metaFile.writeText(meta.toString())
         }
+
+        /** Whether the saved pictures are of the area around [place]; ones saved before this was noted count as such. */
+        internal fun isFor(meta: JSONObject, place: app.betterweather.core.model.Location): Boolean =
+            !meta.has("lat") || (meta.optDouble("lat") == place.latitude && meta.optDouble("lon") == place.longitude)
 
         private fun save(b: Bitmap, f: File) = f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
 

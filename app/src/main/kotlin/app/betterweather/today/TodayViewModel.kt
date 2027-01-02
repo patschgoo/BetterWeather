@@ -47,23 +47,28 @@ class TodayViewModel @Inject constructor(
     private val _state = MutableStateFlow(TodayUiState(Places.home(context)))
     val state: StateFlow<TodayUiState> = _state.asStateFlow()
 
+    /** When the last load started (epoch ms). Before init, which sets it. */
+    private var loadedAt = 0L
+
     init {
         load(force = false)
         viewModelScope.launch {
             Places.changes.collect {
                 val home = Places.home(context)
-                if (home.cacheKey != _state.value.location.cacheKey) { _state.update { s -> s.copy(location = home, data = null) }; load(force = false) }
+                if (home.cacheKey != _state.value.location.cacheKey) { _state.update { s -> s.copy(location = home, data = null, warnings = emptyList(), changes = null) }; load(force = false) }
             }
         }
         // Switching a source on or off in Settings reloads with the new set.
         viewModelScope.launch {
             app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { load(force = false) }
         }
+        viewModelScope.launch { app.betterweather.AppResumed.stale { loadedAt }.collect { load(force = false) } }
     }
 
     fun refresh() = load(force = true)
 
     private fun load(force: Boolean) {
+        loadedAt = System.currentTimeMillis()
         _state.update { it.copy(loading = true) }
         viewModelScope.launch {
             val s = _state.value

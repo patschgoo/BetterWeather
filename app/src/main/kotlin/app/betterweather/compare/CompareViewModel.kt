@@ -62,6 +62,11 @@ data class CompareUiState(
         Span.DAYS_10 -> daily
         Span.DAY -> dayData
     }
+
+    /** At [place]; what was loaded for another place goes, so it never shows under the new name. */
+    fun at(place: Location): CompareUiState = if (place.cacheKey == location.cacheKey) copy(location = place)
+        else copy(location = place, hourly = null, daily = null, dayData = null, updatedAt = null, sourceCount = 0, failedSources = emptyList(),
+            error = null, days = emptyList(), flags = emptyList(), farOff = emptyList(), openDay = null, changes = null)
 }
 
 @HiltViewModel
@@ -78,19 +83,23 @@ class CompareViewModel @Inject constructor(
     private val _state = MutableStateFlow(CompareUiState(location = app.betterweather.places.Places.home(context)))
     val state: StateFlow<CompareUiState> = _state.asStateFlow()
 
+    /** When the last load started (epoch ms). Before init, which sets it. */
+    private var loadedAt = 0L
+
     init {
         load(force = false)
         // Follow a new "your place" set on the Places screen.
         viewModelScope.launch {
             app.betterweather.places.Places.changes.collect {
                 val home = app.betterweather.places.Places.home(context)
-                if (!_state.value.fromPlaces && home != _state.value.location) { _state.update { s -> s.copy(location = home) }; load(force = false) }
+                if (!_state.value.fromPlaces && home != _state.value.location) { _state.update { s -> s.at(home) }; load(force = false) }
             }
         }
         // Switching a source on or off in Settings reloads with the new set.
         viewModelScope.launch {
             app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { load(force = false) }
         }
+        viewModelScope.launch { app.betterweather.AppResumed.stale { loadedAt }.collect { load(force = false) } }
     }
 
     fun refresh() = load(force = true)
@@ -99,10 +108,9 @@ class CompareViewModel @Inject constructor(
 
     /** From Places: a place's day, hour by hour. */
     fun showDay(location: Location, date: LocalDate) {
-        val same = location.cacheKey == _state.value.location.cacheKey
         _state.update {
-            it.copy(location = location, day = date, span = Span.DAY, fromPlaces = true, openDay = null, selected = null,
-                dayData = if (same) it.dayData else null)
+            it.at(location).copy(day = date, span = Span.DAY, fromPlaces = true, openDay = null, selected = null,
+                dayData = if (date == it.day) it.at(location).dayData else null)
         }
         load(force = false)
     }
@@ -112,7 +120,7 @@ class CompareViewModel @Inject constructor(
         val home = app.betterweather.places.Places.home(context)
         val s = _state.value
         if (!s.fromPlaces && s.location.cacheKey == home.cacheKey) return
-        _state.update { it.copy(location = home, day = null, dayData = null, span = if (it.span == Span.DAY) Span.HOURS_48 else it.span, fromPlaces = false, openDay = null) }
+        _state.update { it.at(home).copy(day = null, dayData = null, span = if (it.span == Span.DAY) Span.HOURS_48 else it.span, fromPlaces = false, openDay = null) }
         load(force = false)
     }
 
@@ -128,6 +136,7 @@ class CompareViewModel @Inject constructor(
     fun openDay(date: LocalDate?) = _state.update { it.copy(openDay = date) }
 
     private fun load(force: Boolean) {
+        loadedAt = System.currentTimeMillis()
         _state.update { it.copy(loading = true) }
         viewModelScope.launch {
             val s = _state.value

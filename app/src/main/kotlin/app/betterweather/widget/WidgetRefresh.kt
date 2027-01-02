@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Refreshes all widgets once an hour, only with a network connection and not when the battery
- * is low. Widgets in between redraw from the cache, so they cost no extra downloads.
+ * Refreshes all widgets as often as set in Settings. Widgets in between redraw from the cache, so they cost no extra
+ * downloads.
  */
 object WidgetRefresh {
     private const val WORK = "widget-refresh"
@@ -49,6 +49,7 @@ object WidgetRefresh {
     fun reschedule(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         if (receivers.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }) schedule(context, ExistingPeriodicWorkPolicy.UPDATE)
+        if (radarPlaced(context)) scheduleRadar(context)
     }
 
     /** Stops the hourly work once the last BetterWeather widget is removed. */
@@ -63,9 +64,17 @@ object WidgetRefresh {
     /** Radar pictures every 15 minutes (the shortest Android allows), while a radar widget is placed. */
     fun scheduleRadar(context: Context) {
         val request = PeriodicWorkRequestBuilder<RadarWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(RADAR, ExistingPeriodicWorkPolicy.KEEP, request)
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(RADAR, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    /** New radar pictures right away, after your place changed, if a radar widget is placed. */
+    fun reloadRadar(context: Context) {
+        if (!radarPlaced(context)) return
+        val request = androidx.work.OneTimeWorkRequestBuilder<RadarWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(context).enqueueUniqueWork("$RADAR-now", androidx.work.ExistingWorkPolicy.REPLACE, request)
     }
 
     fun cancelRadarIfUnused(context: Context) {
@@ -139,16 +148,42 @@ object WidgetRefresh {
         widgets.forEach { it.updateAll(context) }
     }
 
+    /** [newest]: when an unshown place was last fetched; null for a place a widget shows, which is always refreshed. */
+    internal fun needsRefresh(newest: Long?, now: Long) = newest == null || now - newest !in 0 until UNSHOWN_SECONDS
+
+    /** Changes compare with a forecast 20 to 30 hours old, so one every five hours is always there. */
+    private const val UNSHOWN_SECONDS = 5 * 3600L
+
+    /** The places the placed widgets show (and your place, which the notes use too), or null when that can't be read. */
+    private suspend fun shownPlaces(context: Context): Set<String>? = runCatching {
+        val manager = androidx.glance.appwidget.GlanceAppWidgetManager(context)
+        val keys = mutableSetOf(app.betterweather.places.Places.home(context).cacheKey)
+        widgets.forEach { w ->
+            manager.getGlanceIds(w.javaClass).forEach { id ->
+                if (w is MultiPlaceWidget) keys += w.placesOf(context, id).map { it.location.cacheKey }
+                else keys += WidgetData.placeOf(context, id).location.cacheKey
+            }
+        }
+        keys
+    }.getOrNull()
+
     class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val context = applicationContext
             // A worker may only read the phone's last known position; the app and the place menu get fresh fixes.
             runCatching { app.betterweather.places.Locator.update(context, quick = true) }
             val places = listOfNotNull(app.betterweather.places.Places.here(context)?.location) + app.betterweather.places.Places.favourites(context)
-            places.distinctBy { it.cacheKey }.forEach { WidgetData.load(context, app.betterweather.places.ResolvedPlace(it, false), forceRefresh = true) }
-            runCatching {
-                dagger.hilt.android.EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).forecastRepository().prune()
+            val repository = dagger.hilt.android.EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).forecastRepository()
+            val shown = shownPlaces(context)
+            val now = System.currentTimeMillis() / 1000
+            places.distinctBy { it.cacheKey }.forEach { place ->
+                // Places no widget shows only need a forecast now and then, to have yesterday's to compare with.
+                val newest = if (shown == null || place.cacheKey in shown) null
+                    else runCatching { repository.cached(place).forecasts.maxOfOrNull { it.fetchedAt } }.getOrNull()
+                if (needsRefresh(newest, now)) WidgetData.load(context, app.betterweather.places.ResolvedPlace(place, false), forceRefresh = true)
             }
+            runCatching { repository.prune() }
+            runCatching { app.betterweather.changes.ChangeStore.prune(context) }
             if (radarPlaced(applicationContext)) runCatching { RadarPictures.refresh(applicationContext) }
             updateAll(applicationContext)
             return Result.success()

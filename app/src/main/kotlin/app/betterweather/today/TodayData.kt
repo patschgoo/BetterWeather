@@ -58,9 +58,8 @@ object TodayBuilder {
         val flags = consensus.disagreements(daily, today)
         val flagged = flags.map { it.date }.toSet()
         val rows = daily.map { d ->
-            val noon = d.date.atTime(13, 0).atZone(zone).toEpochSecond()
             DayRow(d.date, d.high?.median, d.low?.median,
-                WidgetForecastBuilder.conditionAt(at(noon - Math.floorMod(noon, 3600L)), (d.rain?.median ?: 0.0) >= 1.0), d.date !in flagged)
+                WidgetForecastBuilder.dayCondition(at, d.date, zone, (d.rain?.median ?: 0.0) >= 1.0), d.date !in flagged)
         }
         val sun = where?.let { w -> tiles.lastOrNull()?.let { app.betterweather.core.model.Sun.events(now, it.time + 3600, w.latitude, w.longitude) } }.orEmpty()
         val dayStart = today.atStartOfDay(zone).toEpochSecond()

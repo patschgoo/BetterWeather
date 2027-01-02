@@ -188,4 +188,30 @@ class ChangeRulesTest {
         assertEquals(plans, ChangeStore.decodePlans(ChangeStore.encodePlans(plans)))
         assertFalse(ChangeStore.decodePlans("not json").isNotEmpty())
     }
+
+    @Test fun aToldRainIsNotToldAgainWhenItsMorningIsOver() {
+        val wet = snap(at(0, 10), rain = { d, h -> if (d == 0 && h in 8..17) 1.0 else 0.0 })
+        val (first, memory) = ChangeNotes.decide(dry, wet, at(0, 7, 30), zone, on, ChangeMemory())
+        assertEquals("Today: rain now", first.single().title)
+        // The morning part has passed: fewer parts, same rain.
+        assertTrue(ChangeNotes.decide(dry, wet, at(0, 12), zone, on, memory).first.isEmpty())
+        // Rain turning to snow is news.
+        val snow = snap(at(0, 10), rain = { d, h -> if (d == 0 && h in 8..17) 1.0 else 0.0 }, snow = true)
+        assertEquals(1, ChangeNotes.decide(dry, snow, at(0, 12), zone, on, memory).first.size)
+    }
+
+    @Test fun snapshotsFromBeforeTheHourFixAreMovedToTheHoursStart() {
+        val old = ChangeStore.encode(listOf(mondayRain)).replace("\"v\":2,", "").replace(",\"v\":2", "")
+        assertFalse(old.contains("\"v\""))
+        val back = ChangeStore.decode(old).single()
+        // Kept at 13:00 to 17:00 as "the hour before": really 12:00 to 17:00.
+        assertEquals(0.8, back.at(at(1, 12))!!.rainMm, 0.01)
+        assertEquals(0.0, back.at(at(1, 17))!!.rainMm, 0.01)
+        assertEquals(mondayRain.at(at(1, 17))!!.tempC, back.at(at(1, 17))!!.tempC)
+    }
+
+    @Test fun snapshotsHaveHoursInIndia() {
+        val s = ChangeRules.snapshot(app.betterweather.widget.WidgetSample.forecasts(), app.betterweather.widget.WidgetSample.start, ZoneId.of("Asia/Kolkata"))
+        assertTrue(s.hours.size > 100)
+    }
 }

@@ -113,7 +113,9 @@ class ForecastGridClient(
             if (p == 0) modelsWithData = maxOf(t.size, r.size, ws.count { it != null })
             for (i in times.indices) {
                 Stats.of(t.mapNotNull { it.getOrNull(i) })?.let { temp[i][p] = it.median }
-                Stats.of(r.mapNotNull { it.getOrNull(i) })?.let { rain[i][p] = it.median }
+                // Open-Meteo's rain is the sum of the hour before; the map shows the hour that starts at each step,
+                // like the rest of the app. The last step has no later hour and keeps its own.
+                Stats.of(r.mapNotNull { it.getOrNull(minOf(i + 1, times.size - 1)) })?.let { rain[i][p] = it.median }
                 Stats.of(ws.mapNotNull { it?.getOrNull(i) })?.let { wind[i][p] = it.median }
                 // Average the wind as vectors so 350° and 10° give 0°, not 180°.
                 var u = 0.0; var v = 0.0

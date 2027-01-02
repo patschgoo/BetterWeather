@@ -25,6 +25,8 @@ data class ChangeView(val changes: List<Change>, val before: Snapshot?, val afte
 object ChangeStore {
     private const val KEEP_HOURS = 30
     private const val EVERY_MINUTES = 50
+    /** 2: rain, condition and gusts are for the hour that starts at the time. */
+    private const val FORMAT = 2
 
     /** Set by tests: snapshots by place key instead of files. */
     @Volatile var override: MutableMap<String, List<Snapshot>>? = null
@@ -74,7 +76,7 @@ object ChangeStore {
 
     fun encode(snaps: List<Snapshot>): String = JSONArray().apply {
         snaps.forEach { s ->
-            put(JSONObject().put("t", s.takenAt).put("n", s.sources).put("h", JSONArray().apply {
+            put(JSONObject().put("v", FORMAT).put("t", s.takenAt).put("n", s.sources).put("h", JSONArray().apply {
                 s.hours.forEach { h ->
                     put(JSONArray().put(h.time).put(h.tempC?.let { round1(it) } ?: JSONObject.NULL).put(round1(h.rainMm, 100.0))
                         .put(h.condition.ordinal).put(h.wetSources).put(h.gustKmh?.let { round1(it) } ?: JSONObject.NULL))
@@ -88,12 +90,19 @@ object ChangeStore {
         return (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             val h = o.getJSONArray("h")
-            Snapshot(o.getLong("t"), o.getInt("n"), (0 until h.length()).map { j ->
+            val hours = (0 until h.length()).map { j ->
                 val r = h.getJSONArray(j)
                 SnapHour(r.getLong(0), if (r.isNull(1)) null else r.getDouble(1), r.getDouble(2),
                     Condition.entries.getOrElse(r.getInt(3)) { Condition.CLOUDY }, r.getInt(4), if (r.isNull(5)) null else r.getDouble(5))
-            })
+            }
+            Snapshot(o.getLong("t"), o.getInt("n"), if (o.optInt("v", 1) >= FORMAT) hours else fromHourEnds(hours))
         }
+    }
+
+    /** Until January 2027 rain was kept at the end of its hour; moved to the start, or an update would look like a change. */
+    private fun fromHourEnds(hours: List<SnapHour>): List<SnapHour> {
+        val byTime = hours.associateBy { it.time }
+        return hours.map { h -> byTime[h.time + 3600]?.let { h.copy(rainMm = it.rainMm, condition = it.condition, wetSources = it.wetSources, gustKmh = it.gustKmh) } ?: h }
     }
 
     private fun round1(v: Double, f: Double = 10.0) = Math.round(v * f) / f

@@ -7,6 +7,8 @@ import app.betterweather.core.data.providers.WeatherProvider
 import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
 import app.betterweather.core.model.SourceForecast
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -156,5 +158,22 @@ class ForecastRepositoryTest {
         repo.load(munich)
         repo.prune()
         assertEquals(setOf(munich.cacheKey), cache.entries.keys.map { it.second }.toSet())
+    }
+
+    @Test fun twoLoadsAtOnceShareOneDownload() = runTest {
+        val p = FakeProvider("a", delayMs = 500)
+        val repo = repo(p)
+        val both = listOf(true, false).map { f -> async { repo.load(munich, forceRefresh = f) } }.awaitAll()
+        assertEquals(1, p.calls)
+        assertTrue(both.all { it.forecasts.size == 1 })
+    }
+
+    @Test fun anEntryFromTheFutureIsNotFresh() = runTest {
+        val p = FakeProvider("a")
+        val repo = repo(p)
+        repo.load(munich)
+        now -= 24 * 3600
+        repo.load(munich)
+        assertEquals(2, p.calls)
     }
 }

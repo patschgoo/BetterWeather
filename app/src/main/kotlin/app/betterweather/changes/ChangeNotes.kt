@@ -1,5 +1,6 @@
 package app.betterweather.changes
 
+import app.betterweather.notes.NoteRules
 import app.betterweather.settings.Fmt
 import app.betterweather.settings.t
 import java.time.Instant
@@ -59,7 +60,6 @@ data class ChangeNote(
  * Pure, so it can be tested without a phone.
  */
 object ChangeNotes {
-    const val WINDOW_MINUTES = 60
     const val QUIET_FROM = 22 * 60
     const val QUIET_UNTIL = 7 * 60
     const val FLIP_HOURS = 36
@@ -74,7 +74,8 @@ object ChangeNotes {
         val today = local.toLocalDate()
         val minute = Instant.ofEpochSecond(now).atZone(phoneZone).let { it.hour * 60 + it.minute }
         val quiet = minute >= QUIET_FROM || minute < QUIET_UNTIL
-        val evening = inWindow(minute, settings.eveningAt) && memory.eveningDate != today.toString()
+        val eveningOf = NoteRules.windowDay(now, settings.eveningAt, phoneZone)
+        val evening = eveningOf != null && memory.eveningDate != eveningOf.toString()
 
         val told = memory.told.filterValues { now - it < 4 * 86_400 }.toMutableMap()
         val lastWorse = memory.lastWorse.filterValues { now - it.second < 4 * 86_400 }.toMutableMap()
@@ -89,7 +90,7 @@ object ChangeNotes {
         val changes = before?.let { ChangeRules.changes(it, after, now, zone, settings.level, settings.days, where) }.orEmpty()
             .filter { settings.better || it.worse != false }
         for (c in changes) {
-            if (c.key in told || c.topic in shaky) continue
+            if (wasTold(c, told.keys) || c.topic in shaky) continue
             val soon = c.startsAt - now <= ChangeRules.SOON_HOURS * 3600L
             if (soon && quiet) continue
             val last = lastWorse[c.topic]
@@ -120,16 +121,26 @@ object ChangeNotes {
                 }
             }
             val eveKey = "plan-eve|${p.id}|${p.date}"
-            if (p.date == today.plusDays(1) && inWindow(minute, settings.eveningAt) && eveKey !in told) {
+            if (p.date == today.plusDays(1) && eveningOf != null && eveKey !in told) {
                 notes += ChangeNote(ChangeNoteType.PLAN_EVE, "plan:${p.id}", t("Tomorrow: %s", p.name), planSummary(p, a), date = p.date)
                 told[eveKey] = now
             }
         }
-        val memoryAfter = ChangeMemory(told, lastWorse, shaky, if (evening) today.toString() else memory.eveningDate)
+        val memoryAfter = ChangeMemory(told, lastWorse, shaky, if (evening) eveningOf.toString() else memory.eveningDate)
         return notes to memoryAfter
     }
 
-    private fun inWindow(minute: Int, at: Int) = (minute - at + 24 * 60) % (24 * 60) < WINDOW_MINUTES
+    /**
+     * Told already? Rain names the day parts it changes, and that list shrinks as the day goes on (the morning is over,
+     * a part turns unsure), so it is enough that every part left was told in its present state.
+     */
+    private fun wasTold(c: Change, told: Set<String>): Boolean {
+        if (c.key in told) return true
+        if (c.kind != ChangeKind.RAIN) return false
+        val prefix = "${c.topic}|"
+        val states = told.filter { it.startsWith(prefix) }.flatMap { it.removePrefix(prefix).chunked(2) }.toSet()
+        return c.key.removePrefix(prefix).chunked(2).all { it in states }
+    }
 
     /** The state a topic is in now, to see whether a flipping day has settled. */
     fun signature(topic: String, s: Snapshot, zone: ZoneId, now: Long, where: app.betterweather.core.model.Location? = null): String {

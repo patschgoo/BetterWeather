@@ -91,7 +91,7 @@ class ObservationClient(
                     windSpeedMs = w.wind_speed?.let(Units::kmhToMs),
                     wet = w.precipitation?.let { it >= 0.1 },
                 )
-            }.filter { it.temperatureC != null }.distinctBy { it.time }.sortedBy { it.time }
+            }.filter { it.temperatureC != null }.distinctBy { it.time }.sortedBy { it.time }.wetFromHourStart()
             if (hours.isEmpty()) return null
             val name = main.station_name ?: "DWD"
             return StationRecord(Station(name, (main.distance ?: 0.0) / 1000.0, "dwd"), hours)
@@ -120,10 +120,16 @@ class ObservationClient(
                     windSpeedMs = r.wspd?.let { it * 0.514444 },
                     wet = isWet(r.wxString),
                 )
-            }.filter { it.temperatureC != null }.sortedBy { it.time }
+            }.filter { it.temperatureC != null }.sortedBy { it.time }.wetFromHourStart()
             if (hours.isEmpty()) return null
             val name = first.name?.substringBefore(",")?.trim()?.takeIf { it.isNotEmpty() } ?: id ?: "METAR"
             return StationRecord(Station(name, distanceKm(location, first.lat!!, first.lon!!), "metar"), hours)
+        }
+
+        /** Stations report the rain of the hour before; forecasts are kept by the hour's start, so move it back to match. */
+        private fun List<Observation>.wetFromHourStart(): List<Observation> {
+            val wet = associate { it.time to it.wet }
+            return map { it.copy(wet = wet[it.time + 3600]) }
         }
 
         /** Rain, drizzle, snow and the like falling at the station (not "VC", in the vicinity). No weather group: dry. */
