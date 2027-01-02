@@ -48,7 +48,9 @@ class MapViewModel @Inject constructor(
     private var gridFailed = false
 
     /** Loads when the Map tab is first shown, not at app start. */
-    fun start() { if (!started) { started = true; load() } }
+    fun start() { if (!started || System.currentTimeMillis() - loadedAt > STALE_MS) { started = true; load() } }
+
+    private var loadedAt = 0L
 
     init {
         viewModelScope.launch {
@@ -57,6 +59,11 @@ class MapViewModel @Inject constructor(
                 if (home != _state.value.location) { view = null; _state.update { s -> s.copy(location = home) }; if (started) load() }
             }
         }
+    }
+
+    init {
+        // Back after a while: the radar and "now" are old by then.
+        viewModelScope.launch { app.betterweather.AppResumed.stale(STALE_MS) { loadedAt }.collect { if (started) load() } }
     }
 
     /** From Places: the map for another place. */
@@ -81,6 +88,7 @@ class MapViewModel @Inject constructor(
 
     /** First load, a new place, or Retry: start over around the place or the current screen. */
     fun load() {
+        loadedAt = System.currentTimeMillis()
         val loc = _state.value.location
         val box = view ?: GeoBox.around(loc.latitude, loc.longitude, ForecastGridClient.HALF_LAT, ForecastGridClient.HALF_LON)
         ensure(box, force = true)
@@ -176,5 +184,9 @@ class MapViewModel @Inject constructor(
         player?.cancel()
         player = null
         _state.update { it.copy(playing = false) }
+    }
+
+    private companion object {
+        const val STALE_MS = 15 * 60_000L
     }
 }

@@ -35,15 +35,19 @@ import app.betterweather.places.resolve
 class MultiPlaceWidget : BetterWeatherWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         show(context, id, load = { savedOnly -> override ?: run {
-            val stored = runCatching { getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)[WidgetData.PLACES] }.getOrNull()
-            WidgetPlace.list(context, stored).map { it.resolve(context) }
-                // Without a fix yet, "where I am" falls back to the set place: show it once.
-                .distinctBy { it.location.cacheKey }
-                .take(MAX)
-                .mapNotNull { WidgetData.load(context, it, savedOnly = savedOnly) }
+            placesOf(context, id).mapNotNull { WidgetData.load(context, it, savedOnly = savedOnly) }
         } }) { forecasts ->
             Strip(forecasts, WidgetBackground.of(currentState<Preferences>()[WidgetBackground.PREF]))
         }
+    }
+
+    /** The places this widget shows, in order. */
+    suspend fun placesOf(context: Context, id: GlanceId): List<app.betterweather.places.ResolvedPlace> {
+        val stored = runCatching { getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)[WidgetData.PLACES] }.getOrNull()
+        return WidgetPlace.list(context, stored).map { it.resolve(context) }
+            // Without a fix yet, "where I am" falls back to the set place: show it once.
+            .distinctBy { it.location.cacheKey }
+            .take(MAX)
     }
 
     @Composable override fun Content(f: WidgetForecast?, bg: WidgetBackground) = Strip(override ?: listOfNotNull(f), bg)

@@ -14,6 +14,7 @@ import app.betterweather.widget.WidgetForecastBuilder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 
 enum class NoteKind { STATUS, RAIN_SOON, EVENING, MORNING }
 
@@ -32,6 +33,8 @@ object NoteRules {
     /** A note at a set time comes when the check runs within this many minutes after it. */
     const val WINDOW_MINUTES = 60
     const val RAIN_AHEAD_SECONDS = 75 * 60L
+    /** Rain that starts within this long of the rain told last is the same rain. */
+    const val SAME_RAIN_SECONDS = 3 * 3600L
     const val STRONG_WIND_MS = 50 / 3.6
     const val RAIN_DAY_MM = 1.0
 
@@ -42,7 +45,6 @@ object NoteRules {
         val f = WidgetForecastBuilder.build(place, forecasts, now, zone)
         val local = Instant.ofEpochSecond(now).atZone(zone)
         val today = local.toLocalDate()
-        val minute = Instant.ofEpochSecond(now).atZone(phoneZone).let { it.hour * 60 + it.minute }
         val consensus = Consensus()
         val days by lazy { consensus.daily(forecasts, zone) }
         val flags by lazy { consensus.disagreements(days.filter { !it.date.isBefore(today) }, today) }
@@ -55,36 +57,54 @@ object NoteRules {
             "status", f.tempNow)
 
         val start = f.rainStart
-        if (settings.rainSoon && start != null && start - now in 0..RAIN_AHEAD_SECONDS && f.rainSources * 2 > f.sourceCount) {
+        if (settings.rainSoon && start != null && start - now in 0..RAIN_AHEAD_SECONDS) {
             val key = "rain:$start"
-            if (memory.rainKey != key) {
-                val end = f.rainEnd ?: (start + 3600)
-                val amount = f.hours.filter { it.time in start until end }.sumOf { it.rainMedian }
+            // The start often moves by an hour or two between updates: that is the same rain, told already.
+            val told = memory.rainKey?.substringAfter(':')?.toLongOrNull()
+            val spell = f.hours.filter { it.time >= start && it.time < (f.rainEnd ?: Long.MAX_VALUE) }
+            val sources = spell.maxOfOrNull { it.wetSources } ?: 0
+            if (sources * 2 > f.sourceCount && (told == null || abs(start - told) >= SAME_RAIN_SECONDS)) {
+                val amount = spell.sumOf { it.rainMedian }
                 notes += Note(NoteKind.RAIN_SOON, t("Rain from %s", Fmt.time(start, zone)),
-                    t("%s of %s sources agree", f.rainSources, f.sourceCount) + " · " + t("about %s", Fmt.rain(amount)), key)
+                    t("%s of %s sources agree", sources, f.sourceCount) + " · " + t("about %s", Fmt.rain(amount)), key)
             }
         }
 
-        if (settings.eveningDisagree && inWindow(minute, settings.eveningAt) && memory.eveningDate != today.toString()) {
+        val eveningOf = windowDay(now, settings.eveningAt, phoneZone)
+        if (settings.eveningDisagree && eveningOf != null && memory.eveningDate != eveningOf.toString()) {
             val tomorrow = today.plusDays(1)
             val flag = flags.firstOrNull { it.date == tomorrow && it.kind == DisagreementKind.RAIN }
             val day = days.firstOrNull { it.date == tomorrow }
-            // The key is today's date either way, so the evening is checked once.
+            // The key is this evening's date either way, so the evening is checked once.
             notes += if (flag != null && day != null) Note(NoteKind.EVENING, t("Sources disagree about tomorrow's rain"),
-                FlagText.detail(flag, day, name), "evening:$today")
-            else Note(NoteKind.EVENING, "", "", "evening:$today")
+                FlagText.detail(flag, day, name), "evening:$eveningOf")
+            else Note(NoteKind.EVENING, "", "", "evening:$eveningOf")
         }
 
-        if (settings.morning && inWindow(minute, settings.morningAt) && memory.morningDate != today.toString()) {
-            notes += morning(today, days.firstOrNull { it.date == today }, flags.filter { it.date == today }.isNotEmpty(), f, zone)
-                ?: Note(NoteKind.MORNING, "", "", "morning:$today")
+        val morningOf = windowDay(now, settings.morningAt, phoneZone)
+        if (settings.morning && morningOf != null && memory.morningDate != morningOf.toString()) {
+            notes += morning("morning:$morningOf", days.firstOrNull { it.date == today }, flags.filter { it.date == today }.isNotEmpty(), f, zone)
+                ?: Note(NoteKind.MORNING, "", "", "morning:$morningOf")
         }
         return notes
     }
 
-    private fun inWindow(minute: Int, at: Int) = (minute - at + 24 * 60) % (24 * 60) < WINDOW_MINUTES
+    /**
+     * The day (on the phone's calendar) whose set time [at] came within the last [WINDOW_MINUTES], or null outside that
+     * window. For a time shortly before midnight the window runs into the next day but still belongs to the evening
+     * it started on, so its note comes once.
+     */
+    fun windowDay(now: Long, at: Int, phoneZone: ZoneId): LocalDate? {
+        val local = Instant.ofEpochSecond(now).atZone(phoneZone)
+        val minute = local.hour * 60 + local.minute
+        return when {
+            minute - at in 0 until WINDOW_MINUTES -> local.toLocalDate()
+            minute + 24 * 60 - at in 0 until WINDOW_MINUTES -> local.toLocalDate().minusDays(1)
+            else -> null
+        }
+    }
 
-    private fun morning(today: LocalDate, day: app.betterweather.core.consensus.ConsensusDay?, disagree: Boolean,
+    private fun morning(key: String, day: app.betterweather.core.consensus.ConsensusDay?, disagree: Boolean,
                         f: app.betterweather.widget.WidgetForecast, zone: ZoneId): Note? {
         if (day == null) return null
         val reasons = buildList {
@@ -98,6 +118,6 @@ object NoteRules {
         }
         if (reasons.isEmpty()) return null
         val title = reasons.joinToString(", ").replaceFirstChar { it.uppercase(Fmt.locale) }
-        return Note(NoteKind.MORNING, title, t("High %s · low %s", Fmt.temp(day.high?.median), Fmt.temp(day.low?.median)) + " · " + t("%s/%s agree", f.agreeNow, f.sourceCount), "morning:$today")
+        return Note(NoteKind.MORNING, title, t("High %s · low %s", Fmt.temp(day.high?.median), Fmt.temp(day.low?.median)) + " · " + t("%s/%s agree", f.agreeNow, f.sourceCount), key)
     }
 }

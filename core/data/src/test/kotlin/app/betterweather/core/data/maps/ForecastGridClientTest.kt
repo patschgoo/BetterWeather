@@ -34,7 +34,9 @@ class ForecastGridClientTest {
         assertEquals(3, g.modelCount)
         assertEquals(2.0 + 4, g.temperatureC[0][4], 1e-9) // point 4: 5, 6, 7
         assertEquals(1.5, g.temperatureC[0][0], 1e-9) // point 0, model c missing: 1, 2
-        assertEquals(0.5, g.rainMm[1][3], 1e-9)
+        // The response's second hour is the rain that fell before it, so it belongs to the first step.
+        assertEquals(0.5, g.rainMm[0][3], 1e-9)
+        assertEquals(0.0, g.rainMm[1][3], 1e-9)
         assertEquals(20.0, g.windKmh[2][8], 1e-9)
     }
 

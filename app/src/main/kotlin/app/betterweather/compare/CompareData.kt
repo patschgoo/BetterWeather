@@ -1,5 +1,6 @@
 package app.betterweather.compare
 
+import app.betterweather.core.consensus.Consensus
 import app.betterweather.core.consensus.Stat
 import app.betterweather.core.consensus.Stats
 import app.betterweather.core.model.HourlyPoint
@@ -70,9 +71,9 @@ object CompareBuilder {
 
     /** One day hour by hour, from local midnight to the next (23 or 25 hours on clock-change days). */
     fun day(forecasts: List<SourceForecast>, zone: ZoneId, date: LocalDate): CompareData {
-        val start = date.atStartOfDay(zone).toEpochSecond()
+        val start = date.atStartOfDay(zone).toEpochSecond().let { it + Math.floorMod(-it, 3600L) }
         val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
-        return hourly(forecasts, start, ((end - start) / 3600).toInt())
+        return hourly(forecasts, start, ((end - start + 3599) / 3600).toInt())
     }
 
     /**
@@ -85,21 +86,31 @@ object CompareBuilder {
         val sorted = forecasts.sortedWith(order)
         val byDay = sorted.associate { f ->
             f.sourceId to f.hourly.groupBy { Instant.ofEpochSecond(it.time).atZone(zone).toLocalDate() }
-                .filterValues { pts -> pts.count { it.temperatureC != null } >= minHours || pts.size >= minHours }
         }
-        fun chart(agg: (List<HourlyPoint>) -> Double?) = ChartData(
+        // As in the consensus: a source with clearly fewer hours of a day than the others (MET's 6-hour steps later on,
+        // sources that start at the current hour) would show a high, low or total of only part of that day.
+        fun covered(value: (HourlyPoint) -> Double?): (String, LocalDate) -> Boolean {
+            val counts = byDay.mapValues { (_, d) -> d.mapValues { (_, pts) -> pts.count { value(it) != null } } }
+            return { id, d ->
+                val n = counts.getValue(id)[d] ?: 0
+                n >= minHours && n >= counts.values.maxOf { it[d] ?: 0 } - Consensus.PARTIAL_DAY_SLACK_HOURS
+            }
+        }
+        val byTemp = covered { it.temperatureC }
+        val byRain = covered { it.precipitationMm }
+        fun chart(whole: (String, LocalDate) -> Boolean, agg: (List<HourlyPoint>) -> Double?) = ChartData(
             times,
-            sorted.map { f -> Series(f.sourceId, dates.map { d -> byDay.getValue(f.sourceId)[d]?.let(agg) },
+            sorted.map { f -> Series(f.sourceId, dates.map { d -> byDay.getValue(f.sourceId)[d]?.takeIf { whole(f.sourceId, d) }?.let(agg) },
                 times.map { t -> f.weightAt(t + 12 * 3600) }) },
         )
         return CompareData(
             sources = sorted.map { SourceLine(it.sourceId, it.label) },
-            temperature = chart { pts -> pts.mapNotNull { it.temperatureC }.maxOrNull() },
-            temperatureLow = chart { pts -> pts.mapNotNull { it.temperatureC }.minOrNull() },
-            rain = chart { pts -> pts.mapNotNull { it.precipitationMm }.takeIf { it.isNotEmpty() }?.sum() },
-            rainChance = chart { pts -> pts.mapNotNull { it.precipitationProbabilityPct }.maxOrNull() },
-            wind = chart { pts -> pts.mapNotNull { it.windSpeedMs }.maxOrNull() },
-            cloud = chart { pts -> pts.mapNotNull { it.cloudCoverPct }.takeIf { it.isNotEmpty() }?.average() },
+            temperature = chart(byTemp) { pts -> pts.mapNotNull { it.temperatureC }.maxOrNull() },
+            temperatureLow = chart(byTemp) { pts -> pts.mapNotNull { it.temperatureC }.minOrNull() },
+            rain = chart(byRain) { pts -> pts.mapNotNull { it.precipitationMm }.takeIf { it.isNotEmpty() }?.sum() },
+            rainChance = chart(byRain) { pts -> pts.mapNotNull { it.precipitationProbabilityPct }.maxOrNull() },
+            wind = chart(byTemp) { pts -> pts.mapNotNull { it.windSpeedMs }.maxOrNull() },
+            cloud = chart(byTemp) { pts -> pts.mapNotNull { it.cloudCoverPct }.takeIf { it.isNotEmpty() }?.average() },
         )
     }
 

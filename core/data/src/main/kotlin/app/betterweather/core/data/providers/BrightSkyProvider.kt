@@ -6,6 +6,7 @@ import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
 import app.betterweather.core.model.Region
 import app.betterweather.core.model.SourceForecast
+import app.betterweather.core.model.startingHours
 import app.betterweather.core.model.Units
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -89,7 +90,7 @@ class BrightSkyProvider(
                 cloudCoverPct = w.cloud_cover,
                 condition = conditionFrom(w.icon, w.condition),
             )
-        }.filter { it.temperatureC != null || it.precipitationMm != null }.sortedBy { it.time }
+        }.filter { it.temperatureC != null || it.precipitationMm != null }.sortedBy { it.time }.startingHours()
         if (points.isEmpty()) throw ProviderException(id, "Bright Sky has no forecast for this place")
         return listOf(SourceForecast(sourceId = ID, label = label, providerId = ID, fetchedAt = clock(), hourly = points))
     }

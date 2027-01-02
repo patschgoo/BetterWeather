@@ -50,15 +50,19 @@ class AccuracyService(
         }
     }
 
-    /** Works the scores out again when the last try is older than [REFRESH_SECONDS]. Never throws. */
+    /**
+     * Works the scores out again when the last ones are older than [REFRESH_SECONDS]; after a failed or interrupted
+     * try, again after [RETRY_SECONDS]. Never throws.
+     */
     suspend fun refreshIfDue(location: Location): PlaceAccuracy? {
         val key = AccuracyRules.placeKey(location)
         val now = clock()
         val last = runCatching { store.lastAttempt(key) }.getOrNull()
         if (last != null && now - last < REFRESH_SECONDS) return null
         return try {
-            store.setLastAttempt(key, now)
-            refresh(location, key, now)
+            // Until it has worked, this counts as an old try that is due again soon.
+            store.setLastAttempt(key, now - REFRESH_SECONDS + RETRY_SECONDS)
+            refresh(location, key, now).also { store.setLastAttempt(key, now) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -90,6 +94,7 @@ class AccuracyService(
 
     companion object {
         const val REFRESH_SECONDS = 6L * 3600
+        const val RETRY_SECONDS = 30L * 60
         const val LOG_FROM_HOURS = 18L
         const val LOG_UNTIL_HOURS = 42L
         const val KEEP_SECONDS = (AccuracyRules.DAYS + 3) * 86_400L

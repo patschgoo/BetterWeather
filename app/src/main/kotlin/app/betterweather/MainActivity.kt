@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
     /** Widgets set to "Where I am" get a fresh rough fix while the app is open (at most hourly). */
     override fun onResume() {
         super.onResume()
+        AppResumed.tick()
         if (app.betterweather.notes.Notes.anyOn()) app.betterweather.notes.Notes.sync(this)
         runCatching { WidgetRefresh.reschedule(this) }
         lifecycleScope.launch { app.betterweather.update.Updater.checkDaily(this@MainActivity) }

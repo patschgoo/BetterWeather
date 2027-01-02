@@ -4,6 +4,7 @@ import app.betterweather.core.data.net.HttpClientFactory
 import app.betterweather.core.data.providers.OpenMeteoProvider
 import app.betterweather.core.model.AccuracyRules
 import app.betterweather.core.model.HourlyPoint
+import app.betterweather.core.model.startingHours
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -58,7 +59,7 @@ class PastForecastClient(
                     val p = HourlyPoint(time, temperatureC = t?.getOrNull(i), windSpeedMs = w?.getOrNull(i), precipitationMm = r?.getOrNull(i))
                     p.takeIf { it.temperatureC != null || it.windSpeedMs != null || it.precipitationMm != null }
                 }
-                if (points.isEmpty()) null else "${OpenMeteoProvider.ID}:${m.apiName}" to points.associateBy { it.time }
+                if (points.isEmpty()) null else "${OpenMeteoProvider.ID}:${m.apiName}" to points.startingHours().associateBy { it.time }
             }.toMap()
         }
     }

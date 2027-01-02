@@ -62,6 +62,8 @@ object Updater {
     /** Once a day when the app opens, if the person has not switched it off. */
     suspend fun checkDaily(context: Context) {
         if (!app.betterweather.settings.AppSettings.current.updateCheck) return
+        // Found earlier but not installed: the banner comes back after the app was closed.
+        if (_state.value is UpdateState.Idle) found(context)?.let { _state.value = UpdateState.Available(it) }
         if (System.currentTimeMillis() - lastCheck(context) < DAY_MS) return
         check(context, quiet = true)
     }
@@ -72,11 +74,26 @@ object Updater {
         _state.value = runCatching { withContext(Dispatchers.IO) { fetch() } }.fold(
             onSuccess = { r ->
                 prefs(context).edit().putLong("last_check", System.currentTimeMillis()).apply()
-                if (r != null && r.versionCode > BuildConfig.VERSION_CODE) UpdateState.Available(r) else UpdateState.UpToDate
+                val newer = r?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+                remember(context, newer)
+                if (newer != null) UpdateState.Available(newer) else UpdateState.UpToDate
             },
-            onFailure = { if (quiet) UpdateState.Idle else UpdateState.Failed("Couldn't reach GitHub. Check your connection.") },
+            onFailure = { if (quiet) found(context)?.let { UpdateState.Available(it) } ?: UpdateState.Idle else UpdateState.Failed("Couldn't reach GitHub. Check your connection.") },
         )
     }
+
+    /** Keeps the newer release that was found (or that there is none), since [state] is gone once Android closes the app. */
+    internal fun remember(context: Context, release: Release?) {
+        val json = release?.let { JSONObject().put("name", it.versionName).put("code", it.versionCode).put("at", it.published.toEpochMilli())
+            .put("url", it.apkUrl).put("size", it.sizeBytes).toString() }
+        prefs(context).edit().putString("found", json).apply()
+    }
+
+    /** The release kept by [remember], unless it has been installed meanwhile. */
+    internal fun found(context: Context, installed: Int = BuildConfig.VERSION_CODE): Release? = runCatching {
+        val o = JSONObject(prefs(context).getString("found", null) ?: return null)
+        Release(o.getString("name"), o.getInt("code"), Instant.ofEpochMilli(o.getLong("at")), o.getString("url"), o.getLong("size"))
+    }.getOrNull()?.takeIf { it.versionCode > installed }
 
     /** Parses GitHub's release JSON; null when it has no APK or no build number. */
     fun parse(json: String): Release? {

@@ -57,15 +57,20 @@ class PlacesViewModel @Inject constructor(
     val state: StateFlow<PlacesUiState> = _state.asStateFlow()
     private var searchJob: Job? = null
 
+    /** When the last load started (epoch ms). Before init, which sets it. */
+    private var loadedAt = 0L
+
     init {
         reload()
         viewModelScope.launch {
             app.betterweather.settings.AppSettings.state.map { it.sourcesOff }.distinctUntilChanged().drop(1).collect { reload() }
         }
+        viewModelScope.launch { app.betterweather.AppResumed.stale { loadedAt }.collect { reload() } }
     }
 
     /** Reads the stored places and loads their weather (from the shared cache when fresh). */
     fun reload() {
+        loadedAt = System.currentTimeMillis()
         val favourites = Places.favourites(context)
         val allowed = Locator.allowed(context)
         val here = if (allowed) Places.here(context)?.location else null
@@ -152,7 +157,10 @@ class PlacesViewModel @Inject constructor(
     }
 
     private fun save(list: List<Location>) {
+        val before = Places.home(context)
         Places.setFavourites(context, list)
+        // The radar pictures are of the area around your place.
+        if (list.first().cacheKey != before.cacheKey) app.betterweather.widget.WidgetRefresh.reloadRadar(context)
         reload()
         viewModelScope.launch { widgets.update() }
     }

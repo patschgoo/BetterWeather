@@ -50,7 +50,8 @@ class AccuracyTest {
         assertTrue(r.hours.all { it.time % 3600 == 0L })
         assertTrue("the SPECI between two hours is skipped", r.hours.none { it.temperatureC == 99.0 })
         assertEquals(10 * 0.514444 + 0.514444, r.hours[0].windSpeedMs!!, 1e-6)
-        assertEquals(8, r.hours.count { it.wet == true })
+        // Eight wet reports; the first hour's rain fell before the record starts.
+        assertEquals(7, r.hours.count { it.wet == true })
     }
 
     @Test fun metarTooFarAwayGivesNothing() {
@@ -190,5 +191,29 @@ class AccuracyTest {
         val f = repo.load(munich).forecasts.single()
         assertNull(f.skillWeight)
         assertEquals(SourceForecast.LOCAL_WEIGHT, f.weightAt(now), 1e-9)
+    }
+
+    @Test fun aFailedTryIsRepeatedAfterHalfAnHour() = runTest {
+        now = start + 5 * 86_400L
+        var up = false
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                !up -> MockResponse.Builder().code(503).build()
+                request.target.startsWith("/weather") -> MockResponse.Builder().code(200).body(stationBody()).build()
+                else -> MockResponse.Builder().code(200).body(pastBody()).build()
+            }
+        }
+        val base = server.url("/").toString().trimEnd('/')
+        val client = HttpClientFactory.create()
+        val service = AccuracyService(InMemoryAccuracyStore(), ObservationClient(client, base, base), PastForecastClient(client, base),
+            models = OpenMeteoProvider.DEFAULT_MODELS.take(3), clock = { now })
+        assertNull(service.refreshIfDue(munich))
+        up = true
+        now += 10 * 60
+        assertNull("not at once", service.refreshIfDue(munich))
+        now += 21 * 60
+        assertNotNull(service.refreshIfDue(munich))
+        now += 3600
+        assertNull("six hours after one that worked", service.refreshIfDue(munich))
     }
 }

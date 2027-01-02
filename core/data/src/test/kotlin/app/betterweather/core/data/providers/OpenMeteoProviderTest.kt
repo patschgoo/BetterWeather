@@ -126,6 +126,28 @@ class OpenMeteoProviderTest {
         assertEquals("auto", server.takeRequest().url.queryParameter("timezone"))
     }
 
+    /** Open-Meteo sums rain over the hour before a time; the app keeps it at the start of that hour. */
+    @Test fun rainBelongsToTheHourItStartsIn() {
+        val body = """{"hourly":{"time":[1765843200,1765846800,1765850400],"temperature_2m":[1.0,2.0,3.0],
+            "precipitation":[0.0,1.2,0.0],"precipitation_probability":[5,80,10],"weather_code":[3,61,3]}}"""
+        val h = provider().parse(body, listOf(OpenMeteoProvider.Model("icon_seamless", "ICON"))).single().hourly
+        assertEquals(listOf(1.0, 2.0, 3.0), h.map { it.temperatureC })
+        assertEquals(listOf(1.2, 0.0, null), h.map { it.precipitationMm })
+        assertEquals(listOf(80.0, 10.0, null), h.map { it.precipitationProbabilityPct })
+        assertEquals(Condition.RAIN, h[0].condition)
+    }
+
+    /** India, Nepal, Newfoundland: the hours come back at :30 or :45 UTC and must line up with the other sources. */
+    @Test fun zonesOffTheFullHourLineUpWithUtcHours() {
+        val hour = 1_765_843_200L
+        listOf(19_800L to 1800L, 20_700L to 2700L, -12_600L to -1800L, 3_600L to 0L, -18_000L to 0L).forEach { (offset, shift) ->
+            assertEquals(shift, OpenMeteoProvider.hourShift(offset))
+            val body = """{"utc_offset_seconds":$offset,"hourly":{"time":[${hour - shift}],"temperature_2m":[20.0]}}"""
+            val h = provider().parse(body, listOf(OpenMeteoProvider.Model("icon_seamless", "ICON"))).single().hourly
+            assertEquals(hour, h.single().time)
+        }
+    }
+
     @Test fun modelWithNoDataIsLeftOut() = runTest {
         val body = """
             {"hourly":{"time":[1765843200],

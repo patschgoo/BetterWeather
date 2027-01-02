@@ -72,4 +72,31 @@ class CompareBuilderTest {
         assertEquals(1, d.temperature.consensus[20]!!.count)
         assertEquals(2, d.temperature.sourceCount)
     }
+
+    @Test fun dailyLeavesOutSourcesWithOnlyPartOfADay() {
+        val full = src("open-meteo:icon_seamless", "ICON", 78) { 5.0 }
+        // MET later on: one value every six hours, which can miss the day's high and low.
+        val steps = src("met-norway", "MET Norway", 78) { if (it % 6 == 0) 2.0 else null }
+        val d = CompareBuilder.daily(listOf(full, steps), zone, LocalDate.of(2026, 12, 15), days = 3)
+        val met = d.sources.indexOfFirst { it.sourceId == "met-norway" }
+        assertNull(d.temperature.series[met].values[1])
+        assertEquals("its rain covers every hour and stays", 12.0, d.rain.series[met].values[1]!!, 1e-9)
+        assertEquals(5.0, d.temperature.consensus[1]!!.median, 1e-9)
+    }
+
+    @Test fun aDayInIndiaHasItsHours() {
+        val india = ZoneId.of("Asia/Kolkata")
+        val a = src("met-norway", "MET Norway", 72) { it.toDouble() }
+        val d = CompareBuilder.day(listOf(a), india, LocalDate.of(2026, 12, 17))
+        assertEquals(24, d.temperature.times.size)
+        assertTrue(d.temperature.series.single().values.all { it != null })
+    }
+
+    @Test fun anotherPlaceStartsEmpty() {
+        val a = app.betterweather.core.model.Location("A", 48.0, 11.0); val b = app.betterweather.core.model.Location("B", 52.0, 13.0)
+        val s = CompareUiState(a, hourly = CompareBuilder.hourly(listOf(src("met-norway", "MET Norway", 48) { 1.0 }), start), updatedAt = 1L, sourceCount = 1)
+        assertNull("A's forecast must not show under B's name", s.at(b).hourly)
+        assertNull(s.at(b).updatedAt)
+        assertEquals(s.hourly, s.at(a.copy(name = "Home")).hourly)
+    }
 }

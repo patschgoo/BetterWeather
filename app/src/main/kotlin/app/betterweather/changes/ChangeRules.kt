@@ -112,6 +112,7 @@ object ChangeRules {
     fun snapshot(forecasts: List<SourceForecast>, now: Long, zone: ZoneId, days: Int = 8): Snapshot {
         val at = HourPoints.index(forecasts)
         val start = Instant.ofEpochSecond(now).atZone(zone).toLocalDate().atStartOfDay(zone).toEpochSecond()
+            .let { it + Math.floorMod(-it, 3600L) } // Forecast hours are whole UTC hours; in India midnight is at half past.
         val end = Instant.ofEpochSecond(now).atZone(zone).toLocalDate().plusDays(days.toLong()).atStartOfDay(zone).toEpochSecond()
         val hours = ArrayList<SnapHour>()
         var t = start

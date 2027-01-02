@@ -41,12 +41,11 @@ class MetNorwayProviderTest {
         assertEquals(Condition.CLEAR, first.condition)
     }
 
-    @Test fun rainIsStoredAtTheEndOfItsHour() = runTest {
+    @Test fun rainIsStoredAtTheStartOfItsHour() = runTest {
         server.enqueue(ok())
         val f = provider().fetch(munich).single()
-        // The first step has no previous hour, so no rain value; the second step carries the first hour's rain.
-        assertNull(f.hourly.first().precipitationMm)
-        assertEquals(0.0, f.hourly[1].precipitationMm!!, 0.0)
+        // MET's "next 1 hour" belongs to the step itself, so the first step has a value already.
+        assertEquals(0.0, f.hourly.first().precipitationMm!!, 0.0)
     }
 
     @Test fun sixHourStepsSpreadRainOverSixHours() = runTest {
@@ -54,7 +53,7 @@ class MetNorwayProviderTest {
         val f = provider().fetch(munich).single()
         // The recording's 2026-12-20T18:00Z step has 3.5 mm over the next 6 hours.
         val t0 = java.time.Instant.parse("2026-12-20T18:00:00Z").epochSecond
-        val spread = (1..6).map { h -> f.hourly.single { it.time == t0 + h * 3600L }.precipitationMm!! }
+        val spread = (0..5).map { h -> f.hourly.single { it.time == t0 + h * 3600L }.precipitationMm!! }
         spread.forEach { assertEquals(3.5 / 6, it, 1e-9) }
         assertEquals(3.5, spread.sum(), 1e-9)
         assertTrue(f.hourly.last().time - f.hourly.first().time > 8 * 86_400)

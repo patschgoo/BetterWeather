@@ -103,19 +103,17 @@ class MetNorwayProvider(
                 precipitationProbabilityPct = (one ?: six)?.details?.probability_of_precipitation,
             )
             if (one != null) {
-                // MET gives rain for the hour *after* t; the app stores the hour *before* the point's time.
-                val end = t + 3600
-                val amount = one.details?.precipitation_amount
-                points[end] = (points[end] ?: HourlyPoint(time = end)).copy(precipitationMm = amount)
+                // MET gives rain for the hour after t, which is how the app stores it too.
+                points[t] = points.getValue(t).copy(precipitationMm = one.details?.precipitation_amount)
             } else if (six != null) {
                 // Beyond about 2.5 days MET steps in 6 hours: spread the total evenly over the
                 // six hours after t, so daily totals stay right.
                 val perHour = six.details?.precipitation_amount?.div(6.0)
-                for (h in 1..6) {
-                    val end = t + h * 3600L
-                    val existing = points[end]
+                for (h in 0..5) {
+                    val at = t + h * 3600L
+                    val existing = points[at]
                     if (existing?.precipitationMm == null) {
-                        points[end] = (existing ?: HourlyPoint(time = end)).copy(precipitationMm = perHour)
+                        points[at] = (existing ?: HourlyPoint(time = at)).copy(precipitationMm = perHour)
                     }
                 }
             }

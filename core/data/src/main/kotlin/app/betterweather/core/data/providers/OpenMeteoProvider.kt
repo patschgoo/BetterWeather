@@ -6,6 +6,7 @@ import app.betterweather.core.model.HourlyPoint
 import app.betterweather.core.model.Location
 import app.betterweather.core.model.Region
 import app.betterweather.core.model.SourceForecast
+import app.betterweather.core.model.startingHours
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -97,6 +98,7 @@ class OpenMeteoProvider(
         val times = (hourly["time"] as? JsonArray)?.map { it.jsonPrimitive.longOrNull }
             ?: throw ProviderException(id, "Open-Meteo response has no time axis")
         val fetchedAt = clock()
+        val shift = hourShift((root["utc_offset_seconds"] as? JsonPrimitive)?.longOrNull ?: 0L)
         val zone = (root["timezone"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it != "GMT" && it.isNotBlank() }
 
         return models.mapNotNull { model ->
@@ -118,7 +120,7 @@ class OpenMeteoProvider(
             val code = series("weather_code")?.map { it?.intOrNull }
 
             val points = times.indices.mapNotNull { i ->
-                val t = times[i] ?: return@mapNotNull null
+                val t = times[i]?.plus(shift) ?: return@mapNotNull null
                 val p = HourlyPoint(
                     time = t,
                     temperatureC = temp?.getOrNull(i),
@@ -140,7 +142,7 @@ class OpenMeteoProvider(
                 label = model.label,
                 providerId = ID,
                 fetchedAt = fetchedAt,
-                hourly = points.sortedBy { it.time },
+                hourly = points.sortedBy { it.time }.startingHours(),
                 timeZone = zone,
                 localUntil = if (!local) null else model.localHours?.let { fetchedAt + it * 3600L } ?: Long.MAX_VALUE,
             )
@@ -149,6 +151,14 @@ class OpenMeteoProvider(
 
     companion object {
         const val ID = "open-meteo"
+
+        /**
+         * In zones that are not whole hours from UTC (India, Nepal, Adelaide, Newfoundland) Open-Meteo labels its
+         * hourly values with the local full hour, e.g. 05:30 UTC, though they are the model's values at a full UTC hour.
+         * This is what to add to get back to that hour (checked against the same request in GMT on 2027-01-02: +30 min
+         * in Adelaide and Tehran, +45 in Kathmandu, -30 in Newfoundland). Without it no hour matches the other sources.
+         */
+        internal fun hourShift(utcOffsetSeconds: Long): Long = utcOffsetSeconds % 3600
 
         val VARIABLES = listOf(
             "temperature_2m",

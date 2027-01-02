@@ -67,7 +67,7 @@ data class Disagreement(
  * app, the widget and the tests all share the same maths.
  */
 class Consensus(private val config: ConsensusConfig = ConsensusConfig()) {
-    private companion object {
+    companion object {
         /** A day may miss this many hours (a missing first hour, a clock change) and still count as whole. */
         const val PARTIAL_DAY_SLACK_HOURS = 2
     }
