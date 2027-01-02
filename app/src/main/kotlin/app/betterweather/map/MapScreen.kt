@@ -129,6 +129,26 @@ internal fun stepTitle(state: MapUiState, time: Long): String {
     }
 }
 
+/** True when the place's clock and the phone's show different times at [time]. */
+internal fun otherClock(state: MapUiState, time: Long): Boolean = Instant.ofEpochSecond(time).let {
+    state.zone.rules.getOffset(it) != state.phoneZone.rules.getOffset(it)
+}
+
+/** "Your time 15:00", with the weekday when it is another day there than at the place. */
+internal fun yourTime(state: MapUiState, time: Long): String {
+    val here = Instant.ofEpochSecond(time).atZone(state.phoneZone)
+    val sameDay = here.toLocalDate() == Instant.ofEpochSecond(time).atZone(state.zone).toLocalDate()
+    return t("Your time %s", if (sameDay) Fmt.time(here) else here.dayOfWeek.getDisplayName(TextStyle.SHORT, Fmt.locale) + " " + Fmt.time(here))
+}
+
+/** The small line under the time, fullest first. */
+internal fun subtitles(state: MapUiState, step: MapStep): List<String> {
+    val source = stepSubtitle(state, step)
+    if (!otherClock(state, step.time)) return listOf(source)
+    val yours = yourTime(state, step.time)
+    return listOf("$yours · " + if (step.isRadar) source else t("median of %s models", state.grid?.modelCount ?: 0), yours)
+}
+
 internal fun stepSubtitle(state: MapUiState, step: MapStep): String = when {
     step.isRadar && step.time <= state.now + 150 -> t("Rain radar (DWD), measured")
     step.isRadar -> t("Rain radar (DWD), next hour")
@@ -148,8 +168,12 @@ private fun TimeSheet(state: MapUiState, onSeek: (Int) -> Unit, onPlay: () -> Un
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(step?.let { stepTitle(state, it.time) } ?: t("Map"), style = MaterialTheme.typography.titleMedium)
-                    Text(step?.let { stepSubtitle(state, it) } ?: if (state.loading) t("Loading the map…") else t("No map data"),
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(step?.let { stepTitle(state, it.time) } ?: t("Map"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.alignByBaseline())
+                        if (step != null && otherClock(state, step.time)) Text(t("Local time"), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.alignByBaseline())
+                    }
+                    app.betterweather.ui.FitText(step?.let { subtitles(state, it) } ?: listOf(if (state.loading) t("Loading the map…") else t("No map data")),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

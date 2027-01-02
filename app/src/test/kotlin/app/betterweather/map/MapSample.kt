@@ -48,7 +48,7 @@ object MapSample {
     }
 
     fun state(layer: MapLayer = MapLayer.RAIN, at: Long = now): MapUiState {
-        val s = MapUiState(munich, zone, layer, radar(), grid(), now, loading = false)
+        val s = MapUiState(munich, zone, zone, layer, radar(), grid(), now, loading = false)
         return s.copy(index = MapSteps.nearest(s.steps, at))
     }
 }

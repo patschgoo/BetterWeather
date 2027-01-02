@@ -114,6 +114,7 @@ class TextFitTest {
             }
         },
         "Today" to { TodayScreen(todayState(), TodayActions(), now = todayNow) { UpdateBannerCard(release, {}, {}) } },
+        "Today loading" to { TodayScreen(todayState().copy(loading = true, location = munich.copy(name = "Garmisch-Partenkirchen")), TodayActions(), now = todayNow) },
         // The sun times in each style, open (all six times) and closed.
         "Today sun line open" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.LINE, open = true), todayNow) },
         "Today sun bar" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.BAR), todayNow) },
@@ -122,6 +123,7 @@ class TextFitTest {
         "Today sun cards" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.TILES), todayNow) },
         "Today sun cards open" to { TodayScreen(todayState(), TodayActions(), SunView(SunStyle.TILES, open = true), todayNow) },
         "Compare 48 h" to { CompareScreen(CompareSample.state(Span.HOURS_48), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
+        "Compare 48 h inches" to { CompareScreen(CompareSample.state(Span.HOURS_48), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
         "Compare 10 days" to { CompareScreen(CompareSample.state(Span.DAYS_10), false, onRefresh = {}, onSpan = {}, onSelect = {}) },
         "Compare day" to {
             val d = LocalDate.of(2026, 12, 17)
@@ -130,11 +132,15 @@ class TextFitTest {
         },
         "Compare day table" to { DayTable(CompareSample.state(Span.HOURS_48, openDay = LocalDate.of(2026, 12, 17)), onOpenDay = {}, onSelect = {}, modifier = Modifier.padding(16.dp)) },
         "Map rain" to { MapScreen(MapSample.state(MapLayer.RAIN), onLayer = {}, onSeek = {}, onPlay = {}, onRetry = {}) { Box(Modifier.fillMaxSize()) } },
+        "Map other zone" to { MapScreen(MapSample.state(MapLayer.RAIN).copy(zone = java.time.ZoneId.of("America/New_York")), onLayer = {}, onSeek = {}, onPlay = {}, onRetry = {}) { Box(Modifier.fillMaxSize()) } },
+        "Map other zone forecast" to { MapScreen(MapSample.state(MapLayer.RAIN, MapSample.now + 6 * 3600).copy(zone = java.time.ZoneId.of("America/New_York")), onLayer = {}, onSeek = {}, onPlay = {}, onRetry = {}) { Box(Modifier.fillMaxSize()) } },
         "Map wind" to { MapScreen(MapSample.state(MapLayer.WIND), onLayer = {}, onSeek = {}, onPlay = {}, onRetry = {}) { Box(Modifier.fillMaxSize()) } },
         "Places" to { PlacesScreen(places(), PlacesActions()) },
         "Places open row" to { PlacesScreen(places(), PlacesActions(), munich.cacheKey) },
         "Places edit" to { PlacesScreen(places().copy(editing = true), PlacesActions()) },
         "Places allow" to { PlacesScreen(places().copy(locationAllowed = false, here = null), PlacesActions()) },
+        "Places location off" to { PlacesScreen(places().copy(here = null, hereProblem = app.betterweather.places.HereProblem.OFF), PlacesActions()) },
+        "Places no position" to { PlacesScreen(places().copy(here = null, hereProblem = app.betterweather.places.HereProblem.NOT_FOUND), PlacesActions()) },
         "Places search" to { PlacesScreen(places().copy(query = "Lisb", results = listOf(PlaceResult(lisbon, "Lisbon District, Portugal"))), PlacesActions()) },
         "Settings" to { SettingsScreen(settings, SettingsPage.MAIN, onPage = {}, onChange = {}, version = "1.2.0") },
         // The sun style choice (shown in a dialog about 280 dp wide).
@@ -218,6 +224,8 @@ class TextFitTest {
         for (lang in Lang.entries) {
             I18n.override = lang
             for ((name, content) in screens) {
+                app.betterweather.settings.AppSettings.setForTest(SettingsValues(rain = if (name.endsWith("inches"))
+                    app.betterweather.core.model.PrecipitationUnit.INCHES else app.betterweather.core.model.PrecipitationUnit.MILLIMETRES))
                 screen.value = content
                 step.intValue++
                 rule.waitForIdle()
@@ -236,7 +244,7 @@ class TextFitTest {
                     if (sizes.size > 1) found += "${lang.code} · $name · labels in different sizes: $sizes"
                 }
                 if (name == "tab bar") bars += tabBar()
-                if (lang == Lang.DE && (name.startsWith("Today") || name in setOf("Compare 48 h", "Compare day table", "Settings", "Settings sun style"))) save("fit-de-" + name.replace(' ', '-').lowercase())
+                if (lang == Lang.DE && (name.startsWith("Today") || name in setOf("Compare 48 h", "Compare 48 h inches", "Compare day table", "Settings", "Settings sun style"))) save("fit-de-" + name.replace(' ', '-').lowercase())
             }
         }
         saveBars(bars)

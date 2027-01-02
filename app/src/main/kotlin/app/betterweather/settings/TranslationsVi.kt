@@ -465,4 +465,13 @@ internal val VI_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "trước %s",
     "Changes show from tomorrow" to "Thay đổi hiện từ ngày mai",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Những gì đã thay đổi từ hôm qua: các buổi được đánh dấu và thay đổi lớn nhất (4 × 2)",
+    "As of %s" to "Lúc %s",
+    "Local time" to "Giờ địa phương",
+    "Your time %s" to "Giờ của bạn %s",
+    "No position found" to "Không tìm thấy vị trí",
+    "Location is off on the phone" to "Vị trí trên điện thoại đang tắt",
+    "Turn on" to "Bật",
+    "Retry" to "Thử lại",
+    "median of %s models" to "trung vị của %s mô hình",
+    "in/day" to "in/ngày",
 )

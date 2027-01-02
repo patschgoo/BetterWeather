@@ -465,4 +465,13 @@ internal val FA_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "بود %s",
     "Changes show from tomorrow" to "تغییرات از فردا",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "از دیروز چه تغییر کرد: بخش‌های علامت‌خوردهٔ روز و بزرگ‌ترین تغییر (4 × 2)",
+    "As of %s" to "داده‌های %s",
+    "Local time" to "وقت محلی",
+    "Your time %s" to "وقت شما %s",
+    "No position found" to "موقعیتی پیدا نشد",
+    "Location is off on the phone" to "موقعیت مکانی گوشی خاموش است",
+    "Turn on" to "روشن کردن",
+    "Retry" to "دوباره",
+    "median of %s models" to "میانهٔ %s مدل",
+    "in/day" to "in/روز",
 )

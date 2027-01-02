@@ -465,4 +465,13 @@ internal val UK_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "було %s",
     "Changes show from tomorrow" to "Зміни з’являться із завтра",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Що змінилося від учора: позначені частини дня й найбільша зміна (4 × 2)",
+    "As of %s" to "Дані на %s",
+    "Local time" to "Місцевий час",
+    "Your time %s" to "У вас %s",
+    "No position found" to "Місцезнаходження не знайдено",
+    "Location is off on the phone" to "Геолокацію на телефоні вимкнено",
+    "Turn on" to "Увімкнути",
+    "Retry" to "Повторити",
+    "median of %s models" to "медіана %s моделей",
+    "in/day" to "дюйм/день",
 )

@@ -465,4 +465,13 @@ internal val HI_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "पहले %s",
     "Changes show from tomorrow" to "बदलाव कल से दिखेंगे",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "कल से क्या बदला: चिह्नित दिन के हिस्से और सबसे बड़ा बदलाव (4 × 2)",
+    "As of %s" to "%s का डेटा",
+    "Local time" to "स्थानीय समय",
+    "Your time %s" to "आपका समय %s",
+    "No position found" to "जगह नहीं मिली",
+    "Location is off on the phone" to "फ़ोन की लोकेशन बंद है",
+    "Turn on" to "चालू करें",
+    "Retry" to "फिर से",
+    "median of %s models" to "%s मॉडल की माध्यिका",
+    "in/day" to "in/दिन",
 )

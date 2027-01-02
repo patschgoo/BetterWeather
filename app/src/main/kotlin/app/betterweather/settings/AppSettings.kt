@@ -186,7 +186,8 @@ object Fmt {
     fun windFromKmh(kmh: Double?): String = kmh?.let { windValue(it / 3.6).toString() } ?: "–"
     fun wind(ms: Double?): String = ms?.let { "${windValue(it)} $windUnit" } ?: "–"
 
-    val rainUnit: String get() = if (s.rain == PrecipitationUnit.INCHES) "in" else "mm"
+    val inches: Boolean get() = s.rain == PrecipitationUnit.INCHES
+    val rainUnit: String get() = if (inches) "in" else "mm"
     /** Rain amount without the unit: one decimal in mm, two in inches. */
     fun rainValue(mm: Double): String =
         if (s.rain == PrecipitationUnit.INCHES) "%.2f".format(locale, Units.precipitation(mm, s.rain))

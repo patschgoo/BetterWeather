@@ -465,4 +465,13 @@ internal val FI_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "oli %s",
     "Changes show from tomorrow" to "Muutokset näkyvät huomisesta",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Mikä on muuttunut eilisestä: merkityt vuorokaudenajat ja suurin muutos (4 × 2)",
+    "As of %s" to "Tilanne %s",
+    "Local time" to "Paikallinen aika",
+    "Your time %s" to "Sinulla %s",
+    "No position found" to "Sijaintia ei löytynyt",
+    "Location is off on the phone" to "Puhelimen sijainti on pois päältä",
+    "Turn on" to "Ota käyttöön",
+    "Retry" to "Uudelleen",
+    "median of %s models" to "%s mallin mediaani",
+    "in/day" to "in/päivä",
 )

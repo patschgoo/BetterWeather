@@ -465,4 +465,13 @@ internal val KO_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "이전 %s",
     "Changes show from tomorrow" to "변경은 내일부터 표시",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "어제부터 달라진 것: 표시된 시간대와 가장 큰 변경(4 × 2)",
+    "As of %s" to "%s 기준",
+    "Local time" to "현지 시간",
+    "Your time %s" to "내 시간 %s",
+    "No position found" to "위치를 찾지 못했습니다",
+    "Location is off on the phone" to "휴대전화 위치가 꺼져 있습니다",
+    "Turn on" to "켜기",
+    "Retry" to "재시도",
+    "median of %s models" to "모델 %s개의 중앙값",
+    "in/day" to "in/일",
 )

@@ -465,4 +465,13 @@ internal val JA_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "前回%s",
     "Changes show from tomorrow" to "変化は明日から表示",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "昨日からの変化: 印の付いた時間帯と一番大きな変化（4 × 2）",
+    "As of %s" to "%s時点",
+    "Local time" to "現地時間",
+    "Your time %s" to "あなたの時刻 %s",
+    "No position found" to "現在地が見つかりません",
+    "Location is off on the phone" to "端末の位置情報がオフです",
+    "Turn on" to "オンにする",
+    "Retry" to "再試行",
+    "median of %s models" to "%sモデルの中央値",
+    "in/day" to "in/日",
 )

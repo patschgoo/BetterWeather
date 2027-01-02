@@ -465,4 +465,13 @@ internal val TR_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "önce %s",
     "Changes show from tomorrow" to "Değişiklikler yarından itibaren",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Dünden beri ne değişti: işaretli gün bölümleri ve en büyük değişiklik (4 × 2)",
+    "As of %s" to "Veri: %s",
+    "Local time" to "Yerel saat",
+    "Your time %s" to "Sizde %s",
+    "No position found" to "Konum bulunamadı",
+    "Location is off on the phone" to "Telefonun konumu kapalı",
+    "Turn on" to "Aç",
+    "Retry" to "Yeniden",
+    "median of %s models" to "%s modelin medyanı",
+    "in/day" to "in/gün",
 )

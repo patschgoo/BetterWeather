@@ -85,6 +85,18 @@ class MapScreenRenderTest {
     @Test fun loadingAndError() = render("map-error", ThemeChoice.DARK_GREY,
         MapUiState(MapSample.munich, MapSample.zone, loading = false, error = "Map data could not be loaded. Check the connection and try again."))
 
+    /** Another time zone: the place's time, marked, with the phone's beside it. */
+    @Test fun otherTimeZone() {
+        val s = MapSample.state(MapLayer.RAIN, MapSample.now + 6 * 3600).copy(zone = java.time.ZoneId.of("America/New_York"))
+        render("map-other-zone", ThemeChoice.NAVY, s)
+        rule.onNodeWithText("Local time").assertExists()
+        val step = s.step!!
+        // 22:00 on Tuesday in New York is Wednesday in Munich.
+        assert(subtitles(s, step).last().startsWith("Your time Wed")) { subtitles(s, step) }
+        // The same clock under another name is not another time.
+        assertEquals(1, subtitles(s.copy(zone = java.time.ZoneId.of("Europe/Vienna")), step).size)
+    }
+
     /** New data for the same hour (after a pan or zoom) must give a new key, or the map keeps the old picture. */
     @Test fun newDataForTheSameHourRedrawsTheMap() {
         val s = MapSample.state(MapLayer.RAIN, MapSample.now + 6 * 3600)

@@ -465,4 +465,13 @@ internal val HE_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "היה %s",
     "Changes show from tomorrow" to "השינויים יוצגו ממחר",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "מה השתנה מאתמול: חלקי יום מסומנים והשינוי הגדול ביותר (4 × 2)",
+    "As of %s" to "נכון ל־%s",
+    "Local time" to "שעון מקומי",
+    "Your time %s" to "אצלך %s",
+    "No position found" to "לא נמצא מיקום",
+    "Location is off on the phone" to "המיקום כבוי בטלפון",
+    "Turn on" to "הפעלה",
+    "Retry" to "שוב",
+    "median of %s models" to "חציון של %s מודלים",
+    "in/day" to "אינץ׳/יום",
 )

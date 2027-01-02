@@ -465,4 +465,13 @@ internal val SV_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "var %s",
     "Changes show from tomorrow" to "Ändringar syns från i morgon",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Vad som ändrats sedan i går: markerade tider på dagen och den största ändringen (4 × 2)",
+    "As of %s" to "Från %s",
+    "Local time" to "Lokal tid",
+    "Your time %s" to "Hos dig %s",
+    "No position found" to "Ingen plats hittades",
+    "Location is off on the phone" to "Plats är avstängd på telefonen",
+    "Turn on" to "Slå på",
+    "Retry" to "Igen",
+    "median of %s models" to "median av %s modeller",
+    "in/day" to "in/dag",
 )

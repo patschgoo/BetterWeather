@@ -465,4 +465,13 @@ internal val ZH_HANS_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "原为 %s",
     "Changes show from tomorrow" to "变化从明天开始显示",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "自昨天以来的变化：标出的时段和最大的变化（4 × 2）",
+    "As of %s" to "%s 的数据",
+    "Local time" to "当地时间",
+    "Your time %s" to "你的时间 %s",
+    "No position found" to "找不到位置",
+    "Location is off on the phone" to "手机定位已关闭",
+    "Turn on" to "开启",
+    "Retry" to "重试",
+    "median of %s models" to "%s 个模型的中位数",
+    "in/day" to "英寸/天",
 )

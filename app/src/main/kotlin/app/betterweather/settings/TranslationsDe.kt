@@ -465,4 +465,13 @@ internal val DE_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "war %s",
     "Changes show from tomorrow" to "Änderungen ab morgen",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Was sich seit gestern geändert hat: markierte Tageszeiten und die größte Änderung (4 × 2)",
+    "As of %s" to "Stand %s",
+    "Local time" to "Ortszeit",
+    "Your time %s" to "Bei dir %s",
+    "No position found" to "Kein Standort gefunden",
+    "Location is off on the phone" to "Standort ist am Handy aus",
+    "Turn on" to "Einschalten",
+    "Retry" to "Nochmal",
+    "median of %s models" to "Median aus %s Modellen",
+    "in/day" to "in/Tag",
 )

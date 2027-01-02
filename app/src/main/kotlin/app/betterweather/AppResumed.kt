@@ -13,6 +13,9 @@ object AppResumed {
 
     fun tick() { ticks.tryEmit(Unit) }
 
+    /** Every return to the front. */
+    val all: Flow<Unit> = ticks
+
     /** Ticks for a screen whose last load (epoch ms, [loadedAt]) is more than [afterMs] ago. */
     fun stale(afterMs: Long = 5 * 60_000L, loadedAt: () -> Long): Flow<Unit> =
         ticks.filter { System.currentTimeMillis() - loadedAt() !in 0..afterMs }

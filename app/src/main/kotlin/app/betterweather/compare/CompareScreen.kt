@@ -216,7 +216,7 @@ private fun Charts(
             }) {
                 HeatStrip(data.rain, axis, name, state.selected, onSelect,
                     scale = if (daily) RainScale.DAILY else RainScale.HOURLY,
-                    unit = if (daily) t("mm/day") else "mm/h",
+                    unit = if (daily) t(if (Fmt.inches) "in/day" else "mm/day") else "${Fmt.rainUnit}/h",
                     description = if (allRain) t("Rain amount, median and per source") else t("Median rain amount"),
                     showMedian = true, showSources = allRain, onDay = onDayAt)
                 TextButton(onClick = { allRain = !allRain }, contentPadding = PaddingValues(horizontal = 4.dp)) {

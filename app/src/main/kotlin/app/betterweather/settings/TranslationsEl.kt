@@ -465,4 +465,13 @@ internal val EL_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "ήταν %s",
     "Changes show from tomorrow" to "Οι αλλαγές φαίνονται από αύριο",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Τι άλλαξε από χθες: σημειωμένα μέρη της ημέρας και η μεγαλύτερη αλλαγή (4 × 2)",
+    "As of %s" to "Από %s",
+    "Local time" to "Τοπική ώρα",
+    "Your time %s" to "Η ώρα σας %s",
+    "No position found" to "Δεν βρέθηκε θέση",
+    "Location is off on the phone" to "Η τοποθεσία είναι κλειστή",
+    "Turn on" to "Ενεργοποίηση",
+    "Retry" to "Ξανά",
+    "median of %s models" to "διάμεσος %s μοντέλων",
+    "in/day" to "in/ημέρα",
 )

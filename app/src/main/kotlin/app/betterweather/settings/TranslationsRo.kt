@@ -465,4 +465,13 @@ internal val RO_TEXTS: Map<String, String> = hashMapOf(
     "was %s" to "era %s",
     "Changes show from tomorrow" to "Schimbările apar de mâine",
     "What changed since yesterday: marked day parts and the biggest change ahead (4 × 2)" to "Ce s-a schimbat de ieri: părți ale zilei marcate și cea mai mare schimbare (4 × 2)",
+    "As of %s" to "Date din %s",
+    "Local time" to "Ora locală",
+    "Your time %s" to "La tine %s",
+    "No position found" to "Locația nu a fost găsită",
+    "Location is off on the phone" to "Locația telefonului este oprită",
+    "Turn on" to "Activează",
+    "Retry" to "Reîncearcă",
+    "median of %s models" to "mediana a %s modele",
+    "in/day" to "in/zi",
 )
